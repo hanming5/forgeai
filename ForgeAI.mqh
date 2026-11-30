@@ -1,11 +1,11 @@
 //+------------------------------------------------------------------+
 //|                                                       ForgeAI.mqh |
 //|                         ForgeAI Deep Learning Framework for MQL5 |
-//|                          https://github.com/ForgeAI-MQL5/ForgeAI |
+//|                          https://github.com/ikhode/forgeai           |
 //|                                          License: MIT             |
 //+------------------------------------------------------------------+
 #property copyright "ForgeAI Contributors"
-#property link      "https://github.com/ForgeAI-MQL5/ForgeAI"
+#property link      "https://github.com/ikhode/forgeai"
 #property version   "0.50"
 // 0.5.0 — Recurrent (CLSTMLayer, CGRULayer with BPTT), Conv1D (CConv1DLayer, CMaxPool1DLayer),
 //         Functional API (CModel DAG network), Multi-Class Trading EA.

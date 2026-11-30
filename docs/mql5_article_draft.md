@@ -54,5 +54,5 @@ engine.PredictFastVector(live_input, probs);
 3. **Validación Antifugas**: Validador `CPurgedKFold` con ventanas de purga y embargo para evitar sobreajuste en series financieras.
 
 ## Repositorio Oficial
-- **GitHub**: [https://github.com/ikhode/mql5](https://github.com/ikhode/mql5)
-- **Documentación**: [https://forgeai.pages.dev](https://forgeai.pages.dev)
+- **GitHub**: [https://github.com/ikhode/forgeai](https://github.com/ikhode/forgeai)
+- **MQL5 Parent Repo**: [https://github.com/ikhode/mql5](https://github.com/ikhode/mql5)

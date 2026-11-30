@@ -1,7 +1,7 @@
 //+------------------------------------------------------------------+
 //|                                                     AutoDiff.mqh |
 //|                         ForgeAI Deep Learning Framework for MQL5 |
-//|                          https://github.com/ForgeAI-MQL5/ForgeAI |
+//|                          https://github.com/ikhode/forgeai           |
 //|                                          License: MIT             |
 //+------------------------------------------------------------------+
 #ifndef FORGEAI_AUTODIFF_MQH
