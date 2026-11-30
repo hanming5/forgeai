@@ -1,62 +1,58 @@
-# ForgeAI: Un Framework de Deep Learning Nativo para MQL5
+# ForgeAI: Un Framework de Deep Learning Nativo para MQL5 (v0.5.0)
 
 ## Introducción
 
-En el mundo del trading algorítmico moderno, la inteligencia artificial ya no es una opción, sino una necesidad. Sin embargo, la integración de modelos de Python (como PyTorch o TensorFlow) en MetaTrader 5 suele ser compleja, lenta y requiere dependencias externas que pueden fallar en entornos de ejecución real.
+En el trading algorítmico moderno, el aprendizaje profundo permite capturar patrones no lineales en series temporales financieras. Sin embargo, la integración tradicional mediante sockets o DLLs con bibliotecas externas de Python (PyTorch/TensorFlow) suele introducir latencia de comunicación, complejidad de despliegue y riesgos de fallo durante la ejecución en tiempo real.
 
-**ForgeAI** nace para resolver esto. Es un framework de Deep Learning de alto rendimiento escrito 100% en MQL5, diseñado para permitir a los traders construir, entrenar y desplegar redes neuronales complejas directamente dentro del terminal, sin necesidad de DLLs externas o llamadas a APIs lentas.
+**ForgeAI** resuelve este problema al ofrecer un framework de Deep Learning de alto rendimiento escrito 100% en MQL5. Permite construir, entrenar, validar y desplegar modelos neuronales (Densas, Recurrentes LSTM/GRU, Convolucionales 1D y Grafos DAG) directamente dentro de MetaTrader 5 sin dependencias externas ni DLLs.
 
 ## Arquitectura de ForgeAI
 
-ForgeAI sigue una arquitectura modular inspirada en Keras y PyTorch, facilitando la transición para aquellos que ya están familiarizados con la IA en otros lenguajes.
+ForgeAI sigue una arquitectura modular inspirada en Keras y PyTorch, adaptada para aprovechar las funciones matriciales nativas de MetaTrader 5:
 
 ### Componentes Clave:
-1. **Core Sequential Engine**: Permite apilar capas de forma sencilla.
-2. **Capas (Layers)**: Soporte para capas densas (Dense), Activaciones (ReLU, Sigmoid, Tanh, Softmax) y capas de procesamiento de secuencias.
-3. **Optimizadores**: Implementaciones de Adam y SGD optimizadas para matrices MQL5.
-4. **Funciones de Pérdida**: MSE, Cross-Entropy y más.
-5. **Persistencia**: Sistema de guardado y carga de modelos en formato binario para despliegue rápido.
+1. **Core Engine**: Operaciones matriciales seguras con verificación `ContainNonFinite`, autodiferenciación de grafos y serialización binaria cifrada v3 (`SecureIO`).
+2. **Capas Neuronales**: `CDenseLayer`, `CDropoutLayer`, `CSoftmaxLayer` (matriz Jacobiana), `CLSTMLayer`, `CGRULayer` y `CConv1DLayer` / `CMaxPool1DLayer`.
+3. **Optimizadores**: Implementaciones optimizadas de `CSGD` (con momento), `CAdam`, `CAdamW` y `CRMSProp`.
+4. **Funciones de Pérdida y Métricas**: `CMSE`, `CMAE`, `CBinaryCrossEntropy`, `CCategoricalCrossEntropy`, `CAccuracy`, `CCategoricalAccuracy`, `CRSquared`.
+5. **Inferencia en Tiempo Real**: `CInferenceEngine` congela grafos de modelos para predicciones en `OnTick()` con latencia de ~1.8 microsegundos por llamada.
 
-## Ejemplo de Uso: Creando un Predictor de Tendencia
+## Ejemplo de Código MQL5
 
-```cpp
+```mql5
 #include <ForgeAI/ForgeAI.mqh>
 
-// 1. Definir la arquitectura
+// 1. Crear arquitectura multiclase (BUY / SELL / HOLD)
 CSequential *model = new CSequential();
-model.Add(new CDenseLayer(64, "relu"));  // Capa de entrada con 64 neuronas
-model.Add(new CDenseLayer(32, "relu"));  // Capa oculta
-model.Add(new CDenseLayer(1, "sigmoid")); // Capa de salida (Compra/Venta)
+model.Add(new CLSTMLayer(16, 10, 4, false, INIT_GLOROT_UNIFORM, "lstm1"));
+model.Add(new CDenseLayer(16, AF_RELU, INIT_GLOROT_UNIFORM, "dense1"));
+model.Add(new CDenseLayer(3,  AF_LINEAR, INIT_GLOROT_UNIFORM, "logits"));
+model.Add(new CSoftmaxLayer("softmax"));
 
-// 2. Configurar el entrenamiento
-model.Compile("adam", "mse");
+// 2. Compilar modelo
+model.Compile(new CAdam(0.005), new CCategoricalCrossEntropy(), new CCategoricalAccuracy());
+model.Build(40); // 10 timesteps x 4 atributos
 
-// 3. Entrenar con datos del mercado
+// 3. Entrenar sin sesgo de anticipación
+model.SetTemporalSplit(true);
 matrix inputs, targets;
-// ... (Preparación de datos usando matrices MQL5)
-model.Fit(inputs, targets, 100, 32); // 100 épocas, batch size 32
+// ... (Carga de datos) ...
+model.Fit(inputs, targets, 32, 50, 0.2);
 
-// 4. Realizar predicción
-vector prediction = model.Predict(current_market_data);
+// 4. Inferencia ultrarrápida en OnTick()
+CInferenceEngine engine;
+engine.Freeze(model);
+
+vector live_input, probs;
+engine.PredictFastVector(live_input, probs);
 ```
 
 ## Por qué usar ForgeAI
 
-1. **Latencia Cero**: Al ser código nativo, no hay retrasos en la comunicación entre procesos.
-2. **Seguridad**: Tus modelos y estrategias no salen de tu terminal.
-3. **Simplicidad**: API intuitiva que reduce el tiempo de desarrollo.
-4. **Comunidad Abierta**: ForgeAI es open source, permitiendo que la comunidad cree y comparta nuevas capas y optimizadores.
+1. **Latencia ~1.8 µs**: Al ser código nativo ejecutado en la misma memoria del terminal, las predicciones toman microsegundos.
+2. **Cero Dependencias**: Sin Python, sin DLLs, sin servidores web ni ONNX external.
+3. **Validación Antifugas**: Validador `CPurgedKFold` con ventanas de purga y embargo para evitar sobreajuste en series financieras.
 
-## Únete a la Comunidad
-
-Hemos lanzado un portal dedicado para la comunidad donde podrás encontrar:
-- Documentación detallada.
-- Ejemplos de Expert Advisors basados en ForgeAI.
-- Foro de discusión y soporte.
-
-**GitHub**: [ikhode/mql5-forgeai](https://github.com/ikhode/mql5)
-**Documentación**: [https://forgeai.pages.dev](https://forgeai.pages.dev)
-
----
-
-*Nota: Este framework está en constante evolución. Te invitamos a participar en el repositorio de GitHub enviando tus sugerencias y mejoras.*
+## Repositorio Oficial
+- **GitHub**: [https://github.com/ikhode/mql5](https://github.com/ikhode/mql5)
+- **Documentación**: [https://forgeai.pages.dev](https://forgeai.pages.dev)

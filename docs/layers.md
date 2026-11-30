@@ -1,28 +1,79 @@
-# Capas (Layers) en ForgeAI
+# Capas (Layers) en ForgeAI (v0.5.0)
 
-ForgeAI ofrece una variedad de capas para construir arquitecturas complejas.
+ForgeAI ofrece capas neuronales nativas en MQL5 para construir arquitecturas secuenciales y grafos funcionales DAG.
 
-## CDenseLayer
-La capa completamente conectada (Dense) es la base de la mayoría de las redes neuronales.
+## 1. CDenseLayer (Capa Completamente Conectada)
+La capa Densa conecta cada neurona de entrada con cada neurona de salida.
 
-### Parámetros:
-- `units`: Número de neuronas en la capa.
-- `activation`: Función de activación (opcional).
-
-```cpp
-CDenseLayer(int units, string activation = "none");
+```mql5
+CDenseLayer(int units, ENUM_ACTIVATION act=AF_RELU, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM, string name="dense")
 ```
 
-## Funciones de Activación Soportadas:
-- `"relu"`: Rectified Linear Unit.
-- `"sigmoid"`: Sigmoide (ideal para clasificación binaria).
-- `"tanh"`: Tangente Hiperbólica.
-- `"softmax"`: Para clasificación multiclase.
-- `"none"`: Sin activación (lineal).
+### Funciones de Activación Soportadas (`ENUM_ACTIVATION`):
+- `AF_NONE` / `AF_LINEAR`: Sin activación (salida lineal).
+- `AF_RELU`: Rectified Linear Unit.
+- `AF_SIGMOID`: Sigmoide.
+- `AF_TANH`: Tangente Hiperbólica.
+- `AF_LEAKY_RELU`: Leaky ReLU.
+- `AF_ELU`: Exponential Linear Unit.
+- `AF_SELU`: Scaled ELU.
+- `AF_SWISH`: Swish.
+- `AF_SOFTMAX`: Softmax elemental.
 
-## Agregando Capas al Modelo
-```cpp
-model.Add(new CDenseLayer(128, "relu"));
-model.Add(new CDenseLayer(64, "relu"));
-model.Add(new CDenseLayer(10, "softmax"));
+---
+
+## 2. CDropoutLayer (Regularización)
+Desactiva aleatoriamente una fracción de conexiones durante el entrenamiento para evitar el sobreajuste.
+
+```mql5
+CDropoutLayer(double rate=0.2, string name="dropout")
+```
+
+---
+
+## 3. CSoftmaxLayer (Cabezal de Salida Multiclase)
+Calcula la distribución de probabilidad multiclase con la matriz Jacobiana exacta para la retropropagación.
+
+```mql5
+CSoftmaxLayer(string name="softmax")
+```
+
+---
+
+## 4. CLSTMLayer (Memoria Recurrente LSTM)
+Procesa secuencias de datos financieros de dimensión $[T \times F]$ con Backpropagation Through Time (BPTT).
+
+```mql5
+CLSTMLayer(int units, int timesteps=0, int features=0, bool returnSequences=false, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM, string name="lstm")
+```
+
+---
+
+## 5. CGRULayer (Unidad Recurrente con Puertas)
+Variante recurrente compacta con puertas de reinicio (reset) y actualización (update) con BPTT completo.
+
+```mql5
+CGRULayer(int units, int timesteps=0, int features=0, bool returnSequences=false, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM, string name="gru")
+```
+
+---
+
+## 6. CConv1DLayer & CMaxPool1DLayer (Convolución Temporal 1D)
+Extrae patrones locales mediante filtro de ventana deslizante sobre series temporales 1D.
+
+```mql5
+CConv1DLayer(int filters, int kernelSize, int stride=1, bool samePadding=false, ENUM_ACTIVATION act=AF_RELU, int inSeqLen=0, int inFeatures=0, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM, string name="conv1d")
+
+CMaxPool1DLayer(int poolSize=2, int stride=0, int inSeqLen=0, int inFeatures=0, string name="maxpool1d")
+```
+
+---
+
+## Ejemplo de Ensamblado de Capas
+```mql5
+CSequential model;
+model.Add(new CLSTMLayer(16, 10, 4, false, INIT_GLOROT_UNIFORM, "lstm1"));
+model.Add(new CDenseLayer(16, AF_RELU, INIT_GLOROT_UNIFORM, "dense1"));
+model.Add(new CDenseLayer(3,  AF_LINEAR, INIT_GLOROT_UNIFORM, "logits"));
+model.Add(new CSoftmaxLayer("softmax_head"));
 ```

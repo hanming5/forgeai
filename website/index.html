@@ -193,7 +193,9 @@ model.<span class="code-fn">Fit</span>(X_train, Y_train, <span class="code-num">
 <span class="code-keyword">int</span> inputs[<span class="code-num">1</span>]; inputs[<span class="code-num">0</span>] = inPrice;
 <span class="code-keyword">int</span> outputs[<span class="code-num">1</span>]; outputs[<span class="code-num">0</span>] = outHead;
 dagModel.<span class="code-fn">SetInputNodes</span>(inputs);
-dagModel.<span class="code-fn">SetOutputNodes</span>(outputs);</code></pre>
+dagModel.<span class="code-fn">SetOutputNodes</span>(outputs);
+<span class="code-keyword">int</span> inputSizes[<span class="code-num">1</span>] = {<span class="code-num">40</span>};
+dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         </div>
       </div>
     </header>
@@ -212,7 +214,7 @@ dagModel.<span class="code-fn">SetOutputNodes</span>(outputs);</code></pre>
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
             </svg>
           </div>
-          <h3>Native Execution</h3>
+          <h3>Native MQL5 Execution</h3>
           <p>Runs 100% natively in MQL5 using optimized matrix primitives. Eliminates latency, DLL dependencies, and complex external server setups.</p>
         </div>
 
@@ -313,7 +315,7 @@ dagModel.<span class="code-fn">SetOutputNodes</span>(outputs);</code></pre>
             <h3>Define & Train Architecture</h3>
             <p>Construct a sequential model with LSTM, GRU, Conv1D, or Dense layers, compile with Adam or AdamW, and fit using MQL5 matrices.</p>
             <div class="step-code">
-              <code>CSequential *model = new CSequential();<br/>model.Add(new CLSTMLayer(16, 10, 4));<br/>model.Add(new CDenseLayer(3, AF_LINEAR));<br/>model.Add(new CSoftmaxLayer());<br/>model.Compile(new CAdam(0.005), new CCategoricalCrossEntropy());<br/>model.Fit(X_train, y_train, 32, 50);</code>
+              <code>CSequential *model = new CSequential();<br/>model.Add(new CLSTMLayer(16, 10, 4));<br/>model.Add(new CDenseLayer(3, AF_LINEAR));<br/>model.Add(new CSoftmaxLayer());<br/>model.Compile(new CAdam(0.005), new CCategoricalCrossEntropy(), new CCategoricalAccuracy());<br/>model.Fit(X_train, y_train, 32, 50);</code>
             </div>
           </div>
         </div>
@@ -423,7 +425,7 @@ dagModel.<span class="code-fn">SetOutputNodes</span>(outputs);</code></pre>
           <button class="api-tab" data-api-cat="layers">Layers</button>
           <button class="api-tab" data-api-cat="inference">Inference</button>
           <button class="api-tab" data-api-cat="optimizers">Optimizers</button>
-          <button class="api-tab" data-api-cat="feedback">Online Feedback</button>
+          <button class="api-tab" data-api-cat="feedback">Online ML</button>
           <button class="api-tab" data-api-cat="utils">Utils & Data</button>
         </div>
       </div>
@@ -431,26 +433,45 @@ dagModel.<span class="code-fn">SetOutputNodes</span>(outputs);</code></pre>
       <!-- API Cards Container -->
       <div class="api-grid" id="api-grid">
 
+        <!-- CSequential & CModel -->
+        <div class="api-card" data-cat="models">
+          <div class="api-card-header">
+            <span class="api-tag tag-model">Models</span>
+            <h3>CSequential & CModel (Functional DAG)</h3>
+          </div>
+          <p class="api-desc">Container classes for stacked sequential architectures and multi-input / multi-output Directed Acyclic Graph (DAG) networks.</p>
+          <div class="api-methods">
+            <div class="method-item">
+              <code>CSequential::Add(CBaseLayer *layer) / Fit(X, y, batchSize, epochs)</code>
+              <span>Stacked layer container with chronological temporal splitting support.</span>
+            </div>
+            <div class="method-item">
+              <code>int CModel::AddLayer(CBaseLayer *layer, const int &parentIndices[])</code>
+              <span>Functional API graph builder for complex multi-head networks.</span>
+            </div>
+          </div>
+        </div>
+
         <!-- CLSTMLayer & CGRULayer -->
         <div class="api-card" data-cat="layers">
           <div class="api-card-header">
             <span class="api-tag tag-layer">Recurrent</span>
             <h3>CLSTMLayer & CGRULayer</h3>
           </div>
-          <p class="api-desc">Recurrent neural network layers with full Backpropagation Through Time (BPTT) for sequence memory processing.</p>
+          <p class="api-desc">Recurrent neural network layers with full Backpropagation Through Time (BPTT) for financial sequence memory.</p>
           <div class="api-methods">
             <div class="method-item">
-              <code>CLSTMLayer(int units, int timesteps, int features, bool returnSequences=false)</code>
-              <span>Constructs LSTM layer processing sequence window of shape [timesteps x features].</span>
+              <code>CLSTMLayer(int units, int timesteps=0, int features=0, bool returnSeq=false)</code>
+              <span>LSTM layer processing sequence window of shape [timesteps x features].</span>
             </div>
             <div class="method-item">
-              <code>CGRULayer(int units, int timesteps, int features, bool returnSequences=false)</code>
-              <span>Constructs Gated Recurrent Unit layer with reset/update gates.</span>
+              <code>CGRULayer(int units, int timesteps=0, int features=0, bool returnSeq=false)</code>
+              <span>Gated Recurrent Unit layer with reset and update gates.</span>
             </div>
           </div>
         </div>
 
-        <!-- CConv1DLayer -->
+        <!-- CConv1DLayer & CMaxPool1DLayer -->
         <div class="api-card" data-cat="layers">
           <div class="api-card-header">
             <span class="api-tag tag-layer">Convolution</span>
@@ -464,41 +485,45 @@ dagModel.<span class="code-fn">SetOutputNodes</span>(outputs);</code></pre>
             </div>
             <div class="method-item">
               <code>CMaxPool1DLayer(int poolSize=2, int stride=0)</code>
-              <span>1D temporal max pooling downsampler.</span>
+              <span>1D temporal max pooling downsampler with backprop index caching.</span>
             </div>
           </div>
         </div>
 
-        <!-- CModel Functional DAG -->
-        <div class="api-card" data-cat="models">
-          <div class="api-card-header">
-            <span class="api-tag tag-model">Functional</span>
-            <h3>CModel (Functional API)</h3>
-          </div>
-          <p class="api-desc">Multi-input and multi-output Directed Acyclic Graph (DAG) computation graph for complex neural architectures.</p>
-          <div class="api-methods">
-            <div class="method-item">
-              <code>int AddLayer(CBaseLayer *layer, const int &parentIndices[])</code>
-              <span>Wires a layer node into the DAG with designated parent layer connections.</span>
-            </div>
-            <div class="method-item">
-              <code>void SetInputNodes(...) / SetOutputNodes(...)</code>
-              <span>Designates graph input and output node endpoints.</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- CSoftmaxLayer -->
+        <!-- CDenseLayer, CDropoutLayer & CSoftmaxLayer -->
         <div class="api-card" data-cat="layers">
           <div class="api-card-header">
-            <span class="api-tag tag-layer">Output Head</span>
-            <h3>CSoftmaxLayer</h3>
+            <span class="api-tag tag-layer">Dense & Output</span>
+            <h3>CDenseLayer, CDropoutLayer & CSoftmaxLayer</h3>
           </div>
-          <p class="api-desc">Full Jacobian-matrix softmax output layer for standalone composition with any loss function.</p>
+          <p class="api-desc">Core fully-connected, regularization, and exact Jacobian softmax output head layers.</p>
           <div class="api-methods">
             <div class="method-item">
-              <code>CSoftmaxLayer(string name="softmax")</code>
-              <span>Applies exact Jacobian dL/dz_i = y_i * (g_i - sum_j g_j y_j).</span>
+              <code>CDenseLayer(int units, ENUM_ACTIVATION act=AF_RELU, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM)</code>
+              <span>Dense layer with numerical guards against NaN/Inf values.</span>
+            </div>
+            <div class="method-item">
+              <code>CDropoutLayer(double rate=0.2) / CSoftmaxLayer(string name="softmax")</code>
+              <span>Inverted dropout regularization and exact Jacobian matrix Softmax.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optimizers -->
+        <div class="api-card" data-cat="optimizers">
+          <div class="api-card-header">
+            <span class="api-tag tag-opt">Optimizers</span>
+            <h3>CAdam, CAdamW, CSGD & CRMSProp</h3>
+          </div>
+          <p class="api-desc">Gradient descent optimization algorithms tuned for MQL5 matrix calculations.</p>
+          <div class="api-methods">
+            <div class="method-item">
+              <code>CAdam(double lr=0.001) / CAdamW(double lr=0.001, double weightDecay=0.01)</code>
+              <span>Adaptive moment estimation and decoupled weight decay Adam.</span>
+            </div>
+            <div class="method-item">
+              <code>CSGD(double lr=0.01, double momentum=0.0) / CRMSProp(double lr=0.001)</code>
+              <span>Stochastic gradient descent with momentum and RMSProp.</span>
             </div>
           </div>
         </div>
@@ -522,13 +547,61 @@ dagModel.<span class="code-fn">SetOutputNodes</span>(outputs);</code></pre>
           </div>
         </div>
 
-        <!-- CPurgedKFold -->
+        <!-- Feedback & Replay -->
+        <div class="api-card" data-cat="feedback">
+          <div class="api-card-header">
+            <span class="api-tag tag-feed">Online ML</span>
+            <h3>CReplayBuffer & CAutoFeedback</h3>
+          </div>
+          <p class="api-desc">Closed-loop adaptive online learning and experience replay for continuous model updates in live trading.</p>
+          <div class="api-methods">
+            <div class="method-item">
+              <code>CReplayBuffer::AddExperience(const vector &x, const vector &y, double reward)</code>
+              <span>Stratified replay memory for reinforcement and online feedback.</span>
+            </div>
+            <div class="method-item">
+              <code>CAutoFeedback::ProcessClosedTrade(double profit, const vector &features)</code>
+              <span>Adapts neural weights live upon trade completion without model collapse.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CPurgedKFold & Feature Importance -->
         <div class="api-card" data-cat="utils">
           <div class="api-card-header">
             <span class="api-tag tag-util">Validation</span>
-            <h3>CPurgedKFold</h3>
+            <h3>CPurgedKFold & CFeatureImportance</h3>
           </div>
-          <p class="api-desc">Purged and embargoed cross-validation splitter preventing temporal look-ahead leakage and sample overlap in financial series.</p>
+          <p class="api-desc">Leakage-aware financial time-series cross-validation and permutation feature ranking.</p>
+          <div class="api-methods">
+            <div class="method-item">
+              <code>CPurgedKFold::Split(int nSamples, matrix &trainIndices, matrix &valIndices)</code>
+              <span>Purged and embargoed splitter preventing temporal look-ahead leakage.</span>
+            </div>
+            <div class="method-item">
+              <code>CFeatureImportance::Evaluate(CSequential *model, const matrix &X, const matrix &y)</code>
+              <span>Permutation-based feature importance evaluation.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Utils & Normalizers -->
+        <div class="api-card" data-cat="utils">
+          <div class="api-card-header">
+            <span class="api-tag tag-util">Data & Scaling</span>
+            <h3>Normalizers & DatabaseManager</h3>
+          </div>
+          <p class="api-desc">Data preprocessing, Z-score/MinMax scaling, sequence window creation, and SQLite database storage.</p>
+          <div class="api-methods">
+            <div class="method-item">
+              <code>CMinMaxNormalizer / CZScoreNormalizer / COutOfSampleScaler</code>
+              <span>Scaling transformations with out-of-sample clipping guards.</span>
+            </div>
+            <div class="method-item">
+              <code>CDataPipeline::CreateWindows(...) / CDatabaseManager</code>
+              <span>Temporal window creation and MT5 SQLite market feature storage.</span>
+            </div>
+          </div>
         </div>
 
       </div>

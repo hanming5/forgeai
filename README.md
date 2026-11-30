@@ -98,7 +98,13 @@ The framework is validated by six automated audit suites in `MQL5/Scripts/ForgeA
 | `Audit05_Recurrent` | LSTM, GRU gradients vs finite differences, sequence learning | 10 pass / 0 fail |
 | `Audit06_ConvAndFunctional` | Conv1D, MaxPool1D, CModel Functional DAG forward/backward | 10 pass / 0 fail |
 
-Each run writes `MQL5/Files/ForgeAI_Audit_Log.txt`.
+Each run writes `MQL5/Files/ForgeAI_Audit_Log.txt`. Total: **246/246 checks passed (0 failures)**.
+
+---
+
+## File Index
+
+For a complete, truthful catalog of all files and classes in ForgeAI v0.5.0, see [archivos.md](archivos.md).
 
 ---
 

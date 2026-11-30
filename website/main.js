@@ -235,7 +235,7 @@ function generateMQL5Code() {
     } else if (layer.type === 'gru') {
       code += `model.Add(new CGRULayer(${layer.units}, ${layer.timesteps}, ${layer.features}, false, INIT_GLOROT_UNIFORM, "gru"));\n`;
     } else if (layer.type === 'conv1d') {
-      code += `model.Add(new CConv1DLayer(${layer.filters}, ${layer.kernel}, 1, false, ACTIVATION_RELU));\n`;
+      code += `model.Add(new CConv1DLayer(${layer.filters}, ${layer.kernel}, 1, false, AF_RELU));\n`;
     } else if (layer.type === 'dense') {
       const actEnum = layer.activation === 'relu' ? 'AF_RELU' : (layer.activation === 'sigmoid' ? 'AF_SIGMOID' : 'AF_LINEAR');
       code += `model.Add(new CDenseLayer(${layer.units}, ${actEnum}, INIT_GLOROT_UNIFORM));\n`;

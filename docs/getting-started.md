@@ -1,48 +1,59 @@
-# Guía de Inicio Rápido - ForgeAI
+# Guía de Inicio Rápido — ForgeAI (v0.5.0)
 
-ForgeAI es un framework de Deep Learning de alto rendimiento diseñado específicamente para MQL5. Permite la creación, entrenamiento y despliegue de modelos neuronales directamente en MetaTrader 5.
+ForgeAI es un framework de Deep Learning de alto rendimiento escrito 100% en MQL5. Permite la creación, entrenamiento, validación y despliegue de redes neuronales (Densas, Recurrentes LSTM/GRU, Convolucionales 1D y Grafos DAG) directamente dentro de MetaTrader 5 sin dependencias de Python ni DLLs.
 
 ## Requisitos
 - MetaTrader 5 (Build 4000 o superior recomendado).
 - Conocimientos básicos de MQL5 y redes neuronales.
 
 ## Instalación
-1. Descarga el repositorio de GitHub.
-2. Copia la carpeta `ForgeAI` en el directorio `MQL5/Include/`.
-3. Incluye el framework en tu proyecto:
-   ```cpp
+1. Copia la carpeta `ForgeAI` en el directorio `MQL5/Include/`.
+2. Incluye el framework en tu proyecto de MetaTrader 5:
+   ```mql5
    #include <ForgeAI/ForgeAI.mqh>
    ```
 
-## Tu Primera Red Neuronal
-Para crear un modelo, utilizamos la clase `CSequential`. Aquí hay un ejemplo de una red para clasificación binaria:
+## Tu Primera Red Neuronal en MQL5
+Para crear un modelo secuencial, utilizamos la clase `CSequential`. Ejemplo de clasificación binaria:
 
-```cpp
-// 1. Instanciar el modelo
-CSequential *model = new CSequential();
+```mql5
+#include <ForgeAI/ForgeAI.mqh>
 
-// 2. Añadir capas
-model.Add(new CDenseLayer(10, "relu"));    // Capa de entrada (10 neuronas)
-model.Add(new CDenseLayer(5, "relu"));     // Capa oculta
-model.Add(new CDenseLayer(1, "sigmoid"));  // Capa de salida
+void OnStart()
+{
+   // 1. Instanciar el modelo secuencial
+   CSequential *model = new CSequential();
 
-// 3. Compilar
-model.Compile("adam", "mse");
+   // 2. Añadir capas neuronales (Densas con activación ReLU y Sigmoide)
+   model->Add(new CDenseLayer(10, AF_RELU, INIT_GLOROT_UNIFORM, "dense1"));
+   model->Add(new CDenseLayer(5,  AF_RELU, INIT_GLOROT_UNIFORM, "dense2"));
+   model->Add(new CDenseLayer(1,  AF_SIGMOID, INIT_GLOROT_UNIFORM, "output"));
 
-// 4. Entrenar
-matrix x_train, y_train;
-// ... cargar datos ...
-model.Fit(x_train, y_train, 100, 32);
+   // 3. Compilar con optimizador Adam, función de pérdida MSE y métrica Accuracy
+   model->Compile(new CAdam(0.005), new CMSE(), new CAccuracy());
+   model->Build(10); // Tamaño del vector de entrada (10 atributos)
 
-// 5. Predecir
-vector inputs = {0.5, 0.2, ...};
-vector result = model.Predict(inputs);
+   // 4. Entrenar con matrices nativas MQL5
+   matrix X_train, Y_train;
+   // ... cargar o preparar matrices de datos ...
+   model->Fit(X_train, Y_train, 32, 100, 0.2); // Batch size 32, 100 épocas, 20% validación
+
+   // 5. Realizar predicción de baja latencia
+   vector input_live = {0.5, 0.2, 0.1, -0.4, 0.8, 0.3, 0.0, 0.12, -0.05, 0.6};
+   vector result;
+   model->Predict(input_live, result);
+
+   Print("Predicción de compra/salida: ", result[0]);
+
+   delete model;
+}
 ```
 
-## Arquitectura
-ForgeAI está dividido en varios módulos:
-- **Core**: Motores de ejecución y grafos.
-- **Layers**: Capas Densas, Softmax, Activaciones.
-- **Optimizers**: Adam, SGD, RMSProp.
-- **Metrics**: Accuracy, Precision, Recall.
-- **Losses**: MSE, BinaryCrossEntropy, CategoricalCrossEntropy.
+## Arquitectura Modular de ForgeAI
+- **Core**: Motores de ejecución matricial, activaciones, inicializadores, autodiferenciación e IO cifrado v3.
+- **Layers**: Capas Densas, Dropout, Softmax, LSTM, GRU, Conv1D, MaxPool1D.
+- **Models**: `CSequential` (apilado) y `CModel` (Grafo DAG funcional multi-entrada/multi-salida).
+- **Optimizers**: Adam, AdamW, SGD (con momento), RMSProp.
+- **Losses**: MSE, MAE, BinaryCrossEntropy, CategoricalCrossEntropy.
+- **Metrics**: Accuracy (binario), CategoricalAccuracy (argmax), RSquared.
+- **Inference**: `CInferenceEngine` para ejecución ultra-rápida (~1.8 µs) en `OnTick()`.
