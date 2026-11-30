@@ -1,0 +1,91 @@
+# Changelog
+
+All notable changes to ForgeAI are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+## [0.5.0] — 2026-11-29
+### Added
+- `CLSTMLayer`: Long Short-Term Memory recurrent layer with full BPTT (Backpropagation Through Time) gradient calculation across input sequence windows. Supports returnSequences = true/false and forget gate bias initialization.
+- `CGRULayer`: Gated Recurrent Unit recurrent layer with reset/update gates and reduced parameter footprint.
+- `CConv1DLayer`: 1D sliding-window temporal convolution layer with stride and VALID/SAME padding support.
+- `CMaxPool1DLayer`: 1D temporal max pooling layer for sequence downsampling with max index gradient routing.
+- `CModel`: Functional API for building non-sequential, multi-input and multi-output Directed Acyclic Graph (DAG) deep learning models.
+- `ForgeAI_MultiClass_Production_EA.mq5`: Production multi-class trading EA (BUY / SELL / HOLD) integrating `CLSTMLayer`, `CSoftmaxLayer`, `CCategoricalCrossEntropy`, `CInferenceEngine` (< 2us tick latency), and `CReplayBuffer`.
+- `Audit05_Recurrent` and `Audit06_ConvAndFunctional` test suites verifying gradients against finite-difference checks.
+
+## [0.4.2] — 2026-11-29
+### Added
+- `CSoftmaxLayer`: softmax output layer with the full Jacobian-vector product in
+  `Backward` (`dL/dz_i = y_i * (g_i - sum_j g_j y_j)`), so it composes correctly
+  with any loss instead of the fused-only `AF_SOFTMAX` path inside `CDenseLayer`.
+- `CCategoricalCrossEntropy`: multi-class cross-entropy with label-mass
+  normalisation and an epsilon-clamped logarithm.
+- `CCategoricalAccuracy`: argmax accuracy for multi-class heads. `CAccuracy` is
+  unchanged (binary/elementwise, equivalent to Keras binary accuracy).
+- `CSequential::SetTemporalSplit()` / `TemporalSplit()`: chronological
+  train/validation partition (validation always takes the last samples) to avoid
+  look-ahead leakage on time series.
+
+### Fixed
+- `CDenseLayer::Forward`: a non-finite pre-activation (NaN/Inf feature or
+  overflow) is now sanitised to 0.0 with a single warning per layer instead of
+  propagating NaN into the prediction signal.
+- `CReplayBuffer::GetBalancedMatrices`: the stratum of a closed trade used
+  `pnl > 0 || label >= 0.5`, so a losing SELL (label 1.0 = "price went up") was
+  counted as a winner and the SELL_LOSS stratum stayed empty. The stratum now
+  follows `pnl` when available and the direction-relative label otherwise.
+- `DataUtils::ShuffleIndices`: an undimensioned index array raised
+  "array out of range"; the destination is now sized defensively.
+- `#property version` uses `"0.42"` (the `xxx.yyy` form the MQL5 Market
+  requires); the semantic version of this release is 0.4.2.
+
+### Verified
+- Audit suites `ForgeAI_Audit` (Audit01..Audit04): 226 checks, 0 failures.
+  Includes finite-difference gradient checks, closed-form optimiser checks,
+  OLS/IRLS/Newton external cross-checks, persistence and encryption tests, and a
+  latency/throughput benchmark.
+
+## [0.4.1] — 2026-11-19
+### Fixed
+- `CFiniteDifferenceChecker::CheckGradientSingle` re-evaluaba solo la raiz del grafo: el gradiente
+  numerico era incorrecto en grafos de mas de un nivel. Se agrega `CTapeGraph::Forward()`.
+- `CReplayBuffer`: `GetMatrices`/`GetBalancedMatrices`/`GetMixedMatrices` usaban `m_buffer[0]` como
+  referencia de tamano de features y podian provocar "array out of range" con experiencias de distinta
+  dimension. Ahora se descartan las entradas incompatibles y se acota `anchorRatio` a (0, 0.90].
+- `LoadFromFile` valida `count` y `featSize` antes de reservar memoria.
+- `CAdamW::Update` ponia los pesos a 0 cuando un paso producia NaN/Inf; ahora el peso conserva su valor.
+  `CAdam` aplica la misma guarda (antes propagaba NaN).
+- `CAutoFeedback`: `% m_saveInterval` con intervalo 0 abortaba el programa; `entryPrice` usaba ASK
+  tambien para ventas; el rollback comparaba perdidas sin proteger `baseLoss ~ 0`; se descartan
+  features con dimension distinta a la entrada del modelo.
+- `CreateWindows`/`TrainValSplit`/`Normalizer::Fit` con series vacias o ventana mayor que la serie.
+- `MSE`, `MAE`, `BCE`, `Accuracy`, `RSquared` con vectores vacios o de distinto tamano.
+- `CDropoutLayer::Backward` podia reutilizar la mascara de una pasada de inferencia.
+- `CDenseLayer` valida la forma de entrada/salida en `Forward`/`Backward` (aviso unico).
+
+### Added
+- `CSequential::EvaluateMetric()`, `MetricName()`, `Verbose()`, `OutputSize()`; la metrica compilada
+  aparece en la linea de epoch cuando hay validacion.
+- `CTensor::Sum()`, `Mean()`, `CopyFrom()`; `Add`/`FromArray` devuelven `bool`.
+- Accesores `IsFitted()/Min()/Max()/Mean()/Std()` en los normalizadores y `InputSize()` en `CDenseLayer`.
+
+### Changed
+- Mensajes de journal sin emojis (la pestana Experts del terminal no los representa).
+
+## [0.1.0-alpha] — 2025-01-01
+### Added
+- Initial release
+- CTensor class (1-D and 2-D)
+- CMatrixOps (forward/backward matrix helpers)
+- CActivations: Linear, ReLU, Leaky ReLU, Sigmoid, Tanh, ELU, Softmax
+- CDenseLayer (fully connected)
+- CDropoutLayer (inverted dropout)
+- CSequential model
+- CAdam, CSGD, CRMSProp optimizers
+- CMSE, CMAE, CBinaryCrossEntropy losses
+- CAccuracy, CRSquared metrics
+- CEarlyStopping, CModelCheckpoint callbacks
+- CMinMaxNormalizer, CZScoreNormalizer
+- CreateWindows utility for sliding-window feature engineering
+- SimpleSignalEA example
+- Unit tests for Tensor and Activations

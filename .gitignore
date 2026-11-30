@@ -1,0 +1,15 @@
+# Executables and Logs
+*.ex5
+*.bin
+*.log
+
+# Web Dependencies & Build Artifacts
+node_modules/
+.wrangler/
+dist/
+
+# OS and IDE Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

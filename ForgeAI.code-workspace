@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../Experts/ForgeAI"
+		},
+		{
+			"path": "../../Indicators/ForgeAI"
+		}
+	],
+	"settings": {}
+}
