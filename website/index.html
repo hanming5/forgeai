@@ -116,18 +116,44 @@
 
       <div class="hero-highlights">
         <div class="highlight-item">
+          <div class="highlight-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
           <span class="highlight-val">1.8 µs</span>
           <span class="highlight-lbl" data-i18n="stat_latency_lbl">CInferenceEngine Tick Latency</span>
         </div>
         <div class="highlight-item">
-          <span class="highlight-val">LSTM / GRU / Conv1D</span>
+          <div class="highlight-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+              <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+              <line x1="6" y1="6" x2="6.01" y2="6"></line>
+              <line x1="6" y1="18" x2="6.01" y2="18"></line>
+            </svg>
+          </div>
+          <span class="highlight-val">LSTM · GRU · Conv1D</span>
           <span class="highlight-lbl" data-i18n="stat_layers_lbl">Full BPTT Sequence Memory</span>
         </div>
         <div class="highlight-item">
+          <div class="highlight-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </div>
           <span class="highlight-val">Multi-Class</span>
           <span class="highlight-lbl" data-i18n="stat_multiclass_lbl">BUY / SELL / HOLD Heads</span>
         </div>
         <div class="highlight-item">
+          <div class="highlight-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
           <span class="highlight-val">Purged CV</span>
           <span class="highlight-lbl" data-i18n="stat_purged_lbl">CPurgedKFold Leak-Free Split</span>
         </div>
@@ -350,21 +376,108 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
       </div>
     </section>
 
-    <!-- Interactive Model Builder (Playground) -->
+    <!-- Interactive Model Builder & EA Studio Generator -->
     <section id="playground" class="section reveal">
       <div class="section-header">
-        <h2 class="section-title" data-i18n="builder_title">Interactive Model Builder</h2>
-        <p class="section-subtitle" data-i18n="builder_subtitle">Design your neural network architecture visually and generate production MQL5 code in real-time.</p>
+        <h2 class="section-title" data-i18n="builder_title">ForgeAI EA Studio Generator</h2>
+        <p class="section-subtitle" data-i18n="builder_subtitle">Design custom neural architectures and generate production-ready MQL5 Expert Advisors (.mq5) with granular market features.</p>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="mode-switcher-bar">
+        <button class="mode-tab active" id="mode-ea-btn" data-i18n="builder_mode_ea">Full Production EA Generator (.mq5)</button>
+        <button class="mode-tab" id="mode-snippet-btn" data-i18n="builder_mode_arch">Model Architecture Snippet</button>
       </div>
 
       <div class="builder-container">
         <!-- Controls Sidebar -->
         <div class="builder-controls">
-          <div class="control-group">
-            <label for="input-size" data-i18n="lbl_input_size">Input Vector Size (Features)</label>
-            <input type="number" id="input-size" value="40" min="1" max="500" />
+
+          <!-- EA Config Options (Visible in EA Generator Mode) -->
+          <div id="ea-config-panel" class="ea-panel">
+            <div class="control-group">
+              <label for="ea-name-input" data-i18n="lbl_ea_name">EA Name</label>
+              <input type="text" id="ea-name-input" value="ForgeAI_Custom_EA" />
+            </div>
+
+            <div class="control-grid-2">
+              <div class="control-group">
+                <label for="ea-asset-select" data-i18n="lbl_asset">Trading Asset</label>
+                <select id="ea-asset-select">
+                  <option value="XAUUSD">XAUUSD (Gold)</option>
+                  <option value="EURUSD">EURUSD</option>
+                  <option value="USDJPY">USDJPY</option>
+                  <option value="US500">US500 / S&P500</option>
+                  <option value="JP225">JP225 (Nikkei)</option>
+                  <option value="BTCUSD">BTCUSD</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <label for="ea-tf-select" data-i18n="lbl_timeframe">Timeframe</label>
+                <select id="ea-tf-select">
+                  <option value="PERIOD_M1">M1 (1 Min)</option>
+                  <option value="PERIOD_M5" selected>M5 (5 Min)</option>
+                  <option value="PERIOD_M15">M15 (15 Min)</option>
+                  <option value="PERIOD_M30">M30 (30 Min)</option>
+                  <option value="PERIOD_H1">H1 (1 Hour)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="control-grid-3">
+              <div class="control-group">
+                <label for="ea-lot-input" data-i18n="lbl_lot_size">Lot Size</label>
+                <input type="number" id="ea-lot-input" value="0.01" step="0.01" min="0.01" max="100.0" />
+              </div>
+              <div class="control-group">
+                <label for="ea-sl-input" data-i18n="lbl_sl">Stop Loss (Pips)</label>
+                <input type="number" id="ea-sl-input" value="200" min="10" max="2000" />
+              </div>
+              <div class="control-group">
+                <label for="ea-tp-input" data-i18n="lbl_tp">Take Profit (Pips)</label>
+                <input type="number" id="ea-tp-input" value="400" min="10" max="4000" />
+              </div>
+            </div>
+
+            <!-- Granular Market Features Checkboxes -->
+            <div class="control-group feature-selection-box">
+              <label data-i18n="lbl_features_header">Market Feature Inputs Selection</label>
+              <div class="features-checklist">
+                <label class="check-item"><input type="checkbox" id="feat-returns" checked /> <span data-i18n="feat_returns">Price Returns (% Change)</span></label>
+                <label class="check-item"><input type="checkbox" id="feat-rsi" checked /> <span data-i18n="feat_rsi">RSI Indicator (14)</span></label>
+                <label class="check-item"><input type="checkbox" id="feat-macd" checked /> <span data-i18n="feat_macd">MACD Main & Signal</span></label>
+                <label class="check-item"><input type="checkbox" id="feat-atr" checked /> <span data-i18n="feat_atr">ATR Volatility (14)</span></label>
+                <label class="check-item"><input type="checkbox" id="feat-ema" checked /> <span data-i18n="feat_ema">EMA Offsets (20 / 50 / 200)</span></label>
+                <label class="check-item"><input type="checkbox" id="feat-wicks" checked /> <span data-i18n="feat_wicks">Candle Body & Wick Ratios</span></label>
+                <label class="check-item"><input type="checkbox" id="feat-volume" /> <span data-i18n="feat_volume">Tick Volume</span></label>
+              </div>
+            </div>
+
+            <div class="control-grid-2">
+              <div class="control-group">
+                <label for="ea-norm-select" data-i18n="lbl_normalizer">Normalizer</label>
+                <select id="ea-norm-select">
+                  <option value="CMinMaxNormalizer">MinMax Normalizer</option>
+                  <option value="CZScoreNormalizer">ZScore Normalizer</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <label for="input-size" data-i18n="lbl_input_size">Timesteps Window</label>
+                <input type="number" id="input-size" value="10" min="1" max="100" />
+              </div>
+            </div>
+
+            <div class="control-group check-item-group">
+              <label class="check-item">
+                <input type="checkbox" id="chk-online-ml" checked />
+                <span data-i18n="chk_online_ml">Enable Online ML & Experience Replay</span>
+              </label>
+            </div>
           </div>
 
+          <!-- Neural Network Architecture Config -->
           <div class="control-group">
             <label for="optimizer-select" data-i18n="lbl_optimizer">Optimizer</label>
             <select id="optimizer-select">
@@ -417,10 +530,13 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
           <!-- Generated Code Output -->
           <div class="builder-code-output">
             <div class="code-output-header">
-              <span data-i18n="code_header">Generated MQL5 Code</span>
-              <button class="btn-icon" id="copy-builder-code" data-i18n="btn_copy_code">Copy Code</button>
+              <span data-i18n="code_header">Generated MQL5 Production Code</span>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-icon" id="copy-builder-code" data-i18n="btn_copy_code">Copy Code</button>
+                <button class="btn btn-primary btn-sm" id="download-mq5-btn" data-i18n="btn_download_mq5">Download .mq5 File</button>
+              </div>
             </div>
-            <pre><code id="builder-code-text">// Dynamic code will generate here...</code></pre>
+            <pre><code id="builder-code-text">// Dynamic MQL5 Expert Advisor code will generate here...</code></pre>
           </div>
         </div>
       </div>

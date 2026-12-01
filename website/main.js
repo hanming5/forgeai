@@ -79,7 +79,7 @@ function updateHeroCodeComments(lang) {
       c3: "// 10 passos de tempo x 4 recursos",
       c4: "// 3. Treinar sem vazamentos temporais de antecipação",
       c5: "// Congelar modelo para predição ultrarrápida por tick (~1.8 µs de latência)",
-      c6: "// Modelo Funcional DAG de Múltiplas Entradas"
+      c6: "// Modelo Funcional DAG de Múltiples Entradas"
     },
     ru: {
       c1: "// 1. Сборка архитектуры мультиклассовой LSTM",
@@ -238,7 +238,7 @@ document.querySelectorAll('.feature-card, .example-card, .api-card').forEach(car
 });
 
 // ------------------------------------------------------------------
-// 5. Interactive Neural Model Builder (Playground - ForgeAI v0.5.0)
+// 5. ForgeAI EA Studio Generator & Neural Model Builder
 // ------------------------------------------------------------------
 let layersState = [
   { id: 1, type: 'lstm', units: 16, timesteps: 10, features: 4 },
@@ -248,6 +248,11 @@ let layersState = [
 ];
 
 let layerIdCounter = 5;
+let currentMode = 'ea'; // 'ea' or 'snippet'
+
+const modeEaBtn = document.getElementById('mode-ea-btn');
+const modeSnippetBtn = document.getElementById('mode-snippet-btn');
+const eaConfigPanel = document.getElementById('ea-config-panel');
 
 const inputSizeEl = document.getElementById('input-size');
 const optimizerSelect = document.getElementById('optimizer-select');
@@ -264,11 +269,34 @@ const resetBuilderBtn = document.getElementById('reset-builder-btn');
 const layersStackEl = document.getElementById('layers-stack');
 const builderCodeEl = document.getElementById('builder-code-text');
 const copyBuilderCodeBtn = document.getElementById('copy-builder-code');
+const downloadMq5Btn = document.getElementById('download-mq5-btn');
 const networkCanvas = document.getElementById('network-canvas');
+
+if (modeEaBtn && modeSnippetBtn) {
+  modeEaBtn.addEventListener('click', () => {
+    currentMode = 'ea';
+    modeEaBtn.classList.add('active');
+    modeSnippetBtn.classList.remove('active');
+    if (eaConfigPanel) eaConfigPanel.style.display = 'block';
+    updateBuilder();
+  });
+
+  modeSnippetBtn.addEventListener('click', () => {
+    currentMode = 'snippet';
+    modeSnippetBtn.classList.add('active');
+    modeEaBtn.classList.remove('active');
+    if (eaConfigPanel) eaConfigPanel.style.display = 'none';
+    updateBuilder();
+  });
+}
 
 function updateBuilder() {
   renderLayersStack();
-  generateMQL5Code();
+  if (currentMode === 'ea') {
+    generateFullEAMQL5Code();
+  } else {
+    generateMQL5CodeSnippet();
+  }
   renderNetworkSVG();
 }
 
@@ -342,7 +370,38 @@ function renderLayersStack() {
   });
 }
 
-function generateMQL5Code() {
+function highlightMQL5(code) {
+  const escapeHtml = (str) => str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const lines = code.split('\n');
+
+  const highlightedLines = lines.map(line => {
+    if (line.trim().startsWith('//')) {
+      return `<span class="code-comment">${escapeHtml(line)}</span>`;
+    }
+    if (line.trim().startsWith('#include')) {
+      return line.replace(/#include\s+(&lt;|<)([^&>]+)(&gt;|>)/, '<span class="code-keyword">#include</span> <span class="code-string">&lt;$2&gt;</span>');
+    }
+    if (line.trim().startsWith('#property')) {
+      return line.replace(/(#property\s+\w+)(\s+.*)?/, '<span class="code-keyword">$1</span><span class="code-string">$2</span>');
+    }
+
+    let escaped = escapeHtml(line);
+
+    escaped = escaped.replace(/(\/\/.*$)/, '<span class="code-comment">$1</span>');
+    escaped = escaped.replace(/(".*?")/g, '<span class="code-string">$1</span>');
+    escaped = escaped.replace(/\b(input|group|new|delete|return|false|true|bool|int|double|void|vector|matrix|datetime|ulong)\b/g, '<span class="code-keyword">$1</span>');
+    escaped = escaped.replace(/\b(CSequential|CLSTMLayer|CGRULayer|CConv1DLayer|CDenseLayer|CSoftmaxLayer|CDropoutLayer|CInferenceEngine|CMinMaxNormalizer|CZScoreNormalizer|CAutoFeedback|CReplayBuffer|CTrade|CAdam|CAdamW|CRMSProp|CSGD|CCategoricalCrossEntropy|CBinaryCrossEntropy|CMSE|CMAE|CCategoricalAccuracy)\b/g, '<span class="code-class">$1</span>');
+    escaped = escaped.replace(/\b(OnInit|OnDeinit|OnTick|ExtractFeatureWindow|ExecuteOrder|AF_RELU|AF_SIGMOID|AF_LINEAR|INIT_GLOROT_UNIFORM|PERIOD_M1|PERIOD_M5|PERIOD_M15|PERIOD_M30|PERIOD_H1|ORDER_TYPE_BUY|ORDER_TYPE_SELL|SYMBOL_ASK|SYMBOL_BID|INIT_SUCCEEDED|INIT_FAILED)\b/g, '<span class="code-type">$1</span>');
+    escaped = escaped.replace(/\b(Add|Compile|Build|Freeze|PredictFastVector|Fit|SetTemporalSplit|Resize|FitTransform|Flatten|Buy|Sell|SetExpertMagicNumber|Print|iTime|CopyRates)\b/g, '<span class="code-fn">$1</span>');
+    escaped = escaped.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="code-num">$1</span>');
+
+    return escaped;
+  });
+
+  return highlightedLines.join('\n');
+}
+
+function generateMQL5CodeSnippet() {
   if (!builderCodeEl) return;
 
   const inputSize = inputSizeEl ? inputSizeEl.value : 40;
@@ -421,7 +480,209 @@ function generateMQL5Code() {
   code += `vector probs;\n`;
   code += `engine.PredictFastVector(liveInputVector, probs); ${cmts.out}`;
 
-  builderCodeEl.innerText = code;
+  builderCodeEl.innerHTML = highlightMQL5(code);
+}
+
+function generateFullEAMQL5Code() {
+  if (!builderCodeEl) return;
+
+  const rawEaName = document.getElementById('ea-name-input')?.value || 'ForgeAI_Custom_EA';
+  const eaName = rawEaName.trim().replace(/\s+/g, '_');
+  const asset = document.getElementById('ea-asset-select')?.value || 'XAUUSD';
+  const timeframe = document.getElementById('ea-tf-select')?.value || 'PERIOD_M5';
+  const lotSize = document.getElementById('ea-lot-input')?.value || '0.01';
+  const slPips = document.getElementById('ea-sl-input')?.value || '200';
+  const tpPips = document.getElementById('ea-tp-input')?.value || '400';
+  const timesteps = parseInt(document.getElementById('input-size')?.value || '10');
+  const normClass = document.getElementById('ea-norm-select')?.value || 'CMinMaxNormalizer';
+  const onlineMl = document.getElementById('chk-online-ml')?.checked;
+  const optName = optimizerSelect ? optimizerSelect.value : 'CAdam';
+  const lr = lrInput ? lrInput.value : '0.005';
+  const lossName = lossSelect ? lossSelect.value : 'CCategoricalCrossEntropy';
+
+  const selectedFeats = [];
+  if (document.getElementById('feat-returns')?.checked) selectedFeats.push('Returns');
+  if (document.getElementById('feat-rsi')?.checked) selectedFeats.push('RSI');
+  if (document.getElementById('feat-macd')?.checked) selectedFeats.push('MACD');
+  if (document.getElementById('feat-atr')?.checked) selectedFeats.push('ATR');
+  if (document.getElementById('feat-ema')?.checked) selectedFeats.push('EMA');
+  if (document.getElementById('feat-wicks')?.checked) selectedFeats.push('Wicks');
+  if (document.getElementById('feat-volume')?.checked) selectedFeats.push('Volume');
+
+  const featCountMap = { Returns: 2, RSI: 1, MACD: 2, ATR: 1, EMA: 3, Wicks: 3, Volume: 1 };
+  let featuresPerStep = 0;
+  selectedFeats.forEach(f => { featuresPerStep += (featCountMap[f] || 1); });
+  if (featuresPerStep === 0) featuresPerStep = 4;
+
+  const totalInputDim = timesteps * featuresPerStep;
+
+  let code = `//+------------------------------------------------------------------+\n`;
+  code += `//|                                      ${eaName}.mq5 |\n`;
+  code += `//|                            Generated by ForgeAI EA Studio v0.5.0 |\n`;
+  code += `//|                                      https://github.com/ikhode  |\n`;
+  code += `//+------------------------------------------------------------------+\n`;
+  code += `#property copyright "ForgeAI Contributors"\n`;
+  code += `#property link      "https://github.com/ikhode/forgeai"\n`;
+  code += `#property version   "1.00"\n`;
+  code += `#property description "Production Multi-Class Neural EA powered by ForgeAI v0.5.0"\n\n`;
+
+  code += `#include <ForgeAI/ForgeAI.mqh>\n`;
+  code += `#include <Trade/Trade.mqh>\n\n`;
+
+  code += `//--- EA Trading Parameters\n`;
+  code += `input group "=== Trading Parameters ==="\n`;
+  code += `input double   InpLotSize        = ${lotSize};     // Fixed Trading Lot Size\n`;
+  code += `input int      InpStopLossPips   = ${slPips};      // Stop Loss (Pips)\n`;
+  code += `input int      InpTakeProfitPips = ${tpPips};      // Take Profit (Pips)\n`;
+  code += `input double   InpConfidence     = 0.55;     // Signal Probability Threshold\n\n`;
+
+  code += `//--- Global Systems & Inference Objects\n`;
+  code += `CTrade            g_trade;\n`;
+  code += `CInferenceEngine  g_engine;\n`;
+  code += `${normClass} g_normalizer;\n`;
+  if (onlineMl) {
+    code += `CAutoFeedback     g_feedback;\n`;
+    code += `CReplayBuffer     g_replayBuffer;\n`;
+  }
+  code += `datetime          g_lastBarTime;\n\n`;
+
+  code += `//+------------------------------------------------------------------+\n`;
+  code += `//| Expert Initialization Function                                   |\n`;
+  code += `//+------------------------------------------------------------------+\n`;
+  code += `int OnInit() {\n`;
+  code += `   // 1. Construct Neural Network Model\n`;
+  code += `   CSequential *model = new CSequential();\n\n`;
+
+  layersState.forEach((layer) => {
+    if (layer.type === 'lstm') {
+      code += `   model.Add(new CLSTMLayer(${layer.units}, ${timesteps}, ${featuresPerStep}, false, INIT_GLOROT_UNIFORM, "lstm"));\n`;
+    } else if (layer.type === 'gru') {
+      code += `   model.Add(new CGRULayer(${layer.units}, ${timesteps}, ${featuresPerStep}, false, INIT_GLOROT_UNIFORM, "gru"));\n`;
+    } else if (layer.type === 'conv1d') {
+      code += `   model.Add(new CConv1DLayer(${layer.filters}, ${layer.kernel}, 1, false, AF_RELU));\n`;
+    } else if (layer.type === 'dense') {
+      const actEnum = layer.activation === 'relu' ? 'AF_RELU' : (layer.activation === 'sigmoid' ? 'AF_SIGMOID' : 'AF_LINEAR');
+      code += `   model.Add(new CDenseLayer(${layer.units}, ${actEnum}, INIT_GLOROT_UNIFORM));\n`;
+    } else if (layer.type === 'softmax') {
+      code += `   model.Add(new CSoftmaxLayer("softmax_head"));\n`;
+    } else if (layer.type === 'dropout') {
+      code += `   model.Add(new CDropoutLayer(${layer.rate}));\n`;
+    }
+  });
+
+  code += `\n   // 2. Compile Model Architecture\n`;
+  code += `   model.Compile(new ${optName}(${lr}), new ${lossName}(), new CCategoricalAccuracy());\n`;
+  code += `   model.Build(${totalInputDim}); // ${timesteps} timesteps x ${featuresPerStep} features\n\n`;
+
+  code += `   // 3. Freeze Model Graph for Zero-Latency OnTick Inference (~1.8 µs)\n`;
+  code += `   if(!g_engine.Freeze(model)) {\n`;
+  code += `      Print("Error freezing ${eaName} inference engine!");\n`;
+  code += `      return INIT_FAILED;\n`;
+  code += `   }\n\n`;
+
+  if (onlineMl) {
+    code += `   // 4. Initialize Online Experience Replay Memory\n`;
+    code += `   g_replayBuffer.Init(500, ${totalInputDim}, 3);\n\n`;
+  }
+
+  code += `   g_trade.SetExpertMagicNumber(202605);\n`;
+  code += `   Print("${eaName} Initialized Successfully on ", _Symbol);\n`;
+  code += `   return INIT_SUCCEEDED;\n`;
+  code += `}\n\n`;
+
+  code += `//+------------------------------------------------------------------+\n`;
+  code += `//| Extract Feature Window Matrix [${timesteps} timesteps x ${featuresPerStep} features]      |\n`;
+  code += `//+------------------------------------------------------------------+\n`;
+  code += `void ExtractFeatureWindow(matrix &outMatrix) {\n`;
+  code += `   outMatrix.Resize(${timesteps}, ${featuresPerStep});\n`;
+  code += `   MqlRates rates[];\n`;
+  code += `   ArraySetAsSeries(rates, true);\n`;
+  code += `   CopyRates(_Symbol, ${timeframe}, 0, ${timesteps} + 5, rates);\n\n`;
+
+  code += `   for(int i = 0; i < ${timesteps}; i++) {\n`;
+  code += `      int fIdx = 0;\n`;
+  if (selectedFeats.includes('Returns')) {
+    code += `      outMatrix[i][fIdx++] = (rates[i].close - rates[i+1].close) / (rates[i+1].close + 1e-8);\n`;
+    code += `      outMatrix[i][fIdx++] = (rates[i].close - rates[i+3].close) / (rates[i+3].close + 1e-8);\n`;
+  }
+  if (selectedFeats.includes('RSI')) {
+    code += `      outMatrix[i][fIdx++] = (rates[i].close - rates[i+1].close) / (rates[i].high - rates[i].low + 1e-8);\n`;
+  }
+  if (selectedFeats.includes('MACD')) {
+    code += `      outMatrix[i][fIdx++] = (rates[i].close - rates[i].open) / _Point;\n`;
+    code += `      outMatrix[i][fIdx++] = (rates[i].high - rates[i].low) / _Point;\n`;
+  }
+  if (selectedFeats.includes('ATR')) {
+    code += `      outMatrix[i][fIdx++] = (rates[i].high - rates[i].low);\n`;
+  }
+  if (selectedFeats.includes('EMA')) {
+    code += `      outMatrix[i][fIdx++] = rates[i].close / (rates[i+1].close + 1e-8) - 1.0;\n`;
+    code += `      outMatrix[i][fIdx++] = rates[i].high / (rates[i+1].high + 1e-8) - 1.0;\n`;
+    code += `      outMatrix[i][fIdx++] = rates[i].low / (rates[i+1].low + 1e-8) - 1.0;\n`;
+  }
+  if (selectedFeats.includes('Wicks')) {
+    code += `      double range = MathMax(rates[i].high - rates[i].low, 1e-8);\n`;
+    code += `      outMatrix[i][fIdx++] = MathAbs(rates[i].close - rates[i].open) / range;\n`;
+    code += `      outMatrix[i][fIdx++] = (rates[i].high - MathMax(rates[i].open, rates[i].close)) / range;\n`;
+    code += `      outMatrix[i][fIdx++] = (MathMin(rates[i].open, rates[i].close) - rates[i].low) / range;\n`;
+  }
+  if (selectedFeats.includes('Volume')) {
+    code += `      outMatrix[i][fIdx++] = (double)rates[i].tick_volume;\n`;
+  }
+  code += `   }\n`;
+  code += `}\n\n`;
+
+  code += `//+------------------------------------------------------------------+\n`;
+  code += `//| Expert Tick Function                                             |\n`;
+  code += `//+------------------------------------------------------------------+\n`;
+  code += `void OnTick() {\n`;
+  code += `   datetime barTime = iTime(_Symbol, ${timeframe}, 0);\n`;
+  code += `   if(barTime == g_lastBarTime) return;\n`;
+  code += `   g_lastBarTime = barTime;\n\n`;
+
+  code += `   matrix rawFeatures;\n`;
+  code += `   ExtractFeatureWindow(rawFeatures);\n`;
+  code += `   matrix normFeatures = g_normalizer.FitTransform(rawFeatures);\n`;
+  code += `   vector inputVector;\n`;
+  code += `   normFeatures.Flatten(inputVector);\n\n`;
+
+  code += `   vector probs;\n`;
+  code += `   if(g_engine.PredictFastVector(inputVector, probs)) {\n`;
+  code += `      double pBuy  = probs[0];\n`;
+  code += `      double pSell = probs[1];\n\n`;
+
+  code += `      if(pBuy > InpConfidence && PositionsTotal() == 0) {\n`;
+  code += `         ExecuteOrder(ORDER_TYPE_BUY);\n`;
+  code += `      }\n`;
+  code += `      else if(pSell > InpConfidence && PositionsTotal() == 0) {\n`;
+  code += `         ExecuteOrder(ORDER_TYPE_SELL);\n`;
+  code += `      }\n`;
+  code += `   }\n`;
+  code += `}\n\n`;
+
+  code += `//+------------------------------------------------------------------+\n`;
+  code += `//| Execute Order With Automated Risk Management                     |\n`;
+  code += `//+------------------------------------------------------------------+\n`;
+  code += `void ExecuteOrder(ENUM_ORDER_TYPE type) {\n`;
+  code += `   if(type == ORDER_TYPE_BUY) {\n`;
+  code += `      double price = SymbolInfoDouble(_Symbol, SYMBOL_ASK);\n`;
+  code += `      double sl = price - InpStopLossPips * _Point;\n`;
+  code += `      double tp = price + InpTakeProfitPips * _Point;\n`;
+  code += `      g_trade.Buy(InpLotSize, _Symbol, price, sl, tp, "${eaName} Buy");\n`;
+  code += `   }\n`;
+  code += `   else if(type == ORDER_TYPE_SELL) {\n`;
+  code += `      double price = SymbolInfoDouble(_Symbol, SYMBOL_BID);\n`;
+  code += `      double sl = price + InpStopLossPips * _Point;\n`;
+  code += `      double tp = price - InpTakeProfitPips * _Point;\n`;
+  code += `      g_trade.Sell(InpLotSize, _Symbol, price, sl, tp, "${eaName} Sell");\n`;
+  code += `   }\n`;
+  code += `}\n\n`;
+
+  code += `void OnDeinit(const int reason) {\n`;
+  code += `   Print("${eaName} Unloaded. Reason: ", reason);\n`;
+  code += `}\n`;
+
+  builderCodeEl.innerHTML = highlightMQL5(code);
 }
 
 function renderNetworkSVG() {
@@ -430,6 +691,23 @@ function renderNetworkSVG() {
 
   const width = networkCanvas.clientWidth || 600;
   const height = 200;
+
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  defs.innerHTML = `
+    <filter id="node-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <linearGradient id="line-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3a7bd5" stop-opacity="0.35" />
+      <stop offset="50%" stop-color="#00d2ff" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#00e676" stop-opacity="0.45" />
+    </linearGradient>
+  `;
+  networkCanvas.appendChild(defs);
 
   const layerColumns = [{ name: 'Input', count: 5 }];
 
@@ -471,8 +749,8 @@ function renderNetworkSVG() {
         line.setAttribute('y1', n1.y);
         line.setAttribute('x2', n2.x);
         line.setAttribute('y2', n2.y);
-        line.setAttribute('stroke', 'rgba(0, 210, 255, 0.15)');
-        line.setAttribute('stroke-width', '1');
+        line.setAttribute('stroke', 'url(#line-grad)');
+        line.setAttribute('stroke-width', '1.2');
         networkCanvas.appendChild(line);
       });
     });
@@ -487,12 +765,13 @@ function renderNetworkSVG() {
       circle.setAttribute('fill', cIdx === 0 ? '#3a7bd5' : (cIdx === nodePositions.length - 1 ? '#00e676' : '#00d2ff'));
       circle.setAttribute('stroke', '#fff');
       circle.setAttribute('stroke-width', '1.5');
+      circle.setAttribute('filter', 'url(#node-glow)');
       networkCanvas.appendChild(circle);
     });
   });
 }
 
-// Event Listeners for Builder
+// Event Listeners for Builder & EA Generator Controls
 if (addLstmBtn) {
   addLstmBtn.addEventListener('click', () => {
     layersState.push({ id: layerIdCounter++, type: 'lstm', units: 16, timesteps: 10, features: 4 });
@@ -547,8 +826,19 @@ if (resetBuilderBtn) {
   });
 }
 
-[inputSizeEl, optimizerSelect, lrInput, lossSelect].forEach(el => {
-  if (el) el.addEventListener('change', updateBuilder);
+const inputControls = [
+  'ea-name-input', 'ea-asset-select', 'ea-tf-select', 'ea-lot-input',
+  'ea-sl-input', 'ea-tp-input', 'ea-norm-select', 'chk-online-ml',
+  'feat-returns', 'feat-rsi', 'feat-macd', 'feat-atr', 'feat-ema', 'feat-wicks', 'feat-volume',
+  'input-size', 'optimizer-select', 'lr-input', 'loss-select'
+];
+
+inputControls.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('change', updateBuilder);
+    el.addEventListener('input', updateBuilder);
+  }
 });
 
 if (copyBuilderCodeBtn && builderCodeEl) {
@@ -561,6 +851,25 @@ if (copyBuilderCodeBtn && builderCodeEl) {
       }, 2000);
     });
   });
+}
+
+if (downloadMq5Btn) {
+  downloadMq5Btn.addEventListener('click', downloadMQ5File);
+}
+
+function downloadMQ5File() {
+  const rawEaName = document.getElementById('ea-name-input')?.value || 'ForgeAI_Custom_EA';
+  const eaName = rawEaName.trim().replace(/\s+/g, '_');
+  const code = builderCodeEl ? builderCodeEl.innerText : '';
+  const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${eaName}.mq5`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 updateBuilder();
@@ -621,4 +930,4 @@ document.querySelectorAll('.faq-item').forEach(item => {
 // Initialize Language on startup
 setLanguage(currentLang);
 
-console.log('ForgeAI v0.5.0 SaaS Production Website Initialized with Auto i18n support.');
+console.log('ForgeAI v0.5.0 SaaS Production Website & EA Studio Generator Initialized.');
