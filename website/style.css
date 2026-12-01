@@ -816,6 +816,47 @@ body {
   color: var(--text-primary);
 }
 
+/* Live EA Architecture Summary Box */
+.ea-summary-card {
+  background: rgba(9, 11, 16, 0.85);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 0.9rem 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  font-size: 0.85rem;
+}
+
+.summary-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'Fira Code', monospace;
+  font-weight: 600;
+  color: var(--accent-cyan);
+}
+
+.summary-details {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--text-secondary);
+}
+
+.summary-status {
+  font-size: 0.78rem;
+  font-family: 'Fira Code', monospace;
+  background: rgba(0, 230, 118, 0.12);
+  color: var(--accent-green);
+  border: 1px solid rgba(0, 230, 118, 0.3);
+  padding: 0.15rem 0.5rem;
+  border-radius: 99px;
+  font-weight: 600;
+}
+
 .control-group {
   display: flex;
   flex-direction: column;
@@ -1291,32 +1332,241 @@ body {
   transform: translateY(0);
 }
 
-/* Responsive Media Queries */
-@media (max-width: 992px) {
-  .hero-highlights { grid-template-columns: repeat(2, 1fr); }
-  .builder-container { grid-template-columns: 1fr; }
-  .builder-controls { border-right: none; border-bottom: 1px solid var(--border-color); padding-right: 0; padding-bottom: 1.5rem; }
-  .footer-container { grid-template-columns: 1fr; }
+/* ================================================================== */
+/* Responsive Media Queries (Mobile First & Adaptive Breakpoints)    */
+/* ================================================================== */
+
+/* 1. Large Laptops & Tablets (max-width: 1100px) */
+@media (max-width: 1100px) {
+  .steps-wrapper {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
+/* 2. Tablets & Medium Screens (max-width: 992px) */
+@media (max-width: 992px) {
+  .hero-highlights {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .builder-container {
+    grid-template-columns: 1fr;
+    padding: 1.4rem;
+  }
+
+  .builder-controls {
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+    padding-right: 0;
+    padding-bottom: 1.8rem;
+  }
+
+  .footer-container {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  .footer-links-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* 3. Small Tablets & Phablets (max-width: 768px) */
 @media (max-width: 768px) {
-  .hero { padding: 7rem 0 3rem; }
-  .mobile-toggle { display: flex; }
+  .hero {
+    padding: 7rem 0 3rem;
+  }
+
+  .mobile-toggle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 38px;
+    height: 38px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 8px;
+    cursor: pointer;
+  }
+
+  .mobile-toggle span {
+    display: block;
+    width: 20px;
+    height: 2px;
+    background: var(--text-primary);
+    transition: var(--transition);
+    border-radius: 2px;
+  }
+
+  .mobile-toggle.active span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+  .mobile-toggle.active span:nth-child(2) {
+    opacity: 0;
+  }
+  .mobile-toggle.active span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
   .nav-menu {
     position: absolute;
     top: 100%;
     left: 0;
     width: 100%;
-    background: #050608;
+    background: rgba(5, 6, 8, 0.96);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
     border-bottom: 1px solid var(--border-color);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
     flex-direction: column;
-    padding: 1.5rem;
+    align-items: stretch;
+    padding: 1.6rem 1.5rem;
     gap: 1.2rem;
     display: none;
   }
-  .nav-menu.active { display: flex; }
-  .cta-group { flex-direction: column; width: 100%; max-width: 320px; }
-  .hero-highlights { grid-template-columns: 1fr; }
-  .features-grid { grid-template-columns: 1fr; }
-  .footer-links-grid { grid-template-columns: 1fr; }
+
+  .nav-menu.active {
+    display: flex;
+    animation: navFadeDown 0.3s ease forwards;
+  }
+
+  @keyframes navFadeDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .nav-link {
+    font-size: 1.05rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  }
+
+  .lang-selector-container {
+    width: 100%;
+    justify-content: space-between;
+    padding: 0.6rem 0.8rem;
+  }
+
+  .nav-cta {
+    width: 100%;
+    margin-top: 0.4rem;
+  }
+
+  .btn-nav {
+    width: 100%;
+    justify-content: center;
+    padding: 0.75rem;
+  }
+
+  .cta-group {
+    flex-direction: column;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .steps-wrapper {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-links-grid {
+    grid-template-columns: 1fr;
+    gap: 1.8rem;
+  }
+
+  .api-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .examples-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 4. Mobile Phones (max-width: 576px) */
+@media (max-width: 576px) {
+  .container {
+    padding: 0 1rem;
+  }
+
+  .hero-highlights {
+    grid-template-columns: 1fr;
+  }
+
+  .mode-switcher-bar {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .mode-tab {
+    width: 100%;
+    text-align: center;
+  }
+
+  .control-grid-2, .control-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .code-window-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+
+  .code-tabs {
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 0.3rem;
+  }
+
+  .code-tab {
+    white-space: nowrap;
+  }
+
+  .ea-summary-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .summary-details {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .code-output-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+
+  .code-output-header div {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* 5. Extra Small Devices (max-width: 380px) */
+@media (max-width: 380px) {
+  .brand-name {
+    font-size: 1.15rem;
+  }
+
+  .badge-v {
+    display: none;
+  }
+
+  .feature-card {
+    padding: 1.8rem 1.2rem;
+  }
+
+  .step-card {
+    padding: 1.4rem 1rem;
+  }
 }

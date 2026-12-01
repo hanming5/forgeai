@@ -151,11 +151,13 @@ const navMenu = document.getElementById('nav-menu');
 if (mobileToggle && navMenu) {
   mobileToggle.addEventListener('click', () => {
     navMenu.classList.toggle('active');
+    mobileToggle.classList.toggle('active');
   });
 
   document.querySelectorAll('.nav-link').forEach(link => {
     link.addEventListener('click', () => {
       navMenu.classList.remove('active');
+      mobileToggle.classList.remove('active');
     });
   });
 }
