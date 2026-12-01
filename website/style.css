@@ -198,25 +198,34 @@ body {
 .lang-selector-container {
   display: flex;
   align-items: center;
+  gap: 0.45rem;
+  background: rgba(15, 20, 32, 0.75);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.35rem 0.65rem;
+  transition: var(--transition);
+}
+
+.lang-selector-container:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 12px var(--glow-cyan);
+}
+
+.lang-icon {
+  color: var(--accent-cyan);
+  flex-shrink: 0;
 }
 
 .lang-select {
-  background: rgba(15, 20, 32, 0.85);
+  background: transparent;
   color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 0.45rem 0.75rem;
+  border: none;
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
   outline: none;
-  transition: var(--transition);
   font-family: inherit;
-}
-
-.lang-select:hover, .lang-select:focus {
-  border-color: var(--accent-cyan);
-  box-shadow: 0 0 12px var(--glow-cyan);
+  padding-right: 0.2rem;
 }
 
 .lang-select option {

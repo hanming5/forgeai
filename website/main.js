@@ -2,10 +2,27 @@ import './style.css';
 import { translations } from './i18n.js';
 
 // ------------------------------------------------------------------
-// 0. Internationalization (i18n) Engine
+// 0. Internationalization (i18n) Engine with Auto Detection
 // ------------------------------------------------------------------
-let currentLang = localStorage.getItem('forgeai_lang') || navigator.language.slice(0, 2) || 'en';
-if (!translations[currentLang]) currentLang = 'en';
+function detectDefaultLanguage() {
+  const saved = localStorage.getItem('forgeai_lang');
+  if (saved && translations[saved]) {
+    return saved;
+  }
+
+  const navLangs = navigator.languages || [navigator.language || navigator.userLanguage || 'en'];
+  for (const langTag of navLangs) {
+    if (!langTag) continue;
+    const code = langTag.toLowerCase().slice(0, 2);
+    if (translations[code]) {
+      return code;
+    }
+  }
+
+  return 'en';
+}
+
+let currentLang = detectDefaultLanguage();
 
 function setLanguage(lang) {
   if (!translations[lang]) return;
@@ -19,10 +36,11 @@ function setLanguage(lang) {
     langSelect.value = lang;
   }
 
+  // Update text with innerHTML to preserve code tags (<code>, <strong>, etc.)
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
     if (translations[lang] && translations[lang][key]) {
-      el.textContent = translations[lang][key];
+      el.innerHTML = translations[lang][key];
     }
   });
 
@@ -33,7 +51,69 @@ function setLanguage(lang) {
     }
   });
 
+  updateHeroCodeComments(lang);
   updateBuilder();
+}
+
+function updateHeroCodeComments(lang) {
+  const heroComments = {
+    en: {
+      c1: "// 1. Build Multi-Class LSTM Architecture",
+      c2: "// 2. Compile with Adam, Categorical Cross Entropy & Accuracy",
+      c3: "// 10 timesteps x 4 features",
+      c4: "// 3. Train without temporal look-ahead leakage",
+      c5: "// Freeze model for ultra-fast tick prediction (~1.8 µs latency)",
+      c6: "// Functional Multi-Input DAG Model"
+    },
+    es: {
+      c1: "// 1. Construir Arquitectura LSTM Multiclase",
+      c2: "// 2. Compilar con Adam, Categorical Cross Entropy y Accuracy",
+      c3: "// 10 pasos de tiempo x 4 características",
+      c4: "// 3. Entrenar sin fugas temporales de anticipación",
+      c5: "// Congelar modelo para predicción de tick ultrarrápida (~1.8 µs de latencia)",
+      c6: "// Modelo Funcional DAG de Múltiples Entradas"
+    },
+    pt: {
+      c1: "// 1. Construir Arquitetura LSTM Multiclasse",
+      c2: "// 2. Compilar com Adam, Categorical Cross Entropy e Acurácia",
+      c3: "// 10 passos de tempo x 4 recursos",
+      c4: "// 3. Treinar sem vazamentos temporais de antecipação",
+      c5: "// Congelar modelo para predição ultrarrápida por tick (~1.8 µs de latência)",
+      c6: "// Modelo Funcional DAG de Múltiplas Entradas"
+    },
+    ru: {
+      c1: "// 1. Сборка архитектуры мультиклассовой LSTM",
+      c2: "// 2. Компиляция с Adam, Categorical Cross Entropy и Accuracy",
+      c3: "// 10 шагов во времени x 4 фактора",
+      c4: "// 3. Обучение без заглядывания в будущее",
+      c5: "// Заморозка модели для сверхбыстрого инференса (~1.8 мкс задержка)",
+      c6: "// Функциональная модель DAG с несколькими входами"
+    },
+    zh: {
+      c1: "// 1. 构建多分类 LSTM 神经网络架构",
+      c2: "// 2. 配置 Adam 优化器、交叉熵损失函数与准确率评估",
+      c3: "// 10 个时间步长 x 4 特征维度",
+      c4: "// 3. 无时间序列前瞻泄露训练",
+      c5: "// 冻结模型图以在 OnTick 中实现极速 Tick 预测 (~1.8 µs 延迟)",
+      c6: "// 函数式多输入 DAG 图结构模型"
+    },
+    de: {
+      c1: "// 1. Multi-Class LSTM-Architektur bauen",
+      c2: "// 2. Mit Adam, Categorical Cross Entropy & Accuracy kompilieren",
+      c3: "// 10 Zeitschritte x 4 Features",
+      c4: "// 3. Trainieren ohne temporale Look-Ahead-Lecks",
+      c5: "// Modell einfrieren für ultraschnelle Tick-Vorhersage (~1.8 µs Latenz)",
+      c6: "// Funktionales Multi-Input DAG-Modell"
+    }
+  };
+
+  const cmts = heroComments[lang] || heroComments['en'];
+  for (let i = 1; i <= 6; i++) {
+    const el = document.getElementById(`hero-code-cmt-${i}`);
+    if (el && cmts[`c${i}`]) {
+      el.textContent = cmts[`c${i}`];
+    }
+  }
 }
 
 const langSelect = document.getElementById('lang-select');
@@ -541,4 +621,4 @@ document.querySelectorAll('.faq-item').forEach(item => {
 // Initialize Language on startup
 setLanguage(currentLang);
 
-console.log('ForgeAI v0.5.0 SaaS Production Website Initialized with i18n support.');
+console.log('ForgeAI v0.5.0 SaaS Production Website Initialized with Auto i18n support.');

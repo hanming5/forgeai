@@ -32,7 +32,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
             <polyline points="2 17 12 22 22 17"></polyline>
-            <polyline points="2 12 12 17 22 12"></polyline>
+            <polyline points="2 12 17 22 12"></polyline>
           </svg>
         </div>
         <span class="brand-name">Forge<span class="brand-highlight">AI</span></span>
@@ -55,13 +55,18 @@
 
         <!-- Language Selector -->
         <div class="lang-selector-container">
+          <svg class="lang-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
           <select id="lang-select" class="lang-select" aria-label="Select language">
-            <option value="en">🇺🇸 English</option>
-            <option value="es">🇪🇸 Español</option>
-            <option value="pt">🇧🇷 Português</option>
-            <option value="ru">🇷🇺 Русский</option>
-            <option value="zh">🇨🇳 中文</option>
-            <option value="de">🇩🇪 Deutsch</option>
+            <option value="en">English (US)</option>
+            <option value="es">Español</option>
+            <option value="pt">Português</option>
+            <option value="ru">Русский</option>
+            <option value="zh">中文</option>
+            <option value="de">Deutsch</option>
           </select>
         </div>
 
@@ -148,7 +153,7 @@
           <!-- Tab 1: Build & Train LSTM -->
           <pre id="tab-train" class="code-block active"><code><span class="code-keyword">#include</span> <span class="code-string">&lt;ForgeAI/ForgeAI.mqh&gt;</span>
 
-<span class="code-comment">// 1. Build Multi-Class LSTM Architecture</span>
+<span class="code-comment" id="hero-code-cmt-1">// 1. Build Multi-Class LSTM Architecture</span>
 <span class="code-class">CSequential</span> *model = <span class="code-keyword">new</span> <span class="code-class">CSequential</span>();
 
 model.<span class="code-fn">Add</span>(<span class="code-keyword">new</span> <span class="code-class">CLSTMLayer</span>(<span class="code-num">16</span>, <span class="code-num">10</span>, <span class="code-num">4</span>, <span class="code-keyword">false</span>, <span class="code-type">INIT_GLOROT_UNIFORM</span>, <span class="code-string">"lstm1"</span>));
@@ -156,11 +161,11 @@ model.<span class="code-fn">Add</span>(<span class="code-keyword">new</span> <sp
 model.<span class="code-fn">Add</span>(<span class="code-keyword">new</span> <span class="code-class">CDenseLayer</span>(<span class="code-num">3</span>,  <span class="code-type">AF_LINEAR</span>, <span class="code-type">INIT_GLOROT_UNIFORM</span>, <span class="code-string">"logits"</span>));
 model.<span class="code-fn">Add</span>(<span class="code-keyword">new</span> <span class="code-class">CSoftmaxLayer</span>(<span class="code-string">"softmax_head"</span>));
 
-<span class="code-comment">// 2. Compile with Adam, Categorical Cross Entropy & Accuracy</span>
+<span class="code-comment" id="hero-code-cmt-2">// 2. Compile with Adam, Categorical Cross Entropy & Accuracy</span>
 model.<span class="code-fn">Compile</span>(<span class="code-keyword">new</span> <span class="code-class">CAdam</span>(<span class="code-num">0.005</span>), <span class="code-keyword">new</span> <span class="code-class">CCategoricalCrossEntropy</span>(), <span class="code-keyword">new</span> <span class="code-class">CCategoricalAccuracy</span>());
-model.<span class="code-fn">Build</span>(<span class="code-num">40</span>); <span class="code-comment">// 10 timesteps x 4 features</span>
+model.<span class="code-fn">Build</span>(<span class="code-num">40</span>); <span class="code-comment" id="hero-code-cmt-3">// 10 timesteps x 4 features</span>
 
-<span class="code-comment">// 3. Train without temporal look-ahead leakage</span>
+<span class="code-comment" id="hero-code-cmt-4">// 3. Train without temporal look-ahead leakage</span>
 model.<span class="code-fn">SetTemporalSplit</span>(<span class="code-keyword">true</span>);
 model.<span class="code-fn">Fit</span>(X_train, Y_train, <span class="code-num">32</span>, <span class="code-num">50</span>, <span class="code-num">0.2</span>);</code></pre>
 
@@ -173,7 +178,7 @@ model.<span class="code-fn">Fit</span>(X_train, Y_train, <span class="code-num">
    <span class="code-class">CSequential</span> *model = <span class="code-keyword">new</span> <span class="code-class">CSequential</span>();
    model.<span class="code-fn">LoadFromFile</span>(<span class="code-string">"ForgeAI_LSTM_Gold.bin"</span>);
 
-   <span class="code-comment">// Freeze model for ultra-fast tick prediction (~1.8 µs latency)</span>
+   <span class="code-comment" id="hero-code-cmt-5">// Freeze model for ultra-fast tick prediction (~1.8 µs latency)</span>
    g_engine.<span class="code-fn">Freeze</span>(model);
    <span class="code-keyword">return</span> <span class="code-type">INIT_SUCCEEDED</span>;
 }
@@ -193,7 +198,7 @@ model.<span class="code-fn">Fit</span>(X_train, Y_train, <span class="code-num">
           <!-- Tab 3: Functional DAG API -->
           <pre id="tab-functional" class="code-block"><code><span class="code-keyword">#include</span> <span class="code-string">&lt;ForgeAI/ForgeAI.mqh&gt;</span>
 
-<span class="code-comment">// Functional Multi-Input DAG Model</span>
+<span class="code-comment" id="hero-code-cmt-6">// Functional Multi-Input DAG Model</span>
 <span class="code-class">CModel</span> dagModel;
 
 <span class="code-keyword">int</span> emptyParents[];
@@ -448,18 +453,18 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         <!-- CSequential & CModel -->
         <div class="api-card" data-cat="models">
           <div class="api-card-header">
-            <span class="api-tag tag-model">Models</span>
+            <span class="api-tag tag-model" data-i18n="cat_models">Models</span>
             <h3>CSequential & CModel (Functional DAG)</h3>
           </div>
-          <p class="api-desc">Container classes for stacked sequential architectures and multi-input / multi-output Directed Acyclic Graph (DAG) networks.</p>
+          <p class="api-desc" data-i18n="api_csequential_desc">Container classes for stacked sequential architectures and multi-input / multi-output Directed Acyclic Graph (DAG) networks.</p>
           <div class="api-methods">
             <div class="method-item">
               <code>CSequential::Add(CBaseLayer *layer) / Fit(X, y, batchSize, epochs)</code>
-              <span>Stacked layer container with chronological temporal splitting support.</span>
+              <span data-i18n="api_csequential_m1">Stacked layer container with chronological temporal splitting support.</span>
             </div>
             <div class="method-item">
               <code>int CModel::AddLayer(CBaseLayer *layer, const int &parentIndices[])</code>
-              <span>Functional API graph builder for complex multi-head networks.</span>
+              <span data-i18n="api_csequential_m2">Functional API graph builder for complex multi-head networks.</span>
             </div>
           </div>
         </div>
@@ -470,15 +475,15 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="api-tag tag-layer">Recurrent</span>
             <h3>CLSTMLayer & CGRULayer</h3>
           </div>
-          <p class="api-desc">Recurrent neural network layers with full Backpropagation Through Time (BPTT) for financial sequence memory.</p>
+          <p class="api-desc" data-i18n="api_lstm_desc">Recurrent neural network layers with full Backpropagation Through Time (BPTT) for financial sequence memory.</p>
           <div class="api-methods">
             <div class="method-item">
               <code>CLSTMLayer(int units, int timesteps=0, int features=0, bool returnSeq=false)</code>
-              <span>LSTM layer processing sequence window of shape [timesteps x features].</span>
+              <span data-i18n="api_lstm_m1">LSTM layer processing sequence window of shape [timesteps x features].</span>
             </div>
             <div class="method-item">
               <code>CGRULayer(int units, int timesteps=0, int features=0, bool returnSeq=false)</code>
-              <span>Gated Recurrent Unit layer with reset and update gates.</span>
+              <span data-i18n="api_lstm_m2">Gated Recurrent Unit layer with reset and update gates.</span>
             </div>
           </div>
         </div>
@@ -489,15 +494,15 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="api-tag tag-layer">Convolution</span>
             <h3>CConv1DLayer & CMaxPool1DLayer</h3>
           </div>
-          <p class="api-desc">1D temporal convolutional and max pooling layers for sliding-window feature extraction over time series.</p>
+          <p class="api-desc" data-i18n="api_conv1d_desc">1D temporal convolutional and max pooling layers for sliding-window feature extraction over time series.</p>
           <div class="api-methods">
             <div class="method-item">
               <code>CConv1DLayer(int filters, int kernelSize, int stride=1, bool samePadding=false)</code>
-              <span>Sliding 1D kernel filter over temporal sequence inputs.</span>
+              <span data-i18n="api_conv1d_m1">Sliding 1D kernel filter over temporal sequence inputs.</span>
             </div>
             <div class="method-item">
               <code>CMaxPool1DLayer(int poolSize=2, int stride=0)</code>
-              <span>1D temporal max pooling downsampler with backprop index caching.</span>
+              <span data-i18n="api_conv1d_m2">1D temporal max pooling downsampler with backprop index caching.</span>
             </div>
           </div>
         </div>
@@ -508,15 +513,15 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="api-tag tag-layer">Dense & Output</span>
             <h3>CDenseLayer, CDropoutLayer & CSoftmaxLayer</h3>
           </div>
-          <p class="api-desc">Core fully-connected, regularization, and exact Jacobian softmax output head layers.</p>
+          <p class="api-desc" data-i18n="api_dense_desc">Core fully-connected, regularization, and exact Jacobian softmax output head layers.</p>
           <div class="api-methods">
             <div class="method-item">
               <code>CDenseLayer(int units, ENUM_ACTIVATION act=AF_RELU, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM)</code>
-              <span>Dense layer with numerical guards against NaN/Inf values.</span>
+              <span data-i18n="api_dense_m1">Dense layer with numerical guards against NaN/Inf values.</span>
             </div>
             <div class="method-item">
               <code>CDropoutLayer(double rate=0.2) / CSoftmaxLayer(string name="softmax")</code>
-              <span>Inverted dropout regularization and exact Jacobian matrix Softmax.</span>
+              <span data-i18n="api_dense_m2">Inverted dropout regularization and exact Jacobian matrix Softmax.</span>
             </div>
           </div>
         </div>
@@ -524,18 +529,18 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         <!-- Optimizers -->
         <div class="api-card" data-cat="optimizers">
           <div class="api-card-header">
-            <span class="api-tag tag-opt">Optimizers</span>
+            <span class="api-tag tag-opt" data-i18n="cat_optimizers">Optimizers</span>
             <h3>CAdam, CAdamW, CSGD & CRMSProp</h3>
           </div>
-          <p class="api-desc">Gradient descent optimization algorithms tuned for MQL5 matrix calculations.</p>
+          <p class="api-desc" data-i18n="api_opt_desc">Gradient descent optimization algorithms tuned for MQL5 matrix calculations.</p>
           <div class="api-methods">
             <div class="method-item">
               <code>CAdam(double lr=0.001) / CAdamW(double lr=0.001, double weightDecay=0.01)</code>
-              <span>Adaptive moment estimation and decoupled weight decay Adam.</span>
+              <span data-i18n="api_opt_m1">Adaptive moment estimation and decoupled weight decay Adam.</span>
             </div>
             <div class="method-item">
               <code>CSGD(double lr=0.01, double momentum=0.0) / CRMSProp(double lr=0.001)</code>
-              <span>Stochastic gradient descent with momentum and RMSProp.</span>
+              <span data-i18n="api_opt_m2">Stochastic gradient descent with momentum and RMSProp.</span>
             </div>
           </div>
         </div>
@@ -543,18 +548,18 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         <!-- CInferenceEngine -->
         <div class="api-card" data-cat="inference">
           <div class="api-card-header">
-            <span class="api-tag tag-inf">Inference</span>
+            <span class="api-tag tag-inf" data-i18n="cat_inference">Inference</span>
             <h3>CInferenceEngine</h3>
           </div>
-          <p class="api-desc">Ultra-fast frozen forward pass execution engine designed for tick-level latency performance (~1.8 µs) inside OnTick().</p>
+          <p class="api-desc" data-i18n="api_inf_desc">Ultra-fast frozen forward pass execution engine designed for tick-level latency performance (~1.8 µs) inside OnTick().</p>
           <div class="api-methods">
             <div class="method-item">
               <code>bool Freeze(CSequential *model)</code>
-              <span>Freezes source model graph, pre-allocating output memory buffers and validating input dimensions.</span>
+              <span data-i18n="api_inf_m1">Freezes source model graph, pre-allocating output memory buffers and validating input dimensions.</span>
             </div>
             <div class="method-item">
               <code>bool PredictFastVector(const vector &x, vector &out)</code>
-              <span>Executes pure forward inference pass with zero memory allocation lag.</span>
+              <span data-i18n="api_inf_m2">Executes pure forward inference pass with zero memory allocation lag.</span>
             </div>
           </div>
         </div>
@@ -562,18 +567,18 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         <!-- Feedback & Replay -->
         <div class="api-card" data-cat="feedback">
           <div class="api-card-header">
-            <span class="api-tag tag-feed">Online ML</span>
+            <span class="api-tag tag-feed" data-i18n="cat_feedback">Online ML</span>
             <h3>CReplayBuffer & CAutoFeedback</h3>
           </div>
-          <p class="api-desc">Closed-loop adaptive online learning and experience replay for continuous model updates in live trading.</p>
+          <p class="api-desc" data-i18n="api_fb_desc">Closed-loop adaptive online learning and experience replay for continuous model updates in live trading.</p>
           <div class="api-methods">
             <div class="method-item">
               <code>CReplayBuffer::AddExperience(const vector &x, const vector &y, double reward)</code>
-              <span>Stratified replay memory for reinforcement and online feedback.</span>
+              <span data-i18n="api_fb_m1">Stratified replay memory for reinforcement and online feedback.</span>
             </div>
             <div class="method-item">
               <code>CAutoFeedback::ProcessClosedTrade(double profit, const vector &features)</code>
-              <span>Adapts neural weights live upon trade completion without model collapse.</span>
+              <span data-i18n="api_fb_m2">Adapts neural weights live upon trade completion without model collapse.</span>
             </div>
           </div>
         </div>
@@ -584,15 +589,15 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="api-tag tag-util">Validation</span>
             <h3>CPurgedKFold & CFeatureImportance</h3>
           </div>
-          <p class="api-desc">Leakage-aware financial time-series cross-validation and permutation feature ranking.</p>
+          <p class="api-desc" data-i18n="api_cv_desc">Leakage-aware financial time-series cross-validation and permutation feature ranking.</p>
           <div class="api-methods">
             <div class="method-item">
               <code>CPurgedKFold::Split(int nSamples, matrix &trainIndices, matrix &valIndices)</code>
-              <span>Purged and embargoed splitter preventing temporal look-ahead leakage.</span>
+              <span data-i18n="api_cv_m1">Purged and embargoed splitter preventing temporal look-ahead leakage.</span>
             </div>
             <div class="method-item">
               <code>CFeatureImportance::Evaluate(CSequential *model, const matrix &X, const matrix &y)</code>
-              <span>Permutation-based feature importance evaluation.</span>
+              <span data-i18n="api_cv_m2">Permutation-based feature importance evaluation.</span>
             </div>
           </div>
         </div>
@@ -600,18 +605,18 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         <!-- Data Utils & Normalizers -->
         <div class="api-card" data-cat="utils">
           <div class="api-card-header">
-            <span class="api-tag tag-util">Data & Scaling</span>
+            <span class="api-tag tag-util" data-i18n="cat_utils">Utils & Data</span>
             <h3>Normalizers & DatabaseManager</h3>
           </div>
-          <p class="api-desc">Data preprocessing, Z-score/MinMax scaling, sequence window creation, and SQLite database storage.</p>
+          <p class="api-desc" data-i18n="api_norm_desc">Data preprocessing, Z-score/MinMax scaling, sequence window creation, and SQLite database storage.</p>
           <div class="api-methods">
             <div class="method-item">
               <code>CMinMaxNormalizer / CZScoreNormalizer / COutOfSampleScaler</code>
-              <span>Scaling transformations with out-of-sample clipping guards.</span>
+              <span data-i18n="api_norm_m1">Scaling transformations with out-of-sample clipping guards.</span>
             </div>
             <div class="method-item">
               <code>CDataPipeline::CreateWindows(...) / CDatabaseManager</code>
-              <span>Temporal window creation and MT5 SQLite market feature storage.</span>
+              <span data-i18n="api_norm_m2">Temporal window creation and MT5 SQLite market feature storage.</span>
             </div>
           </div>
         </div>
@@ -634,9 +639,9 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
           </div>
           <p data-i18n="ea1_desc">Production Multi-Class (BUY / SELL / HOLD) Expert Advisor combining <code>CLSTMLayer</code>, <code>CSoftmaxLayer</code>, <code>CCategoricalCrossEntropy</code>, and <code>CInferenceEngine</code>.</p>
           <div class="example-meta">
-            <span>Asset: XAUUSD / GOLD</span>
-            <span>Timeframe: M5 / H1</span>
-            <span>Outputs: 3 Classes</span>
+            <span data-i18n="meta_asset_gold">Asset: XAUUSD / GOLD</span>
+            <span data-i18n="meta_tf_m5h1">Timeframe: M5 / H1</span>
+            <span data-i18n="meta_outputs_3c">Outputs: 3 Classes</span>
           </div>
         </div>
 
@@ -647,9 +652,9 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
           </div>
           <p data-i18n="ea2_desc">XAUUSD (Gold) Expert Advisor utilizing <code>CAutoFeedback</code> and <code>CReplayBuffer</code> for continuous online model weight updates after closed trades.</p>
           <div class="example-meta">
-            <span>Asset: XAUUSD</span>
-            <span>Timeframe: M1 / M5</span>
-            <span>Online ML: Enabled</span>
+            <span data-i18n="meta_asset_xau">Asset: XAUUSD</span>
+            <span data-i18n="meta_tf_m1m5">Timeframe: M1 / M5</span>
+            <span data-i18n="meta_online_ml">Online ML: Enabled</span>
           </div>
         </div>
 
@@ -660,9 +665,9 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
           </div>
           <p data-i18n="ea3_desc">Advanced neural EA combining support/resistance liquidity zone detection with high-dimensional feature importance vector validation.</p>
           <div class="example-meta">
-            <span>Asset: JP225 / US500 / Gold</span>
-            <span>Timeframe: H1 / H4</span>
-            <span>Purged CV: Active</span>
+            <span data-i18n="meta_asset_multi">Asset: JP225 / US500 / Gold</span>
+            <span data-i18n="meta_tf_h1h4">Timeframe: H1 / H4</span>
+            <span data-i18n="meta_purged_active">Purged CV: Active</span>
           </div>
         </div>
       </div>
@@ -736,14 +741,14 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         </div>
         <div class="footer-col">
           <h4 data-i18n="col_resources">Resources</h4>
-          <a href="https://github.com/ikhode/forgeai" target="_blank" rel="noopener">GitHub Repository</a>
-          <a href="https://www.mql5.com/" target="_blank" rel="noopener">MetaTrader 5 MQL5</a>
-          <a href="#examples">Production EAs</a>
+          <a href="https://github.com/ikhode/forgeai" target="_blank" rel="noopener" data-i18n="footer_github">GitHub Repository</a>
+          <a href="https://www.mql5.com/" target="_blank" rel="noopener" data-i18n="footer_mql5">MetaTrader 5 MQL5</a>
+          <a href="#examples" data-i18n="footer_eas">Production EAs</a>
         </div>
         <div class="footer-col">
           <h4 data-i18n="col_ecosystem">Ecosystem</h4>
           <a href="https://github.com/ikhode/forgeai" target="_blank" rel="noopener">ikhode/forgeai</a>
-          <a href="https://github.com/ikhode/forgeai/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+          <a href="https://github.com/ikhode/forgeai/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="footer_mit">MIT License</a>
         </div>
       </div>
     </div>
