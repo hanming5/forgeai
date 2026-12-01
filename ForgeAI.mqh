@@ -6,7 +6,7 @@
 //+------------------------------------------------------------------+
 #property copyright "ForgeAI Contributors"
 #property link      "https://github.com/ikhode/forgeai"
-#property version   "0.60"
+#property version   "1.00"
 // 0.6.0 — Layer Normalization (CLayerNorm), 1D Self-Attention (CAttentionLayer),
 //         Learning Rate Schedulers (CCosineAnnealingLR, CReduceLROnPlateau, CStepLR),
 //         Gradient Clipping (CLIP_BY_VALUE, CLIP_BY_NORM), Class Weighting in CCategoricalCrossEntropy.
