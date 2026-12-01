@@ -23,7 +23,7 @@
   --radius-lg: 16px;
   --radius-md: 12px;
   --radius-sm: 8px;
-  --container-width: 1180px;
+  --max-width-site: 1760px;
 
   --transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -117,7 +117,8 @@ body {
 
 /* Layout Container */
 .container {
-  max-width: var(--container-width);
+  width: 95%;
+  max-width: var(--max-width-site);
   margin: 0 auto;
   padding: 0 1.5rem;
 }
@@ -137,7 +138,8 @@ body {
 }
 
 .nav-container {
-  max-width: var(--container-width);
+  width: 95%;
+  max-width: var(--max-width-site);
   margin: 0 auto;
   padding: 0.9rem 1.5rem;
   display: flex;
@@ -389,7 +391,7 @@ body {
   letter-spacing: -0.04em;
   line-height: 1.1;
   margin-bottom: 1.5rem;
-  max-width: 900px;
+  max-width: 1200px;
 }
 
 .text-gradient {
@@ -402,7 +404,7 @@ body {
 .hero p.subtitle {
   font-size: clamp(1.05rem, 1.8vw, 1.3rem);
   color: var(--text-secondary);
-  max-width: 740px;
+  max-width: 980px;
   margin-bottom: 2.5rem;
   font-weight: 400;
 }
@@ -419,7 +421,7 @@ body {
   grid-template-columns: repeat(4, 1fr);
   gap: 1.2rem;
   width: 100%;
-  max-width: 920px;
+  max-width: 1400px;
   margin-bottom: 4rem;
 }
 
@@ -472,7 +474,7 @@ body {
 /* Code Preview Window */
 .code-window {
   width: 100%;
-  max-width: 880px;
+  max-width: 1400px;
   background: #090b10;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);
@@ -582,15 +584,16 @@ body {
 .section-subtitle {
   font-size: 1.1rem;
   color: var(--text-secondary);
-  max-width: 650px;
+  max-width: 850px;
   margin: 0 auto;
 }
 
 /* Features Grid */
 .features-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
   gap: 1.8rem;
+  width: 100%;
 }
 
 .feature-card {
@@ -750,8 +753,9 @@ body {
 /* Interactive Model Builder Playground & EA Studio */
 .builder-container {
   display: grid;
-  grid-template-columns: 380px 1fr;
+  grid-template-columns: 420px 1fr;
   gap: 1.8rem;
+  width: 100%;
   background: var(--surface-color);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);
@@ -1040,16 +1044,11 @@ body {
   font-weight: 500;
 }
 
-.api-tab.active, .api-tab:hover {
-  background: rgba(0, 210, 255, 0.12);
-  color: var(--accent-cyan);
-  border-color: rgba(0, 210, 255, 0.3);
-}
-
 .api-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 1.8rem;
+  width: 100%;
 }
 
 .api-card {
@@ -1130,8 +1129,9 @@ body {
 /* Examples Showcase Section */
 .examples-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
   gap: 1.8rem;
+  width: 100%;
 }
 
 .example-card {
@@ -1191,7 +1191,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
-  max-width: 880px;
+  width: 100%;
+  max-width: 1400px;
   margin: 0 auto;
 }
 
