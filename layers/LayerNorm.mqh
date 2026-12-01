@@ -146,29 +146,6 @@ public:
       m_dbeta.Fill(0.0);
    }
 
-   void ClipGradValue(double maxVal) {
-      if(maxVal <= 0.0) return;
-      for(int i = 0; i < m_size; i++) {
-         if(m_dgamma[i] > maxVal) m_dgamma[i] = maxVal;
-         else if(m_dgamma[i] < -maxVal) m_dgamma[i] = -maxVal;
-         if(m_dbeta[i] > maxVal) m_dbeta[i] = maxVal;
-         else if(m_dbeta[i] < -maxVal) m_dbeta[i] = -maxVal;
-      }
-   }
-
-   double CalculateGradNormSq() {
-      double sum = 0.0;
-      for(int i = 0; i < m_size; i++) {
-         sum += m_dgamma[i] * m_dgamma[i] + m_dbeta[i] * m_dbeta[i];
-      }
-      return sum;
-   }
-
-   void ApplyGradScale(double scale) {
-      m_dgamma *= scale;
-      m_dbeta  *= scale;
-   }
-
    int OutputSize() const { return m_size; }
    int InputSize()  const { return m_size; }
 

@@ -85,35 +85,6 @@ public:
    void SetTemporalSplit(bool t) { m_temporalSplit = t; }
    bool TemporalSplit() const { return m_temporalSplit; }
 
-   void SetGradientClipping(ENUM_CLIP_MODE mode, double val) {
-      m_clipMode = mode;
-      m_clipVal = (val > 0.0) ? val : 0.0;
-   }
-
-   ENUM_CLIP_MODE GradientClipMode() const { return m_clipMode; }
-   double         GradientClipValue() const { return m_clipVal; }
-
-   void ApplyGradientClipping() {
-      if(m_clipMode == CLIP_NONE || m_clipVal <= 0.0) return;
-      if(m_clipMode == CLIP_BY_VALUE) {
-         for(int l = 0; l < m_numLayers; l++) {
-            if(m_layers[l] != NULL) m_layers[l].ClipGradValue(m_clipVal);
-         }
-      } else if(m_clipMode == CLIP_BY_NORM) {
-         double totalNormSq = 0.0;
-         for(int l = 0; l < m_numLayers; l++) {
-            if(m_layers[l] != NULL) totalNormSq += m_layers[l].CalculateGradNormSq();
-         }
-         double totalNorm = MathSqrt(totalNormSq);
-         if(totalNorm > m_clipVal && totalNorm > 1e-12) {
-            double scale = m_clipVal / totalNorm;
-            for(int l = 0; l < m_numLayers; l++) {
-               if(m_layers[l] != NULL) m_layers[l].ApplyGradScale(scale);
-            }
-         }
-      }
-   }
-
    // Cambia la tasa de aprendizaje sin reconstruir ni perder pesos/estado
    void   SetLearningRate(double lr) { if(m_optimizer != NULL) m_optimizer.SetLR(lr); }
    double LearningRate() const       { return (m_optimizer != NULL) ? m_optimizer.GetLR() : 0.0; }
@@ -255,7 +226,6 @@ public:
                break;
             }
 
-            ApplyGradientClipping();            // v0.6.0 Recorte de gradientes antes de actualizar
             m_optimizer.StepStart();            // Fix: un paso de optimizador por LOTE
             for(int l=0; l<m_numLayers; l++) m_layers[l].UpdateWeights(m_optimizer);
 
@@ -407,7 +377,6 @@ public:
          gIn = gOut;
       }
 
-      ApplyGradientClipping();                  // v0.6.0 Recorte de gradientes en pasadas individuales
       m_optimizer.StepStart();
       for(int l = 0; l < m_numLayers; l++) m_layers[l].UpdateWeights(m_optimizer);
 

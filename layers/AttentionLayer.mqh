@@ -201,31 +201,6 @@ public:
       m_dWO.Fill(0.0); m_dbO.Fill(0.0);
    }
 
-   void ClipGradValue(double maxVal) {
-      if(maxVal <= 0.0) return;
-      SafeClamp(m_dWQ, -maxVal, maxVal); SafeClamp(m_dbQ, -maxVal, maxVal);
-      SafeClamp(m_dWK, -maxVal, maxVal); SafeClamp(m_dbK, -maxVal, maxVal);
-      SafeClamp(m_dWV, -maxVal, maxVal); SafeClamp(m_dbV, -maxVal, maxVal);
-      SafeClamp(m_dWO, -maxVal, maxVal); SafeClamp(m_dbO, -maxVal, maxVal);
-   }
-
-   double CalculateGradNormSq() {
-      double sum = 0.0;
-      for(ulong r=0; r<m_dWQ.Rows(); r++)
-         for(ulong c=0; c<m_dWQ.Cols(); c++)
-            sum += m_dWQ[r][c]*m_dWQ[r][c] + m_dWK[r][c]*m_dWK[r][c] + m_dWV[r][c]*m_dWV[r][c] + m_dWO[r][c]*m_dWO[r][c];
-      for(ulong i=0; i<m_dbQ.Size(); i++)
-         sum += m_dbQ[i]*m_dbQ[i] + m_dbK[i]*m_dbK[i] + m_dbV[i]*m_dbV[i] + m_dbO[i]*m_dbO[i];
-      return sum;
-   }
-
-   void ApplyGradScale(double scale) {
-      m_dWQ *= scale; m_dbQ *= scale;
-      m_dWK *= scale; m_dbK *= scale;
-      m_dWV *= scale; m_dbV *= scale;
-      m_dWO *= scale; m_dbO *= scale;
-   }
-
    int OutputSize() const { return m_size; }
    int InputSize()  const { return m_size; }
 

@@ -28,11 +28,6 @@ public:
    virtual int  OutputSize() const = 0;
    virtual int  InputSize()  const { return 0; }
 
-   // Gradient clipping support (v0.6.0)
-   virtual void   ClipGradValue(double maxVal) {}
-   virtual double CalculateGradNormSq() { return 0.0; }
-   virtual void   ApplyGradScale(double scale) {}
-
    // Descripcion de la forma de la capa: se guarda en el archivo y se valida al cargar
    virtual string Signature() const { return m_name; }
 
