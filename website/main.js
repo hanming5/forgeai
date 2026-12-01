@@ -1012,12 +1012,6 @@ function detectUserOS() {
 }
 
 function initInstallerTabs() {
-  const badge = document.getElementById('os-detected-badge');
-  const cmdText = document.getElementById('installer-cmd-text');
-  const copyBtn = document.getElementById('installer-copy-btn');
-  const copyText = document.getElementById('installer-copy-text');
-  const tabs = document.querySelectorAll('.installer-tab');
-
   const cmds = {
     windows: 'irm https://raw.githubusercontent.com/ikhode/forgeai/main/install.ps1 | iex',
     linux: 'curl -fsSL https://raw.githubusercontent.com/ikhode/forgeai/main/install.sh | bash',
@@ -1026,39 +1020,72 @@ function initInstallerTabs() {
   };
 
   const detectedOS = detectUserOS();
-  if (badge) {
-    const osNames = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
-    badge.textContent = `Auto-Detected: ${osNames[detectedOS] || 'Windows'}`;
-  }
+  const osNames = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+  const detectedName = osNames[detectedOS] || 'Windows';
 
-  tabs.forEach(tab => {
+  // 1. Hero Installer Card
+  const heroBadge = document.getElementById('hero-os-badge');
+  const heroCmd = document.getElementById('hero-install-cmd');
+  const heroCopyBtn = document.getElementById('hero-copy-btn');
+  const heroCopyLabel = document.getElementById('hero-copy-label');
+  const heroTabs = document.querySelectorAll('.hero-os-tab');
+
+  if (heroBadge) heroBadge.textContent = `Auto-Detected: ${detectedName}`;
+  if (heroCmd && cmds[detectedOS]) heroCmd.textContent = cmds[detectedOS];
+
+  heroTabs.forEach(tab => {
     const tabOs = tab.getAttribute('data-os');
-    if (tabOs === detectedOS) {
-      tab.classList.add('active');
-    } else {
-      tab.classList.remove('active');
-    }
+    if (tabOs === detectedOS) tab.classList.add('active');
+    else tab.classList.remove('active');
 
     tab.addEventListener('click', () => {
-      tabs.forEach(t => t.classList.remove('active'));
+      heroTabs.forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
-      if (cmdText && cmds[tabOs]) {
-        cmdText.textContent = cmds[tabOs];
-      }
+      if (heroCmd && cmds[tabOs]) heroCmd.textContent = cmds[tabOs];
     });
   });
 
-  if (cmdText && cmds[detectedOS]) {
-    cmdText.textContent = cmds[detectedOS];
+  if (heroCopyBtn && heroCmd) {
+    heroCopyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(heroCmd.textContent.trim()).then(() => {
+        if (heroCopyLabel) {
+          const orig = heroCopyLabel.textContent;
+          heroCopyLabel.textContent = 'Copied!';
+          setTimeout(() => { heroCopyLabel.textContent = orig; }, 2000);
+        }
+      });
+    });
   }
 
-  if (copyBtn && cmdText) {
-    copyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(cmdText.textContent.trim()).then(() => {
-        if (copyText) {
-          const orig = copyText.textContent;
-          copyText.textContent = 'Copied!';
-          setTimeout(() => { copyText.textContent = orig; }, 2000);
+  // 2. Quickstart Step 1 Tabs
+  const qsBadge = document.getElementById('os-detected-badge');
+  const qsCmd = document.getElementById('installer-cmd-text');
+  const qsCopyBtn = document.getElementById('installer-copy-btn');
+  const qsCopyLabel = document.getElementById('installer-copy-text');
+  const qsTabs = document.querySelectorAll('.installer-tab');
+
+  if (qsBadge) qsBadge.textContent = `Auto-Detected: ${detectedName}`;
+  if (qsCmd && cmds[detectedOS]) qsCmd.textContent = cmds[detectedOS];
+
+  qsTabs.forEach(tab => {
+    const tabOs = tab.getAttribute('data-os');
+    if (tabOs === detectedOS) tab.classList.add('active');
+    else tab.classList.remove('active');
+
+    tab.addEventListener('click', () => {
+      qsTabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      if (qsCmd && cmds[tabOs]) qsCmd.textContent = cmds[tabOs];
+    });
+  });
+
+  if (qsCopyBtn && qsCmd) {
+    qsCopyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(qsCmd.textContent.trim()).then(() => {
+        if (qsCopyLabel) {
+          const orig = qsCopyLabel.textContent;
+          qsCopyLabel.textContent = 'Copied!';
+          setTimeout(() => { qsCopyLabel.textContent = orig; }, 2000);
         }
       });
     });

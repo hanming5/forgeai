@@ -18,6 +18,22 @@
 </p>
 ---
 
+## ⚡ 1-Second Installation (Cross-Platform)
+
+Automated one-line installation across Windows, Linux, macOS, Wine, and CrossOver. Automatically detects all MetaTrader 5 data folders on your computer and installs/updates ForgeAI:
+
+### 🪟 Windows (PowerShell)
+```powershell
+irm https://raw.githubusercontent.com/ikhode/forgeai/main/install.ps1 | iex
+```
+
+### 🐧 Linux / 🍏 macOS / Wine / CrossOver / Git Bash (Bash)
+```bash
+curl -fsSL https://raw.githubusercontent.com/ikhode/forgeai/main/install.sh | bash
+```
+
+---
+
 ## Why ForgeAI?
 
 MetaTrader 5 can run ONNX models natively, and for many projects the best workflow is still **train in Python, export to ONNX, run in MT5**. If that works for you, use it. ForgeAI exists for the cases where it doesn't.

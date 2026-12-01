@@ -107,6 +107,33 @@
         </a>
       </div>
 
+      <!-- Hero Interactive Installation Card -->
+      <div class="hero-installer-card">
+        <div class="hero-installer-header">
+          <div class="hero-installer-os-select">
+            <span class="terminal-icon">⚡</span>
+            <span id="hero-os-badge" class="hero-os-badge">Auto-Detected: Windows</span>
+          </div>
+          <div class="hero-installer-tabs" id="hero-installer-tabs">
+            <button class="hero-os-tab active" data-os="windows">🪟 Windows (PowerShell)</button>
+            <button class="hero-os-tab" data-os="linux">🐧 Linux / Wine</button>
+            <button class="hero-os-tab" data-os="macos">🍏 macOS</button>
+            <button class="hero-os-tab" data-os="manual">📦 Manual ZIP / Git</button>
+          </div>
+        </div>
+        <div class="hero-installer-body">
+          <span class="cmd-prompt">$</span>
+          <code id="hero-install-cmd">irm https://raw.githubusercontent.com/ikhode/forgeai/main/install.ps1 | iex</code>
+          <button id="hero-copy-btn" class="btn-copy-hero" title="Copy One-Liner Command">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <span id="hero-copy-label" data-i18n="copy_btn">Copy</span>
+          </button>
+        </div>
+        <div class="hero-installer-footer">
+          <span>⚡ One-line auto-installer. Automatically discovers all MetaTrader 5 MQL5 data folders on your computer.</span>
+        </div>
+      </div>
+
       <div class="hero-highlights">
         <div class="highlight-item">
           <div class="highlight-icon">
