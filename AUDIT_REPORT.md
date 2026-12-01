@@ -159,6 +159,13 @@ F4 is the strongest single result: a completely separate implementation of the
 chain rule, fed the same initial weights, reproduces the framework's weights and
 loss exactly.
 
+### 4.6 Financial ML & Safeguards (Audit07)
+
+- Quantitative metrics verified: Profit Factor (exact 4.5), Expectancy (exact 58.333), Max Drawdown Pct/Abs (exact 4.545% / 50.0), Recovery Factor (exact 7.0).
+- Sharpe Ratio and Sortino Ratio: valid finite values on non-zero variance series.
+- `CWalkForwardEngine`: non-overlapping sliding windows, 5 splits generated on 200 samples with zero leakage between train [0..99] and OOS test [100..119].
+- `CChampionChallenger`: model weight snapshotting, evaluation against validation set, atomic rollbacks on loss degradation, and promotion tracking.
+
 ---
 
 ## 5. Performance (Audit03, section E13)

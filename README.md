@@ -45,11 +45,12 @@ MetaTrader 5 can run ONNX models natively, and for many projects the best workfl
 - **Full backpropagation**, including BPTT for recurrent layers, written entirely in MQL5
 - **Optimizers:** SGD (+momentum), Adam, AdamW, RMSProp
 - **Losses & metrics:** MSE, MAE, binary / categorical cross-entropy, accuracy, categorical accuracy, R²
+- **Financial Quantitative Metrics:** Sharpe Ratio, Sortino Ratio, Max Drawdown (Pct/Abs), Profit Factor, Expectancy, Recovery Factor
 - **Numerical guards** for live trading (NaN/Inf containment)
-- **Validation for time series:** `CPurgedKFold` (purge + embargo), permutation feature importance, out-of-sample scalers
+- **Validation for time series:** `CPurgedKFold` (purge + embargo), `CWalkForwardEngine` (expanding & sliding OOS splits), permutation feature importance, out-of-sample scalers
 - **Persistence:** binary v2, plus authenticated and encrypted v3, with atomic writes
 - **`CInferenceEngine`:** frozen, allocation-light hot path for tick-by-tick prediction
-- **Replay buffer** with stratified sampling for continual learning
+- **Replay buffer & Continual Learning:** `CAutoFeedback` with FixMatch confidence filtering, anchor grounding, and `CChampionChallenger` rollback safeguards against degradation
   Roadmap items (OpenCL acceleration, AutoML, more layers) are tracked in [ROADMAP.md](ROADMAP.md).
 
 ---
@@ -117,6 +118,7 @@ Trust in a numerical library comes from checks, not claims. ForgeAI ships six au
 | `Audit04_External`          | closed-form and IRLS/Newton solutions, hand-coded backprop cross-checks |
 | `Audit05_Recurrent`         | LSTM / GRU gradients vs finite differences                            |
 | `Audit06_ConvAndFunctional` | Conv1D, MaxPool1D, functional DAG forward / backward                  |
+| `Audit07_FinancialML`       | Sharpe, Sortino, MaxDD, Profit Factor, Walk-Forward & Champion/Challenger |
 
 <!-- TODO: replace with CI badge once a Windows runner executes the suites via MetaEditor CLI -->
 Latest recorded run (v0.5.0): **246 checks, 0 failures.** Log: [`docs/audit_logs/v0.5.0.txt`](docs/audit_logs/v0.5.0.txt)

@@ -54,6 +54,7 @@
 #include "metrics/Accuracy.mqh"
 #include "metrics/CategoricalAccuracy.mqh"
 #include "metrics/RSquared.mqh"
+#include "metrics/FinancialMetrics.mqh"
 
 //--- Callbacks
 #include "callbacks/BaseCallback.mqh"
@@ -63,6 +64,7 @@
 //--- Validation & Pipeline
 #include "validation/PurgedCV.mqh"
 #include "validation/FeatureImportance.mqh"
+#include "validation/WalkForwardEngine.mqh"
 #include "utils/DataUtils.mqh"
 #include "utils/Normalizer.mqh"
 #include "utils/DataPipeline.mqh"
@@ -74,3 +76,4 @@
 //--- Feedback & Online Learning Anti-Collapse
 #include "feedback/ReplayBuffer.mqh"
 #include "feedback/AutoFeedback.mqh"
+#include "feedback/ChampionChallenger.mqh"

@@ -155,25 +155,12 @@ body {
   color: var(--text-primary);
 }
 
-.brand-icon {
-  width: 34px;
-  height: 34px;
-  background: var(--accent-gradient);
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-}
-
-.brand-name {
-  font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.brand-highlight {
-  color: var(--accent-cyan);
+.brand-logo-img {
+  height: 38px;
+  width: auto;
+  max-width: 180px;
+  display: block;
+  object-fit: contain;
 }
 
 .badge-v {

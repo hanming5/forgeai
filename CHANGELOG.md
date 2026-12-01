@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [0.5.0] — 2026-11-29
 ### Added
+- `FinancialMetrics.mqh`: Dedicated Quantitative Financial ML metrics (`CSharpeRatio`, `CSortinoRatio`, `CMaxDrawdown`, `CProfitFactor`, `CExpectancy`, `CRecoveryFactor`).
+- `WalkForwardEngine.mqh`: `CWalkForwardEngine` for time-series out-of-sample evaluation (sliding and expanding chronological windows) to prevent look-ahead bias and overfitting.
+- `ChampionChallenger.mqh`: `CChampionChallenger` safeguard manager supporting model weight snapshots, rollbacks, and champion promotion criteria (Loss, WinRate, Sharpe).
+- `Audit07_FinancialML.mq5`: Suite 7 verifying quantitative financial metrics, walk-forward splits, and model promotion/rollback.
 - `CLSTMLayer`: Long Short-Term Memory recurrent layer with full BPTT (Backpropagation Through Time) gradient calculation across input sequence windows. Supports returnSequences = true/false and forget gate bias initialization.
 - `CGRULayer`: Gated Recurrent Unit recurrent layer with reset/update gates and reduced parameter footprint.
 - `CConv1DLayer`: 1D sliding-window temporal convolution layer with stride and VALID/SAME padding support.

@@ -127,6 +127,16 @@ public:
       return (out.Size() > 0) ? out[0] : 0.0;
    }
 
+   void PredictVector(const vector &x, vector &out) {
+      Predict(x, out);
+   }
+
+   vector PredictVector(const vector &x) {
+      vector out;
+      Predict(x, out);
+      return out;
+   }
+
    //---------------------------------------------------------------
    // Entrenamiento
    //---------------------------------------------------------------
