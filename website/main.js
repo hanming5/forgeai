@@ -1,4 +1,48 @@
 import './style.css';
+import { translations } from './i18n.js';
+
+// ------------------------------------------------------------------
+// 0. Internationalization (i18n) Engine
+// ------------------------------------------------------------------
+let currentLang = localStorage.getItem('forgeai_lang') || navigator.language.slice(0, 2) || 'en';
+if (!translations[currentLang]) currentLang = 'en';
+
+function setLanguage(lang) {
+  if (!translations[lang]) return;
+  currentLang = lang;
+  localStorage.setItem('forgeai_lang', lang);
+
+  document.documentElement.lang = lang;
+
+  const langSelect = document.getElementById('lang-select');
+  if (langSelect && langSelect.value !== lang) {
+    langSelect.value = lang;
+  }
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (translations[lang] && translations[lang][key]) {
+      el.textContent = translations[lang][key];
+    }
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (translations[lang] && translations[lang][key]) {
+      el.placeholder = translations[lang][key];
+    }
+  });
+
+  updateBuilder();
+}
+
+const langSelect = document.getElementById('lang-select');
+if (langSelect) {
+  langSelect.value = currentLang;
+  langSelect.addEventListener('change', (e) => {
+    setLanguage(e.target.value);
+  });
+}
 
 // ------------------------------------------------------------------
 // 1. Reveal Animations & Observer
@@ -76,11 +120,12 @@ if (copyBtn) {
     if (activeBlock) {
       const textToCopy = activeBlock.innerText;
       navigator.clipboard.writeText(textToCopy).then(() => {
-        copyBtn.innerText = 'Copied!';
+        const originalText = translations[currentLang]?.copied_btn || 'Copied!';
+        copyBtn.innerText = originalText;
         copyBtn.style.color = '#00d2ff';
         copyBtn.style.borderColor = '#00d2ff';
         setTimeout(() => {
-          copyBtn.innerText = 'Copy';
+          copyBtn.innerText = translations[currentLang]?.copy_btn || 'Copy';
           copyBtn.style.color = '';
           copyBtn.style.borderColor = '';
         }, 2000);
@@ -225,8 +270,49 @@ function generateMQL5Code() {
   const lr = lrInput ? lrInput.value : '0.005';
   const lossName = lossSelect ? lossSelect.value : 'CCategoricalCrossEntropy';
 
+  const commentsMap = {
+    en: {
+      arch: "// ForgeAI v0.5.0 Model Architecture",
+      compile: "// Compile Model with Optimizer and Loss",
+      freeze: "// Freeze into CInferenceEngine for Zero-Allocation OnTick Inference",
+      out: "// Output: BUY, SELL, HOLD"
+    },
+    es: {
+      arch: "// Arquitectura de Modelo ForgeAI v0.5.0",
+      compile: "// Compilar Modelo con Optimizador y Pérdida",
+      freeze: "// Congelar en CInferenceEngine para Inferencia OnTick sin Asignación",
+      out: "// Salida: COMPRA, VENTA, ESPERA"
+    },
+    pt: {
+      arch: "// Arquitetura do Modelo ForgeAI v0.5.0",
+      compile: "// Compilar Modelo com Otimizador e Perda",
+      freeze: "// Congelar no CInferenceEngine para Inferência OnTick sem Latência",
+      out: "// Saída: COMPRA, VENDA, AGUARDAR"
+    },
+    ru: {
+      arch: "// Архитектура модели ForgeAI v0.5.0",
+      compile: "// Компиляция модели с оптимизатором и функцией потерь",
+      freeze: "// Заморозка в CInferenceEngine для инференса в OnTick без задержек",
+      out: "// Выход: ПОКУПКА, ПРОДАЖА, УДЕРЖАНИЕ"
+    },
+    zh: {
+      arch: "// ForgeAI v0.5.0 模型架构",
+      compile: "// 编译模型（配置优化器与损失函数）",
+      freeze: "// 冻结至 CInferenceEngine 以在 OnTick 中实现无内存分配开销预测",
+      out: "// 输出：买入、卖出、观望"
+    },
+    de: {
+      arch: "// ForgeAI v0.5.0 Modellarchitektur",
+      compile: "// Modell mit Optimierer und Verlustfunktion kompilieren",
+      freeze: "// In CInferenceEngine einfrieren für latenzfreie OnTick-Inferenz",
+      out: "// Ausgabe: KAUFEN, VERKAUFEN, HALTEN"
+    }
+  };
+
+  const cmts = commentsMap[currentLang] || commentsMap['en'];
+
   let code = `#include <ForgeAI/ForgeAI.mqh>\n\n`;
-  code += `// ForgeAI v0.5.0 Model Architecture\n`;
+  code += `${cmts.arch}\n`;
   code += `CSequential *model = new CSequential();\n\n`;
 
   layersState.forEach((layer) => {
@@ -246,14 +332,14 @@ function generateMQL5Code() {
     }
   });
 
-  code += `\n// Compile Model with Optimizer and Loss\n`;
+  code += `\n${cmts.compile}\n`;
   code += `model.Compile(new ${optName}(${lr}), new ${lossName}(), new CCategoricalAccuracy());\n`;
   code += `model.Build(${inputSize});\n\n`;
-  code += `// Freeze into CInferenceEngine for Zero-Allocation OnTick Inference\n`;
+  code += `${cmts.freeze}\n`;
   code += `CInferenceEngine engine;\n`;
   code += `engine.Freeze(model);\n\n`;
   code += `vector probs;\n`;
-  code += `engine.PredictFastVector(liveInputVector, probs); // Output: BUY, SELL, HOLD`;
+  code += `engine.PredictFastVector(liveInputVector, probs); ${cmts.out}`;
 
   builderCodeEl.innerText = code;
 }
@@ -265,7 +351,6 @@ function renderNetworkSVG() {
   const width = networkCanvas.clientWidth || 600;
   const height = 200;
 
-  const inputSize = parseInt(inputSizeEl ? inputSizeEl.value : 40);
   const layerColumns = [{ name: 'Input', count: 5 }];
 
   layersState.forEach((l, idx) => {
@@ -389,8 +474,11 @@ if (resetBuilderBtn) {
 if (copyBuilderCodeBtn && builderCodeEl) {
   copyBuilderCodeBtn.addEventListener('click', () => {
     navigator.clipboard.writeText(builderCodeEl.innerText).then(() => {
-      copyBuilderCodeBtn.innerText = 'Copied!';
-      setTimeout(() => { copyBuilderCodeBtn.innerText = 'Copy Code'; }, 2000);
+      const originalText = translations[currentLang]?.copied_btn || 'Copied!';
+      copyBuilderCodeBtn.innerText = originalText;
+      setTimeout(() => {
+        copyBuilderCodeBtn.innerText = translations[currentLang]?.btn_copy_code || 'Copy Code';
+      }, 2000);
     });
   });
 }
@@ -450,4 +538,7 @@ document.querySelectorAll('.faq-item').forEach(item => {
   }
 });
 
-console.log('ForgeAI v0.5.0 SaaS Production Website Initialized.');
+// Initialize Language on startup
+setLanguage(currentLang);
+
+console.log('ForgeAI v0.5.0 SaaS Production Website Initialized with i18n support.');

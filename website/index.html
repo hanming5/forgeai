@@ -46,12 +46,24 @@
       </button>
 
       <div class="nav-menu" id="nav-menu">
-        <a href="#features" class="nav-link">Features</a>
-        <a href="#quickstart" class="nav-link">Quick Start</a>
-        <a href="#playground" class="nav-link">Model Builder</a>
-        <a href="#api" class="nav-link">API Docs</a>
-        <a href="#examples" class="nav-link">Examples</a>
-        <a href="#faq" class="nav-link">FAQ</a>
+        <a href="#features" class="nav-link" data-i18n="nav_features">Features</a>
+        <a href="#quickstart" class="nav-link" data-i18n="nav_quickstart">Quick Start</a>
+        <a href="#playground" class="nav-link" data-i18n="nav_builder">Model Builder</a>
+        <a href="#api" class="nav-link" data-i18n="nav_api">API Docs</a>
+        <a href="#examples" class="nav-link" data-i18n="nav_examples">Examples</a>
+        <a href="#faq" class="nav-link" data-i18n="nav_faq">FAQ</a>
+
+        <!-- Language Selector -->
+        <div class="lang-selector-container">
+          <select id="lang-select" class="lang-select" aria-label="Select language">
+            <option value="en">🇺🇸 English</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="pt">🇧🇷 Português</option>
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="zh">🇨🇳 中文</option>
+            <option value="de">🇩🇪 Deutsch</option>
+          </select>
+        </div>
 
         <div class="nav-cta">
           <a href="https://github.com/ikhode/forgeai" target="_blank" rel="noopener" class="btn btn-nav">
@@ -70,19 +82,19 @@
     <header class="hero reveal">
       <div class="hero-badge">
         <span class="badge-dot"></span>
-        <span>Audit Verified v0.5.0: 246/246 Automated Checks Passed (0 Failures)</span>
+        <span data-i18n="hero_badge">Audit Verified v0.5.0: 246/246 Automated Checks Passed (0 Failures)</span>
       </div>
 
-      <h1>Forge Intelligent Strategies <br/><span class="text-gradient">With Zero Latency.</span></h1>
+      <h1><span data-i18n="hero_title_1">Forge Intelligent Strategies</span> <br/><span class="text-gradient" data-i18n="hero_title_2">With Zero Latency.</span></h1>
 
-      <p class="subtitle">
+      <p class="subtitle" data-i18n="hero_subtitle">
         Build, train, and deploy LSTM, GRU, Conv1D, and Multi-Class neural networks directly inside MetaTrader 5.
         No external Python scripts, no DLLs, no inter-process communication overhead — pure native MQL5 performance.
       </p>
       
       <div class="cta-group">
         <a href="#quickstart" class="btn btn-primary">
-          Get Started
+          <span data-i18n="btn_get_started">Get Started</span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="5" y1="12" x2="19" y2="12"></line>
             <polyline points="12 5 19 12 12 19"></polyline>
@@ -93,26 +105,26 @@
             <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
             <polyline points="2 17 12 22 22 17"></polyline>
           </svg>
-          Model Builder
+          <span data-i18n="btn_model_builder">Model Builder</span>
         </a>
       </div>
 
       <div class="hero-highlights">
         <div class="highlight-item">
           <span class="highlight-val">1.8 µs</span>
-          <span class="highlight-lbl">CInferenceEngine Tick Latency</span>
+          <span class="highlight-lbl" data-i18n="stat_latency_lbl">CInferenceEngine Tick Latency</span>
         </div>
         <div class="highlight-item">
           <span class="highlight-val">LSTM / GRU / Conv1D</span>
-          <span class="highlight-lbl">Full BPTT Sequence Memory</span>
+          <span class="highlight-lbl" data-i18n="stat_layers_lbl">Full BPTT Sequence Memory</span>
         </div>
         <div class="highlight-item">
           <span class="highlight-val">Multi-Class</span>
-          <span class="highlight-lbl">BUY / SELL / HOLD Heads</span>
+          <span class="highlight-lbl" data-i18n="stat_multiclass_lbl">BUY / SELL / HOLD Heads</span>
         </div>
         <div class="highlight-item">
           <span class="highlight-val">Purged CV</span>
-          <span class="highlight-lbl">CPurgedKFold Leak-Free Split</span>
+          <span class="highlight-lbl" data-i18n="stat_purged_lbl">CPurgedKFold Leak-Free Split</span>
         </div>
       </div>
 
@@ -125,11 +137,11 @@
             <span class="dot green"></span>
           </div>
           <div class="code-tabs">
-            <button class="code-tab active" data-tab="tab-train">1. Build LSTM & Softmax</button>
-            <button class="code-tab" data-tab="tab-inference">2. Zero-Latency OnTick</button>
-            <button class="code-tab" data-tab="tab-functional">3. Functional DAG API</button>
+            <button class="code-tab active" data-tab="tab-train" data-i18n="tab_build">1. Build LSTM & Softmax</button>
+            <button class="code-tab" data-tab="tab-inference" data-i18n="tab_ontick">2. Zero-Latency OnTick</button>
+            <button class="code-tab" data-tab="tab-functional" data-i18n="tab_dag">3. Functional DAG API</button>
           </div>
-          <button class="btn-icon" id="copy-btn" title="Copy code snippet">Copy</button>
+          <button class="btn-icon" id="copy-btn" title="Copy code snippet" data-i18n="copy_btn">Copy</button>
         </div>
 
         <div class="code-window-body">
@@ -203,8 +215,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
     <!-- Features Section -->
     <section id="features" class="section reveal">
       <div class="section-header">
-        <h2 class="section-title">Engineered For Quants & Traders</h2>
-        <p class="section-subtitle">Everything you need to build production-grade AI trading systems inside MetaTrader 5.</p>
+        <h2 class="section-title" data-i18n="features_title">Engineered For Quants & Traders</h2>
+        <p class="section-subtitle" data-i18n="features_subtitle">Everything you need to build production-grade AI trading systems inside MetaTrader 5.</p>
       </div>
 
       <div class="features-grid">
@@ -214,8 +226,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
             </svg>
           </div>
-          <h3>Native MQL5 Execution</h3>
-          <p>Runs 100% natively in MQL5 using optimized matrix primitives. Eliminates latency, DLL dependencies, and complex external server setups.</p>
+          <h3 data-i18n="f1_title">Native MQL5 Execution</h3>
+          <p data-i18n="f1_desc">Runs 100% natively in MQL5 using optimized matrix primitives. Eliminates latency, DLL dependencies, and complex external server setups.</p>
         </div>
 
         <div class="feature-card">
@@ -227,8 +239,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
               <line x1="6" y1="18" x2="6.01" y2="18"></line>
             </svg>
           </div>
-          <h3>Recurrent Layers (LSTM & GRU)</h3>
-          <p>Full Backpropagation Through Time (BPTT) for sequence memory. Process historical price sequences natively inside MQL5.</p>
+          <h3 data-i18n="f2_title">Recurrent Layers (LSTM & GRU)</h3>
+          <p data-i18n="f2_desc">Full Backpropagation Through Time (BPTT) for sequence memory. Process historical price sequences natively inside MQL5.</p>
         </div>
 
         <div class="feature-card">
@@ -239,8 +251,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
               <line x1="6" y1="20" x2="6" y2="14"></line>
             </svg>
           </div>
-          <h3>1D Temporal Convolution (Conv1D)</h3>
-          <p>Extract feature patterns over sliding temporal windows using 1D convolutional kernels and max-pooling layers.</p>
+          <h3 data-i18n="f3_title">1D Temporal Convolution (Conv1D)</h3>
+          <p data-i18n="f3_desc">Extract feature patterns over sliding temporal windows using 1D convolutional kernels and max-pooling layers.</p>
         </div>
 
         <div class="feature-card">
@@ -250,8 +262,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
               <path d="M12 6v6l4 2"></path>
             </svg>
           </div>
-          <h3>Inference Engine (~1.8 µs)</h3>
-          <p>Dedicated <code>CInferenceEngine</code> freezes model weight graphs for zero-overhead tick processing inside <code>OnTick()</code> without memory allocation lag.</p>
+          <h3 data-i18n="f4_title">Inference Engine (~1.8 µs)</h3>
+          <p data-i18n="f4_desc">Dedicated <code>CInferenceEngine</code> freezes model weight graphs for zero-overhead tick processing inside <code>OnTick()</code> without memory allocation lag.</p>
         </div>
 
         <div class="feature-card">
@@ -262,8 +274,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
             </svg>
           </div>
-          <h3>Multi-Class & Softmax Jacobian</h3>
-          <p>Full Jacobian <code>CSoftmaxLayer</code> and <code>CCategoricalCrossEntropy</code> for reliable 3-state (BUY / SELL / HOLD) classification models.</p>
+          <h3 data-i18n="f5_title">Multi-Class & Softmax Jacobian</h3>
+          <p data-i18n="f5_desc">Full Jacobian <code>CSoftmaxLayer</code> and <code>CCategoricalCrossEntropy</code> for reliable 3-state (BUY / SELL / HOLD) classification models.</p>
         </div>
 
         <div class="feature-card">
@@ -273,8 +285,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
           </div>
-          <h3>Purged Time-Series Cross Validation</h3>
-          <p><code>CPurgedKFold</code> with purge and embargo windows prevents look-ahead leakage and overlapping sample bias during model validation.</p>
+          <h3 data-i18n="f6_title">Purged Time-Series Cross Validation</h3>
+          <p data-i18n="f6_desc"><code>CPurgedKFold</code> with purge and embargo windows prevents look-ahead leakage and overlapping sample bias during model validation.</p>
         </div>
       </div>
     </section>
@@ -282,16 +294,16 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
     <!-- Quick Start Section -->
     <section id="quickstart" class="section reveal">
       <div class="section-header">
-        <h2 class="section-title">Quick Start Guide</h2>
-        <p class="section-subtitle">Deploy your first AI Expert Advisor in 4 simple steps.</p>
+        <h2 class="section-title" data-i18n="quickstart_title">Quick Start Guide</h2>
+        <p class="section-subtitle" data-i18n="quickstart_subtitle">Deploy your first AI Expert Advisor in 4 simple steps.</p>
       </div>
 
       <div class="steps-wrapper">
         <div class="step-card">
           <div class="step-num">1</div>
           <div class="step-content">
-            <h3>Include ForgeAI Headers</h3>
-            <p>Download the latest release and copy the <code>ForgeAI/</code> folder into <code>MQL5/Include/</code>. Include it at the top of your EA script.</p>
+            <h3 data-i18n="step1_title">Include ForgeAI Headers</h3>
+            <p data-i18n="step1_desc">Download the latest release and copy the <code>ForgeAI/</code> folder into <code>MQL5/Include/</code>. Include it at the top of your EA script.</p>
             <div class="step-code">
               <code>#include &lt;ForgeAI/ForgeAI.mqh&gt;</code>
             </div>
@@ -301,8 +313,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         <div class="step-card">
           <div class="step-num">2</div>
           <div class="step-content">
-            <h3>Normalize Market Data</h3>
-            <p>Scale technical indicators or price action features using <code>CMinMaxNormalizer</code> or <code>CZScoreNormalizer</code> to ensure stable convergence.</p>
+            <h3 data-i18n="step2_title">Normalize Market Data</h3>
+            <p data-i18n="step2_desc">Scale technical indicators or price action features using <code>CMinMaxNormalizer</code> or <code>CZScoreNormalizer</code> to ensure stable convergence.</p>
             <div class="step-code">
               <code>CMinMaxNormalizer norm;<br/>matrix normFeatures = norm.FitTransform(rawFeatures);</code>
             </div>
@@ -312,8 +324,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         <div class="step-card">
           <div class="step-num">3</div>
           <div class="step-content">
-            <h3>Define & Train Architecture</h3>
-            <p>Construct a sequential model with LSTM, GRU, Conv1D, or Dense layers, compile with Adam or AdamW, and fit using MQL5 matrices.</p>
+            <h3 data-i18n="step3_title">Define & Train Architecture</h3>
+            <p data-i18n="step3_desc">Construct a sequential model with LSTM, GRU, Conv1D, or Dense layers, compile with Adam or AdamW, and fit using MQL5 matrices.</p>
             <div class="step-code">
               <code>CSequential *model = new CSequential();<br/>model.Add(new CLSTMLayer(16, 10, 4));<br/>model.Add(new CDenseLayer(3, AF_LINEAR));<br/>model.Add(new CSoftmaxLayer());<br/>model.Compile(new CAdam(0.005), new CCategoricalCrossEntropy(), new CCategoricalAccuracy());<br/>model.Fit(X_train, y_train, 32, 50);</code>
             </div>
@@ -323,8 +335,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         <div class="step-card">
           <div class="step-num">4</div>
           <div class="step-content">
-            <h3>Execute Live In OnTick()</h3>
-            <p>Freeze your model into <code>CInferenceEngine</code> for real-time tick signals with ~1.8 µs latency during live execution.</p>
+            <h3 data-i18n="step4_title">Execute Live In OnTick()</h3>
+            <p data-i18n="step4_desc">Freeze your model into <code>CInferenceEngine</code> for real-time tick signals with ~1.8 µs latency during live execution.</p>
             <div class="step-code">
               <code>vector probs;<br/>g_engine.PredictFastVector(liveInputVector, probs);<br/>if(probs[0] &gt; 0.55) OpenBuyOrder();</code>
             </div>
@@ -336,20 +348,20 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
     <!-- Interactive Model Builder (Playground) -->
     <section id="playground" class="section reveal">
       <div class="section-header">
-        <h2 class="section-title">Interactive Model Builder</h2>
-        <p class="section-subtitle">Design your neural network architecture visually and generate production MQL5 code in real-time.</p>
+        <h2 class="section-title" data-i18n="builder_title">Interactive Model Builder</h2>
+        <p class="section-subtitle" data-i18n="builder_subtitle">Design your neural network architecture visually and generate production MQL5 code in real-time.</p>
       </div>
 
       <div class="builder-container">
         <!-- Controls Sidebar -->
         <div class="builder-controls">
           <div class="control-group">
-            <label for="input-size">Input Vector Size (Features)</label>
+            <label for="input-size" data-i18n="lbl_input_size">Input Vector Size (Features)</label>
             <input type="number" id="input-size" value="40" min="1" max="500" />
           </div>
 
           <div class="control-group">
-            <label for="optimizer-select">Optimizer</label>
+            <label for="optimizer-select" data-i18n="lbl_optimizer">Optimizer</label>
             <select id="optimizer-select">
               <option value="CAdam">Adam (CAdam)</option>
               <option value="CAdamW">AdamW (CAdamW)</option>
@@ -359,12 +371,12 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
           </div>
 
           <div class="control-group">
-            <label for="lr-input">Learning Rate</label>
+            <label for="lr-input" data-i18n="lbl_lr">Learning Rate</label>
             <input type="number" id="lr-input" value="0.005" step="0.001" min="0.0001" max="0.1" />
           </div>
 
           <div class="control-group">
-            <label for="loss-select">Loss Function</label>
+            <label for="loss-select" data-i18n="lbl_loss">Loss Function</label>
             <select id="loss-select">
               <option value="CCategoricalCrossEntropy">Categorical Cross Entropy (Multi-Class)</option>
               <option value="CBinaryCrossEntropy">Binary Cross Entropy</option>
@@ -380,7 +392,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <button class="btn btn-secondary btn-sm" id="add-dense-btn">+ Dense</button>
             <button class="btn btn-secondary btn-sm" id="add-dropout-btn">+ Dropout</button>
             <button class="btn btn-secondary btn-sm" id="add-softmax-btn">+ Softmax</button>
-            <button class="btn btn-outline btn-sm" id="reset-builder-btn">Reset</button>
+            <button class="btn btn-outline btn-sm" id="reset-builder-btn" data-i18n="btn_reset">Reset</button>
           </div>
 
           <!-- Layers Stack List -->
@@ -393,15 +405,15 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
         <div class="builder-preview">
           <!-- Visual Network Diagram -->
           <div class="visual-canvas-container">
-            <div class="canvas-header">Visual Network Graph</div>
+            <div class="canvas-header" data-i18n="graph_header">Visual Network Graph</div>
             <svg id="network-canvas" class="network-svg"></svg>
           </div>
 
           <!-- Generated Code Output -->
           <div class="builder-code-output">
             <div class="code-output-header">
-              <span>Generated MQL5 Code</span>
-              <button class="btn-icon" id="copy-builder-code">Copy Code</button>
+              <span data-i18n="code_header">Generated MQL5 Code</span>
+              <button class="btn-icon" id="copy-builder-code" data-i18n="btn_copy_code">Copy Code</button>
             </div>
             <pre><code id="builder-code-text">// Dynamic code will generate here...</code></pre>
           </div>
@@ -412,21 +424,21 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
     <!-- API Reference & Documentation Section -->
     <section id="api" class="section reveal">
       <div class="section-header">
-        <h2 class="section-title">API Documentation</h2>
-        <p class="section-subtitle">Complete reference manual for all core classes and modules in ForgeAI v0.5.0.</p>
+        <h2 class="section-title" data-i18n="api_title">API Documentation</h2>
+        <p class="section-subtitle" data-i18n="api_subtitle">Complete reference manual for all core classes and modules in ForgeAI v0.5.0.</p>
       </div>
 
       <!-- Search & Filters -->
       <div class="api-filter-bar">
-        <input type="text" id="api-search-input" placeholder="Search API classes or methods (e.g., CLSTMLayer, CModel, CSoftmaxLayer)..." aria-label="Search API classes or methods" />
+        <input type="text" id="api-search-input" placeholder="Search API classes or methods (e.g., CLSTMLayer, CModel, CSoftmaxLayer)..." aria-label="Search API classes or methods" data-i18n-placeholder="search_placeholder" />
         <div class="api-tabs">
-          <button class="api-tab active" data-api-cat="all">All Modules</button>
-          <button class="api-tab" data-api-cat="models">Models</button>
-          <button class="api-tab" data-api-cat="layers">Layers</button>
-          <button class="api-tab" data-api-cat="inference">Inference</button>
-          <button class="api-tab" data-api-cat="optimizers">Optimizers</button>
-          <button class="api-tab" data-api-cat="feedback">Online ML</button>
-          <button class="api-tab" data-api-cat="utils">Utils & Data</button>
+          <button class="api-tab active" data-api-cat="all" data-i18n="cat_all">All Modules</button>
+          <button class="api-tab" data-api-cat="models" data-i18n="cat_models">Models</button>
+          <button class="api-tab" data-api-cat="layers" data-i18n="cat_layers">Layers</button>
+          <button class="api-tab" data-api-cat="inference" data-i18n="cat_inference">Inference</button>
+          <button class="api-tab" data-api-cat="optimizers" data-i18n="cat_optimizers">Optimizers</button>
+          <button class="api-tab" data-api-cat="feedback" data-i18n="cat_feedback">Online ML</button>
+          <button class="api-tab" data-api-cat="utils" data-i18n="cat_utils">Utils & Data</button>
         </div>
       </div>
 
@@ -610,8 +622,8 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
     <!-- EA Showcase / Examples Section -->
     <section id="examples" class="section reveal">
       <div class="section-header">
-        <h2 class="section-title">Production EA Showcase</h2>
-        <p class="section-subtitle">Real-world Expert Advisors built with ForgeAI included in the repository.</p>
+        <h2 class="section-title" data-i18n="examples_title">Production EA Showcase</h2>
+        <p class="section-subtitle" data-i18n="examples_subtitle">Real-world Expert Advisors built with ForgeAI included in the repository.</p>
       </div>
 
       <div class="examples-grid">
@@ -620,7 +632,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="example-badge" style="background:#00e676; color:#000;">Multi-Class v0.5.0</span>
             <h3>ForgeAI_MultiClass_Production_EA.mq5</h3>
           </div>
-          <p>Production Multi-Class (BUY / SELL / HOLD) Expert Advisor combining <code>CLSTMLayer</code>, <code>CSoftmaxLayer</code>, <code>CCategoricalCrossEntropy</code>, and <code>CInferenceEngine</code>.</p>
+          <p data-i18n="ea1_desc">Production Multi-Class (BUY / SELL / HOLD) Expert Advisor combining <code>CLSTMLayer</code>, <code>CSoftmaxLayer</code>, <code>CCategoricalCrossEntropy</code>, and <code>CInferenceEngine</code>.</p>
           <div class="example-meta">
             <span>Asset: XAUUSD / GOLD</span>
             <span>Timeframe: M5 / H1</span>
@@ -633,7 +645,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="example-badge">Reinforcement</span>
             <h3>ForgeAI_Gold_LiveFeedback_EA.mq5</h3>
           </div>
-          <p>XAUUSD (Gold) Expert Advisor utilizing <code>CAutoFeedback</code> and <code>CReplayBuffer</code> for continuous online model weight updates after closed trades.</p>
+          <p data-i18n="ea2_desc">XAUUSD (Gold) Expert Advisor utilizing <code>CAutoFeedback</code> and <code>CReplayBuffer</code> for continuous online model weight updates after closed trades.</p>
           <div class="example-meta">
             <span>Asset: XAUUSD</span>
             <span>Timeframe: M1 / M5</span>
@@ -646,7 +658,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="example-badge">Chartism & S/R</span>
             <h3>ForgeAI_SR_Chartismo_EA.mq5</h3>
           </div>
-          <p>Advanced neural EA combining support/resistance liquidity zone detection with high-dimensional feature importance vector validation.</p>
+          <p data-i18n="ea3_desc">Advanced neural EA combining support/resistance liquidity zone detection with high-dimensional feature importance vector validation.</p>
           <div class="example-meta">
             <span>Asset: JP225 / US500 / Gold</span>
             <span>Timeframe: H1 / H4</span>
@@ -659,38 +671,38 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
     <!-- FAQ Section -->
     <section id="faq" class="section reveal">
       <div class="section-header">
-        <h2 class="section-title">Frequently Asked Questions</h2>
-        <p class="section-subtitle">Common questions about ForgeAI framework and implementation in MetaTrader 5.</p>
+        <h2 class="section-title" data-i18n="faq_title">Frequently Asked Questions</h2>
+        <p class="section-subtitle" data-i18n="faq_subtitle">Common questions about ForgeAI framework and implementation in MetaTrader 5.</p>
       </div>
 
       <div class="faq-accordion">
         <div class="faq-item">
           <button class="faq-question">
-            <span>Does ForgeAI require Python or external DLL dependencies?</span>
+            <span data-i18n="q1">Does ForgeAI require Python or external DLL dependencies?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-answer">
-            <p>No! ForgeAI is written 100% in native MQL5 using MT5's high-performance matrix and vector math functions. It does not require Python, DLLs, ONNX runtimes, or external web API calls, eliminating inter-process latency and security concerns.</p>
+            <p data-i18n="a1">No! ForgeAI is written 100% in native MQL5 using MT5's high-performance matrix and vector math functions. It does not require Python, DLLs, ONNX runtimes, or external web API calls, eliminating inter-process latency and security concerns.</p>
           </div>
         </div>
 
         <div class="faq-item">
           <button class="faq-question">
-            <span>Does ForgeAI support Recurrent (LSTM/GRU) and Conv1D layers?</span>
+            <span data-i18n="q2">Does ForgeAI support Recurrent (LSTM/GRU) and Conv1D layers?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-answer">
-            <p>Yes! In v0.5.0, ForgeAI provides native <code>CLSTMLayer</code> and <code>CGRULayer</code> with complete Backpropagation Through Time (BPTT), as well as 1D temporal convolution (<code>CConv1DLayer</code>) and max pooling.</p>
+            <p data-i18n="a2">Yes! In v0.5.0, ForgeAI provides native <code>CLSTMLayer</code> and <code>CGRULayer</code> with complete Backpropagation Through Time (BPTT), as well as 1D temporal convolution (<code>CConv1DLayer</code>) and max pooling.</p>
           </div>
         </div>
 
         <div class="faq-item">
           <button class="faq-question">
-            <span>How fast is inference execution during OnTick()?</span>
+            <span data-i18n="q3">How fast is inference execution during OnTick()?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-answer">
-            <p>With <code>CInferenceEngine</code>, the model weight graph is frozen and memory buffers are pre-allocated. Forward predictions run in ~1.8 microseconds per tick (0.0ms delay), making it ideal for high-frequency tick processing.</p>
+            <p data-i18n="a3">With <code>CInferenceEngine</code>, the model weight graph is frozen and memory buffers are pre-allocated. Forward predictions run in ~1.8 microseconds per tick (0.0ms delay), making it ideal for high-frequency tick processing.</p>
           </div>
         </div>
       </div>
@@ -711,25 +723,25 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
           </div>
           <span class="brand-name">Forge<span class="brand-highlight">AI</span></span>
         </div>
-        <p>Native, high-performance deep learning framework for MQL5 & MetaTrader 5.</p>
+        <p data-i18n="footer_desc">Native, high-performance deep learning framework for MQL5 & MetaTrader 5.</p>
       </div>
 
       <div class="footer-links-grid">
         <div class="footer-col">
-          <h4>Navigation</h4>
-          <a href="#features">Features</a>
-          <a href="#quickstart">Quick Start</a>
-          <a href="#playground">Model Builder</a>
-          <a href="#api">API Documentation</a>
+          <h4 data-i18n="col_nav">Navigation</h4>
+          <a href="#features" data-i18n="nav_features">Features</a>
+          <a href="#quickstart" data-i18n="nav_quickstart">Quick Start</a>
+          <a href="#playground" data-i18n="nav_builder">Model Builder</a>
+          <a href="#api" data-i18n="nav_api">API Documentation</a>
         </div>
         <div class="footer-col">
-          <h4>Resources</h4>
+          <h4 data-i18n="col_resources">Resources</h4>
           <a href="https://github.com/ikhode/forgeai" target="_blank" rel="noopener">GitHub Repository</a>
           <a href="https://www.mql5.com/" target="_blank" rel="noopener">MetaTrader 5 MQL5</a>
           <a href="#examples">Production EAs</a>
         </div>
         <div class="footer-col">
-          <h4>Ecosystem</h4>
+          <h4 data-i18n="col_ecosystem">Ecosystem</h4>
           <a href="https://github.com/ikhode/forgeai" target="_blank" rel="noopener">ikhode/forgeai</a>
           <a href="https://github.com/ikhode/forgeai/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
         </div>
@@ -738,7 +750,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
 
     <div class="footer-bottom">
       <div class="container">
-        <p>&copy; 2026 ForgeAI Contributors. Released under the MIT License.</p>
+        <p data-i18n="copyright">&copy; 2026 ForgeAI Contributors. Released under the MIT License.</p>
       </div>
     </div>
   </footer>
