@@ -2,6 +2,8 @@
 *.ex5
 *.bin
 *.log
+*.zip
+build_release_tmp/
 
 # Web Dependencies & Build Artifacts
 node_modules/

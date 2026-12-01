@@ -377,13 +377,28 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
       </div>
 
       <div class="steps-wrapper">
-        <div class="step-card">
+        <div class="step-card step-card-installer">
           <div class="step-num">1</div>
           <div class="step-content">
-            <h3 data-i18n="step1_title">Include ForgeAI Headers</h3>
-            <p data-i18n="step1_desc">Download the latest release and copy the <code>ForgeAI/</code> folder into <code>MQL5/Include/</code>. Include it at the top of your EA script.</p>
-            <div class="step-code">
-              <code>#include &lt;ForgeAI/ForgeAI.mqh&gt;</code>
+            <div class="installer-header">
+              <h3 data-i18n="step1_title">Install Framework</h3>
+              <span id="os-detected-badge" class="os-detected-badge">Auto-Detected System</span>
+            </div>
+            <p data-i18n="step1_desc">Run this single auto-installer command in your terminal. It detects all MT5 installations on your system and installs/updates ForgeAI:</p>
+
+            <div class="installer-tabs" id="installer-tabs">
+              <button class="installer-tab active" data-os="windows">🪟 Windows (PowerShell)</button>
+              <button class="installer-tab" data-os="linux">🐧 Linux / Wine</button>
+              <button class="installer-tab" data-os="macos">🍏 macOS</button>
+              <button class="installer-tab" data-os="manual">📦 Manual / Git</button>
+            </div>
+
+            <div class="installer-cmd-box">
+              <code id="installer-cmd-text">irm https://raw.githubusercontent.com/ikhode/forgeai/main/install.ps1 | iex</code>
+              <button id="installer-copy-btn" class="btn btn-sm btn-copy">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span id="installer-copy-text" data-i18n="copy_btn">Copy</span>
+              </button>
             </div>
           </div>
         </div>

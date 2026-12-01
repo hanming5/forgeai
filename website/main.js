@@ -995,4 +995,76 @@ document.querySelectorAll('.faq-item').forEach(item => {
 // Initialize Language on startup
 setLanguage(currentLang);
 
-console.log('ForgeAI v0.5.0 SaaS Production Website & EA Studio Generator Initialized.');
+// ------------------------------------------------------------------
+// 8. OS Detection & Cross-Platform Installer Box
+// ------------------------------------------------------------------
+function detectUserOS() {
+  const ua = navigator.userAgent || '';
+  const platform = navigator.platform || '';
+
+  if (/mac/i.test(platform) || /macintosh|mac os x/i.test(ua)) {
+    return 'macos';
+  } else if (/linux/i.test(platform) || /linux|x11/i.test(ua)) {
+    return 'linux';
+  } else {
+    return 'windows';
+  }
+}
+
+function initInstallerTabs() {
+  const badge = document.getElementById('os-detected-badge');
+  const cmdText = document.getElementById('installer-cmd-text');
+  const copyBtn = document.getElementById('installer-copy-btn');
+  const copyText = document.getElementById('installer-copy-text');
+  const tabs = document.querySelectorAll('.installer-tab');
+
+  const cmds = {
+    windows: 'irm https://raw.githubusercontent.com/ikhode/forgeai/main/install.ps1 | iex',
+    linux: 'curl -fsSL https://raw.githubusercontent.com/ikhode/forgeai/main/install.sh | bash',
+    macos: 'curl -fsSL https://raw.githubusercontent.com/ikhode/forgeai/main/install.sh | bash',
+    manual: 'git clone https://github.com/ikhode/forgeai.git MQL5/Include/ForgeAI'
+  };
+
+  const detectedOS = detectUserOS();
+  if (badge) {
+    const osNames = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+    badge.textContent = `Auto-Detected: ${osNames[detectedOS] || 'Windows'}`;
+  }
+
+  tabs.forEach(tab => {
+    const tabOs = tab.getAttribute('data-os');
+    if (tabOs === detectedOS) {
+      tab.classList.add('active');
+    } else {
+      tab.classList.remove('active');
+    }
+
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      if (cmdText && cmds[tabOs]) {
+        cmdText.textContent = cmds[tabOs];
+      }
+    });
+  });
+
+  if (cmdText && cmds[detectedOS]) {
+    cmdText.textContent = cmds[detectedOS];
+  }
+
+  if (copyBtn && cmdText) {
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(cmdText.textContent.trim()).then(() => {
+        if (copyText) {
+          const orig = copyText.textContent;
+          copyText.textContent = 'Copied!';
+          setTimeout(() => { copyText.textContent = orig; }, 2000);
+        }
+      });
+    });
+  }
+}
+
+initInstallerTabs();
+
+console.log('ForgeAI v0.6.0 SaaS Production Website & EA Studio Generator Initialized.');
