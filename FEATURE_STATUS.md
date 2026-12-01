@@ -1,7 +1,7 @@
 # ForgeAI — Feature Status Matrix
 
 **Source of Truth for ForgeAI Capabilities**
-*Last updated: 2026-11-29 — Version 0.5.0*
+*Last updated: 2026-11-29 — Version 0.6.0*
 
 ---
 
@@ -35,8 +35,8 @@
 | `CGRULayer` | 🟢 | `Audit05_Recurrent` | Reset/update gates with BPTT |
 | `CConv1DLayer` | 🟢 | `Audit06_ConvAndFunctional` | Stride and VALID/SAME padding validated |
 | `CMaxPool1DLayer` | 🟢 | `Audit06_ConvAndFunctional` | Max index gradient routing validated |
-| `CLayerNorm` | 🔴 | Planned (v0.6.0) | Tracked in ROADMAP.md |
-| `CAttentionLayer` | 🔴 | Planned (v0.6.0) | Self-attention mechanism |
+| `CLayerNorm` | 🟢 | `Audit08_v060` | Feature-wise Layer Normalization ($\gamma, \beta$) |
+| `CAttentionLayer` | 🟢 | `Audit08_v060` | 1D Temporal Self-Attention ($W_Q, W_K, W_V, W_O$) |
 
 ---
 
@@ -44,7 +44,7 @@
 
 | Model API | Status | Evidence / Test Suite | Notes |
 |---|---|---|---|
-| `CSequential` | 🟢 | `Audit02`, `Audit03` | Stacked linear/recurrent/conv models |
+| `CSequential` | 🟢 | `Audit02`, `Audit03`, `Audit08` | Stacked linear/recurrent/conv/attention models |
 | `CModel` (Functional DAG) | 🟢 | `Audit06_ConvAndFunctional` | Multi-input / multi-output DAG support |
 
 ---
@@ -57,9 +57,11 @@
 | `Adam` | 🟢 | `Audit01_Core` | Bias-corrected 1st & 2nd moments verified |
 | `AdamW` | 🟢 | `Audit01_Core` | Decoupled weight decay verified |
 | `RMSProp` | 🟢 | `Audit01_Core` | Moving average gradient scaling verified |
+| `Schedulers` (Cosine, Plateau, Step) | 🟢 | `Audit08_v060` | Dynamic learning rate schedulers |
+| `Gradient Clipping` | 🟢 | `Audit08_v060` | CLIP_BY_VALUE and CLIP_BY_NORM bounds |
 | `MSE` / `MAE` | 🟢 | `Audit01_Core` | Exact closed-form match |
 | `BinaryCrossEntropy` | 🟢 | `Audit01_Core` | Epsilon-clamped logarithm |
-| `CategoricalCrossEntropy` | 🟢 | `Audit03_Prod` | Label-mass normalized multi-class loss |
+| `CategoricalCrossEntropy` | 🟢 | `Audit03`, `Audit08` | Label-mass normalized & class weighted CCE |
 
 ---
 
@@ -118,4 +120,5 @@
 | `Audit05_Recurrent` | 🟢 | 10 | 10 Passed, 0 Failed (LSTM/GRU BPTT gradients) |
 | `Audit06_ConvAndFunctional`| 🟢 | 10 | 10 Passed, 0 Failed (Conv1D/DAG model) |
 | `Audit07_FinancialML` | 🟢 | 12 | 12 Passed, 0 Failed (Financial metrics, Walk-Forward, Champ/Challenger) |
-| **TOTAL** | 🟢 | **258** | **258 Passed, 0 Failed** |
+| `Audit08_v060` | 🟢 | 20 | 20 Passed, 0 Failed (LayerNorm, Attention, Schedulers, Clip, ClassWeights) |
+| **TOTAL** | 🟢 | **278** | **278 Passed, 0 Failed** |

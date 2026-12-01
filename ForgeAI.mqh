@@ -6,12 +6,12 @@
 //+------------------------------------------------------------------+
 #property copyright "ForgeAI Contributors"
 #property link      "https://github.com/ikhode/forgeai"
-#property version   "0.50"
+#property version   "0.60"
+// 0.6.0 — Layer Normalization (CLayerNorm), 1D Self-Attention (CAttentionLayer),
+//         Learning Rate Schedulers (CCosineAnnealingLR, CReduceLROnPlateau, CStepLR),
+//         Gradient Clipping (CLIP_BY_VALUE, CLIP_BY_NORM), Class Weighting in CCategoricalCrossEntropy.
 // 0.5.0 — Recurrent (CLSTMLayer, CGRULayer with BPTT), Conv1D (CConv1DLayer, CMaxPool1DLayer),
 //         Functional API (CModel DAG network), Multi-Class Trading EA.
-// 0.4.2 — Auditoria de produccion: CSoftmaxLayer (Jacobiano completo),
-//         CCategoricalCrossEntropy + CCategoricalAccuracy multi-clase,
-//         bloqueo de NaN/Inf en capas Dense, SetTemporalSplit() en Sequential.
 
 //--- Core & Math Stability
 #include "core/Tensor.mqh"
@@ -30,6 +30,8 @@
 #include "layers/LSTMLayer.mqh"
 #include "layers/GRULayer.mqh"
 #include "layers/Conv1DLayer.mqh"
+#include "layers/LayerNorm.mqh"
+#include "layers/AttentionLayer.mqh"
 
 //--- Models
 #include "models/Sequential.mqh"
@@ -41,6 +43,7 @@
 #include "optimizers/Adam.mqh"
 #include "optimizers/AdamW.mqh"
 #include "optimizers/RMSProp.mqh"
+#include "optimizers/Schedulers.mqh"
 
 //--- Losses
 #include "losses/BaseLoss.mqh"

@@ -5,6 +5,12 @@
 #define FORGEAI_BASELAYER_MQH
 #include "../optimizers/BaseOptimizer.mqh"
 
+enum ENUM_CLIP_MODE {
+   CLIP_NONE     = 0,
+   CLIP_BY_VALUE = 1,
+   CLIP_BY_NORM  = 2
+};
+
 class CBaseLayer {
 protected:
    string m_name;
@@ -21,6 +27,11 @@ public:
    virtual void ZeroGrad() = 0;
    virtual int  OutputSize() const = 0;
    virtual int  InputSize()  const { return 0; }
+
+   // Gradient clipping support (v0.6.0)
+   virtual void   ClipGradValue(double maxVal) {}
+   virtual double CalculateGradNormSq() { return 0.0; }
+   virtual void   ApplyGradScale(double scale) {}
 
    // Descripcion de la forma de la capa: se guarda en el archivo y se valida al cargar
    virtual string Signature() const { return m_name; }

@@ -101,9 +101,30 @@ public:
       }
    }
 
-   void ZeroGrad() override {
+   void ZeroGrad() {
       m_dW.Fill(0.0);
       m_db.Fill(0.0);
+   }
+
+   void ClipGradValue(double maxVal) {
+      if(maxVal <= 0.0) return;
+      SafeClamp(m_dW, -maxVal, maxVal);
+      SafeClamp(m_db, -maxVal, maxVal);
+   }
+
+   double CalculateGradNormSq() {
+      double sum = 0.0;
+      for(ulong r=0; r<m_dW.Rows(); r++)
+         for(ulong c=0; c<m_dW.Cols(); c++)
+            sum += m_dW[r][c] * m_dW[r][c];
+      for(ulong i=0; i<m_db.Size(); i++)
+         sum += m_db[i] * m_db[i];
+      return sum;
+   }
+
+   void ApplyGradScale(double scale) {
+      m_dW *= scale;
+      m_db *= scale;
    }
 
    int OutputSize() const override { return m_units; }
