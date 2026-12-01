@@ -251,73 +251,127 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
       </div>
 
       <div class="features-grid">
+        <!-- Card 1 -->
         <div class="feature-card">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
+          <div class="feature-card-header">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </div>
+            <span class="feature-tag" data-i18n="f1_tag">Native Engine</span>
           </div>
           <h3 data-i18n="f1_title">Native MQL5 Execution</h3>
           <p data-i18n="f1_desc">Runs 100% natively in MQL5 using optimized matrix primitives. Eliminates latency, DLL dependencies, and complex external server setups.</p>
         </div>
 
+        <!-- Card 2 -->
         <div class="feature-card">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
-              <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
-              <line x1="6" y1="6" x2="6.01" y2="6"></line>
-              <line x1="6" y1="18" x2="6.01" y2="18"></line>
-            </svg>
+          <div class="feature-card-header">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                <line x1="6" y1="18" x2="6.01" y2="18"></line>
+              </svg>
+            </div>
+            <span class="feature-tag tag-purple" data-i18n="f2_tag">Recurrent BPTT</span>
           </div>
           <h3 data-i18n="f2_title">Recurrent Layers (LSTM & GRU)</h3>
           <p data-i18n="f2_desc">Full Backpropagation Through Time (BPTT) for sequence memory. Process historical price sequences natively inside MQL5.</p>
         </div>
 
+        <!-- Card 3 -->
         <div class="feature-card">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="18" y1="20" x2="18" y2="10"></line>
-              <line x1="12" y1="20" x2="12" y2="4"></line>
-              <line x1="6" y1="20" x2="6" y2="14"></line>
-            </svg>
+          <div class="feature-card-header">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+            </div>
+            <span class="feature-tag tag-blue" data-i18n="f3_tag">1D Convolution</span>
           </div>
           <h3 data-i18n="f3_title">1D Temporal Convolution (Conv1D)</h3>
           <p data-i18n="f3_desc">Extract feature patterns over sliding temporal windows using 1D convolutional kernels and max-pooling layers.</p>
         </div>
 
+        <!-- Card 4 -->
         <div class="feature-card">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M12 6v6l4 2"></path>
-            </svg>
+          <div class="feature-card-header">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 6v6l4 2"></path>
+              </svg>
+            </div>
+            <span class="feature-tag tag-green" data-i18n="f4_tag">~1.8 µs Latency</span>
           </div>
           <h3 data-i18n="f4_title">Inference Engine (~1.8 µs)</h3>
           <p data-i18n="f4_desc">Dedicated <code>CInferenceEngine</code> freezes model weight graphs for zero-overhead tick processing inside <code>OnTick()</code> without memory allocation lag.</p>
         </div>
 
+        <!-- Card 5 -->
         <div class="feature-card">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <polyline points="1 20 1 14 7 14"></polyline>
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-            </svg>
+          <div class="feature-card-header">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+            </div>
+            <span class="feature-tag" data-i18n="f5_tag">Multi-Class 3-State</span>
           </div>
           <h3 data-i18n="f5_title">Multi-Class & Softmax Jacobian</h3>
           <p data-i18n="f5_desc">Full Jacobian <code>CSoftmaxLayer</code> and <code>CCategoricalCrossEntropy</code> for reliable 3-state (BUY / SELL / HOLD) classification models.</p>
         </div>
 
+        <!-- Card 6 -->
         <div class="feature-card">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
+          <div class="feature-card-header">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <span class="feature-tag tag-purple" data-i18n="f6_tag">Purged CV Split</span>
           </div>
           <h3 data-i18n="f6_title">Purged Time-Series Cross Validation</h3>
           <p data-i18n="f6_desc"><code>CPurgedKFold</code> with purge and embargo windows prevents look-ahead leakage and overlapping sample bias during model validation.</p>
+        </div>
+
+        <!-- Card 7 -->
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+              </svg>
+            </div>
+            <span class="feature-tag tag-green" data-i18n="f7_tag">Online ML Replay</span>
+          </div>
+          <h3 data-i18n="f7_title">Online ML & Replay Memory</h3>
+          <p data-i18n="f7_desc">Closed-loop adaptive learning using <code>CAutoFeedback</code> and <code>CReplayBuffer</code> for continuous online model weight updates after closed trades.</p>
+        </div>
+
+        <!-- Card 8 -->
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                <path d="M21 19c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+              </svg>
+            </div>
+            <span class="feature-tag tag-blue" data-i18n="f8_tag">Data & Storage</span>
+          </div>
+          <h3 data-i18n="f8_title">SQLite & Feature Normalizers</h3>
+          <p data-i18n="f8_desc">High-precision <code>CMinMaxNormalizer</code> and <code>CZScoreNormalizer</code> paired with MT5 SQLite database storage for market features.</p>
         </div>
       </div>
     </section>

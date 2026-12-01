@@ -377,25 +377,37 @@ function highlightMQL5(code) {
   const lines = code.split('\n');
 
   const highlightedLines = lines.map(line => {
-    if (line.trim().startsWith('//')) {
+    let trimmed = line.trim();
+    if (trimmed.startsWith('//')) {
       return `<span class="code-comment">${escapeHtml(line)}</span>`;
     }
-    if (line.trim().startsWith('#include')) {
+    if (trimmed.startsWith('#include')) {
       return line.replace(/#include\s+(&lt;|<)([^&>]+)(&gt;|>)/, '<span class="code-keyword">#include</span> <span class="code-string">&lt;$2&gt;</span>');
     }
-    if (line.trim().startsWith('#property')) {
+    if (trimmed.startsWith('#property')) {
       return line.replace(/(#property\s+\w+)(\s+.*)?/, '<span class="code-keyword">$1</span><span class="code-string">$2</span>');
     }
 
-    let escaped = escapeHtml(line);
+    let mainPart = line;
+    let commentPart = '';
+    const commentIdx = line.indexOf('//');
+    if (commentIdx !== -1) {
+      mainPart = line.substring(0, commentIdx);
+      commentPart = line.substring(commentIdx);
+    }
 
-    escaped = escaped.replace(/(\/\/.*$)/, '<span class="code-comment">$1</span>');
+    let escaped = escapeHtml(mainPart);
+
     escaped = escaped.replace(/(".*?")/g, '<span class="code-string">$1</span>');
     escaped = escaped.replace(/\b(input|group|new|delete|return|false|true|bool|int|double|void|vector|matrix|datetime|ulong)\b/g, '<span class="code-keyword">$1</span>');
     escaped = escaped.replace(/\b(CSequential|CLSTMLayer|CGRULayer|CConv1DLayer|CDenseLayer|CSoftmaxLayer|CDropoutLayer|CInferenceEngine|CMinMaxNormalizer|CZScoreNormalizer|CAutoFeedback|CReplayBuffer|CTrade|CAdam|CAdamW|CRMSProp|CSGD|CCategoricalCrossEntropy|CBinaryCrossEntropy|CMSE|CMAE|CCategoricalAccuracy)\b/g, '<span class="code-class">$1</span>');
     escaped = escaped.replace(/\b(OnInit|OnDeinit|OnTick|ExtractFeatureWindow|ExecuteOrder|AF_RELU|AF_SIGMOID|AF_LINEAR|INIT_GLOROT_UNIFORM|PERIOD_M1|PERIOD_M5|PERIOD_M15|PERIOD_M30|PERIOD_H1|ORDER_TYPE_BUY|ORDER_TYPE_SELL|SYMBOL_ASK|SYMBOL_BID|INIT_SUCCEEDED|INIT_FAILED)\b/g, '<span class="code-type">$1</span>');
     escaped = escaped.replace(/\b(Add|Compile|Build|Freeze|PredictFastVector|Fit|SetTemporalSplit|Resize|FitTransform|Flatten|Buy|Sell|SetExpertMagicNumber|Print|iTime|CopyRates)\b/g, '<span class="code-fn">$1</span>');
     escaped = escaped.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="code-num">$1</span>');
+
+    if (commentPart) {
+      escaped += `<span class="code-comment">${escapeHtml(commentPart)}</span>`;
+    }
 
     return escaped;
   });
