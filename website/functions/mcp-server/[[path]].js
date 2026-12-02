@@ -3,6 +3,7 @@
  * Cloudflare Pages Function Endpoint: /mcp-server/* & /mcp/*
  *
  * Supports:
+ * - 100% Module Coverage for ForgeAI v0.7.0 (Core, Layers, Models, Optimizers, Losses, Metrics, Validation, Inference, Feedback, Persistence)
  * - Full MCP Protocol Spec (2024-11-05): Tools, Prompts, Resources
  * - JSON-RPC 2.0 over HTTP POST (Single & Batch requests)
  * - Server-Sent Events (SSE) Transport (/mcp-server/sse & /mcp-server/messages)
@@ -13,7 +14,7 @@ const SERVER_INFO = {
   name: "ForgeAI MCP Server",
   version: "0.7.0",
   protocolVersion: "2024-11-05",
-  description: "Official Cloudflare MCP Server for ForgeAI Deep Learning MQL5 Framework.",
+  description: "Official Cloudflare MCP Server for ForgeAI Deep Learning MQL5 Framework (Complete 9-Module Engine).",
   website: "https://forgeai-blc.pages.dev",
   repository: "https://github.com/ikhode/forgeai"
 };
@@ -136,6 +137,51 @@ const TOOLS = [
       },
       required: ["layers"]
     }
+  },
+  {
+    name: "forgeai_inspect_dataset_pipeline",
+    description: "Analyzes data preprocessing settings for CNormalizer, CDataPipeline, and time-series CPurgedKFold validation (purge and embargo candles to eliminate look-ahead leakage).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sample_count: { type: "integer", description: "Total dataset samples count", default: 5000 },
+        feature_count: { type: "integer", description: "Features count per sample", default: 8 },
+        purge_candles: { type: "integer", description: "Purge window size in candles", default: 10 },
+        embargo_candles: { type: "integer", description: "Embargo window size in candles", default: 20 },
+        scaler_type: { type: "string", enum: ["MinMax", "Standard", "Robust"], default: "MinMax" }
+      }
+    }
+  },
+  {
+    name: "forgeai_configure_continual_learning",
+    description: "Generates MQL5 setup code and configuration analysis for online feedback anti-collapse using CAutoFeedback, CReplayBuffer, and CChampionChallenger rollback protection.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        confidence_threshold: { type: "number", default: 0.70 },
+        anchor_samples_per_class: { type: "integer", default: 10 },
+        buffer_capacity: { type: "integer", default: 500 },
+        rollback_sharpe_min: { type: "number", default: 1.0 }
+      }
+    }
+  },
+  {
+    name: "forgeai_get_module_reference",
+    description: "Returns full, detailed MQL5 API class documentation, constructor parameters, and code snippets for any specified ForgeAI framework module.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        module_name: {
+          type: "string",
+          enum: [
+            "core", "layers", "models", "optimizers", "losses",
+            "metrics", "validation", "inference", "feedback", "persistence"
+          ],
+          description: "Target module to inspect."
+        }
+      },
+      required: ["module_name"]
+    }
   }
 ];
 
@@ -161,6 +207,13 @@ const PROMPTS = [
     description: "Helps debug common MT5 compilation or runtime errors with CInferenceEngine or CSequential models.",
     arguments: [
       { name: "error_message", description: "The compilation log or runtime error string", required: true }
+    ]
+  },
+  {
+    name: "forgeai_online_learning_setup",
+    description: "Guides setting up CAutoFeedback and CChampionChallenger online fine-tuning loop in MQL5 for VPS execution.",
+    arguments: [
+      { name: "ea_name", description: "Expert Advisor name", required: true }
     ]
   }
 ];
@@ -188,6 +241,18 @@ const RESOURCES = [
     uri: "forgeai://docs/cheat_sheet",
     name: "ForgeAI MQL5 Quick Reference",
     description: "Code snippets for CSequential, CModel, CInferenceEngine, and CPurgedKFold setup",
+    mimeType: "text/markdown"
+  },
+  {
+    uri: "forgeai://docs/modules",
+    name: "ForgeAI Module Catalog",
+    description: "Complete list of all 9 framework modules, header file locations, and included classes",
+    mimeType: "text/markdown"
+  },
+  {
+    uri: "forgeai://docs/continual_learning",
+    name: "ForgeAI Continual Learning Guide",
+    description: "Guide to CAutoFeedback, FixMatch confidence filtering, anchors, and CChampionChallenger rollback protection",
     mimeType: "text/markdown"
   }
 ];
@@ -567,7 +632,7 @@ function handleInspectArchitecture(layers, inputDim = 8) {
 
     if (type === "CDenseLayer") {
       const units = l.units || 16;
-      layerParams = currentDim * units + units; // weights + biases
+      layerParams = currentDim * units + units;
       nextDim = units;
     } else if (type === "CLSTMLayer" || type === "CGRULayer") {
       const units = l.units || 16;
@@ -585,9 +650,9 @@ function handleInspectArchitecture(layers, inputDim = 8) {
       layerParams = filters * (currentDim * kSize + 1);
       nextDim = filters;
     } else if (type === "CLayerNorm") {
-      layerParams = 2 * currentDim; // gamma & beta
+      layerParams = 2 * currentDim;
     } else if (type === "CAttentionLayer") {
-      layerParams = 3 * (currentDim * currentDim + currentDim); // Q, K, V projections
+      layerParams = 3 * (currentDim * currentDim + currentDim);
     }
 
     paramsCount += layerParams;
@@ -603,7 +668,7 @@ function handleInspectArchitecture(layers, inputDim = 8) {
     currentDim = nextDim;
   });
 
-  const memoryKb = (paramsCount * 8) / 1024; // double precision (8 bytes)
+  const memoryKb = (paramsCount * 8) / 1024;
 
   if (memoryKb > 1024) {
     warnings.push("Model size exceeds 1MB. For tick-by-tick MT5 execution, consider reducing layer units to keep memory allocation low.");
@@ -618,6 +683,168 @@ function handleInspectArchitecture(layers, inputDim = 8) {
     estimated_flops_per_tick: paramsCount * 2,
     warnings,
     architecture_trace: trace
+  };
+}
+
+// Tool Implementation: Dataset & Validation Pipeline Inspector
+function handleInspectDatasetPipeline(sampleCount = 5000, featureCount = 8, purgeCandles = 10, embargoCandles = 20, scalerType = "MinMax") {
+  const testSamples = Math.round(sampleCount * 0.2);
+  const trainSamples = sampleCount - testSamples;
+  const purgedTrainSamples = Math.max(0, trainSamples - purgeCandles - embargoCandles);
+
+  const dataMemoryKb = Math.round((sampleCount * featureCount * 8) / 1024 * 100) / 100;
+
+  const codeSnippet = `// MQL5 Pipeline Setup Example
+#include <ForgeAI/ForgeAI.mqh>
+
+CMinMaxNormalizer normalizer;
+CPurgedKFold purgedCV(5, ${purgeCandles}, ${embargoCandles}); // 5-Fold with Purge & Embargo
+
+matrix X_raw, X_scaled;
+// 1. Fit & Transform Normalizer
+normalizer.FitTransform(X_raw, X_scaled);
+
+// 2. Perform Purged Cross-Validation Split without Look-Ahead Leakage
+for(int k = 0; k < purgedCV.Folds(); k++)
+{
+   matrix X_train, X_val;
+   purgedCV.GetSplit(k, X_scaled, X_train, X_val);
+}
+`;
+
+  return {
+    status: "OK",
+    dataset_summary: {
+      total_samples: sampleCount,
+      train_samples: trainSamples,
+      validation_samples: testSamples,
+      purged_effective_train: purgedTrainSamples,
+      memory_usage_kb: dataMemoryKb
+    },
+    validation_pipeline: {
+      purge_window_candles: purgeCandles,
+      embargo_window_candles: embargoCandles,
+      look_ahead_leakage_prevented: true,
+      scaler_selected: scalerType
+    },
+    mql5_code_snippet: codeSnippet
+  };
+}
+
+// Tool Implementation: Continual Learning Configuration
+function handleConfigureContinualLearning(confidence = 0.70, anchorSamples = 10, bufferCapacity = 500, rollbackSharpe = 1.0) {
+  const codeSnippet = `// MQL5 Continual Learning Anti-Collapse Setup
+#include <ForgeAI/ForgeAI.mqh>
+
+CReplayBuffer        g_replayBuffer(${bufferCapacity});
+CAutoFeedback        g_feedback(${confidence}, ${anchorSamples});
+CChampionChallenger  g_championGuard(${rollbackSharpe});
+
+// Inside OnTick / Trade Result Event:
+void OnTradeResult(double pnl, const vector &last_features, int action)
+{
+   // 1. Store experience in Replay Buffer
+   g_replayBuffer.Add(last_features, action, pnl);
+
+   // 2. Evaluate FixMatch confidence filtering & anchor grounding
+   if(g_feedback.ShouldUpdate(pnl, confidence))
+   {
+      // 3. Online fine-tuning step
+      g_model.Fit(g_replayBuffer.SampleBatch(32), 1, 0.0005);
+
+      // 4. Verify Champion vs Challenger model rollback protection
+      if(g_championGuard.IsDegraded(g_model))
+      {
+         Print("[ForgeAI Safeguard] Model performance degraded below Sharpe ", ${rollbackSharpe}, ". Rolling back weights!");
+         g_championGuard.Rollback(g_model);
+      }
+   }
+}
+`;
+
+  return {
+    status: "OK",
+    feedback_config: {
+      confidence_filtering_threshold: confidence,
+      anchor_grounding_samples: anchorSamples,
+      replay_buffer_capacity: bufferCapacity,
+      rollback_protection_sharpe_min: rollbackSharpe
+    },
+    safeguards: [
+      "FixMatch pseudo-labeling confidence threshold",
+      "Anchor grounding against catastrophic forgetting",
+      "CChampionChallenger metric rollback on performance degradation"
+    ],
+    mql5_code_snippet: codeSnippet
+  };
+}
+
+// Tool Implementation: Module API Reference Catalog
+function handleGetModuleReference(moduleName) {
+  const modules = {
+    core: {
+      headers: ["core/Tensor.mqh", "core/MatrixOps.mqh", "core/MathOps.mqh", "core/Activations.mqh", "core/Initializers.mqh", "core/AutoDiff.mqh"],
+      description: "Numerical foundations, double-precision matrix operations, activation functions (AF_RELU, AF_SIGMOID, AF_TANH, AF_LEAKY_RELU, AF_LINEAR), weight initializers (INIT_GLOROT_UNIFORM, INIT_HE_NORMAL, INIT_XAVIER_NORMAL), NaN/Inf numerical guards, and automatic differentiation.",
+      sample: "vector z; MathOps::Softmax(x, z); MathOps::SanitizeVector(z);"
+    },
+    layers: {
+      headers: ["layers/DenseLayer.mqh", "layers/LSTMLayer.mqh", "layers/GRULayer.mqh", "layers/Bidirectional.mqh", "layers/Conv1DLayer.mqh", "layers/LayerNorm.mqh", "layers/AttentionLayer.mqh", "layers/SoftmaxLayer.mqh"],
+      description: "Neural network layer primitives with full BPTT for recurrent layers, 1D temporal self-attention, layer normalization, and 2-way bidirectional wrappers.",
+      sample: "model.Add(new CBidirectionalLSTM(16, 10, 4)); model.Add(new CAttentionLayer());"
+    },
+    models: {
+      headers: ["models/Sequential.mqh", "models/Model.mqh"],
+      description: "CSequential (Keras-like linear stack) and CModel (functional DAG multi-input/multi-output graph engine). Handles layer stack compilation, loss calculation, evaluation, and atomic weight saving.",
+      sample: "CSequential model; model.Add(new CDenseLayer(32)); model.Compile(opt, loss, metric); model.Build(8);"
+    },
+    optimizers: {
+      headers: ["optimizers/SGD.mqh", "optimizers/Adam.mqh", "optimizers/AdamW.mqh", "optimizers/RMSProp.mqh", "optimizers/Schedulers.mqh"],
+      description: "Adaptive optimizers with momentum, weight decay, learning rate schedulers (CCosineAnnealingLR, CReduceLROnPlateau, CStepLR), and gradient clipping (CLIP_BY_VALUE, CLIP_BY_NORM).",
+      sample: "CAdamW opt(0.001, 0.01); opt.SetGradientClipping(CLIP_BY_NORM, 1.0);"
+    },
+    losses: {
+      headers: ["losses/MSE.mqh", "losses/MAE.mqh", "losses/BinaryCrossEntropy.mqh", "losses/CategoricalCrossEntropy.mqh"],
+      description: "Loss functions supporting class weights for imbalanced financial data (BUY/SELL/HOLD class imbalance handling).",
+      sample: "CCategoricalCrossEntropy loss; loss.SetClassWeights(weights_vec);"
+    },
+    metrics: {
+      headers: ["metrics/Accuracy.mqh", "metrics/CategoricalAccuracy.mqh", "metrics/RSquared.mqh", "metrics/FinancialMetrics.mqh"],
+      description: "Classification, regression, and quantitative trading metrics: Sharpe Ratio, Sortino Ratio, Max Drawdown (pct/abs), Profit Factor, Expectancy, and Recovery Factor.",
+      sample: "double sharpe = CSharpeRatio::Calculate(returns_vec); double maxDD = CMaxDrawdown::CalculatePct(equity_curve);"
+    },
+    validation: {
+      headers: ["validation/PurgedCV.mqh", "validation/WalkForwardEngine.mqh", "validation/FeatureImportance.mqh"],
+      description: "Time-series validation preventing look-ahead leakage: CPurgedKFold (purge + embargo), CWalkForwardEngine (expanding/sliding windows), and Permutation Feature Importance.",
+      sample: "CPurgedKFold cv(5, 10, 20); CWalkForwardEngine wf(1000, 200, 50);"
+    },
+    inference: {
+      headers: ["inference/InferenceEngine.mqh"],
+      description: "Frozen, allocation-light hotpath inference engine (~1.2µs) designed specifically for OnTick() execution without dynamic memory allocation.",
+      sample: "CInferenceEngine engine; engine.Freeze(&model); engine.PredictFastVector(features, probs);"
+    },
+    feedback: {
+      headers: ["feedback/ReplayBuffer.mqh", "feedback/AutoFeedback.mqh", "feedback/ChampionChallenger.mqh"],
+      description: "Continual online learning and feedback anti-collapse engine: CAutoFeedback (FixMatch pseudo-labeling confidence filtering + anchor grounding), CReplayBuffer, and CChampionChallenger metric rollback safeguards.",
+      sample: "CAutoFeedback fb(0.75, 10); if(fb.ShouldUpdate(pnl)) model.Fit(replayBuffer.Sample(), 1, 0.0001);"
+    },
+    persistence: {
+      headers: ["core/Serialization.mqh", "core/SecureIO.mqh"],
+      description: "Persistence engine v3 with atomic binary write guards, AES-like XOR encryption, and SHA256/checksum authentication.",
+      sample: "CSecureIO::SaveEncrypted(model, 'model.bin', 'SecretKey123'); CSecureIO::LoadEncrypted(model, 'model.bin', 'SecretKey123');"
+    }
+  };
+
+  const mod = modules[moduleName.toLowerCase()];
+  if (!mod) {
+    return { status: "ERROR", error: `Module '${moduleName}' not found. Valid modules: ${Object.keys(modules).join(", ")}` };
+  }
+
+  return {
+    status: "OK",
+    module: moduleName,
+    headers: mod.headers,
+    description: mod.description,
+    mql5_usage_example: mod.sample
   };
 }
 
@@ -642,7 +869,7 @@ async function processJsonRpcRequest(rpcReq) {
       };
 
     case "notifications/initialized":
-      return null; // Notification
+      return null;
 
     case "ping":
       return { jsonrpc: "2.0", id, result: {} };
@@ -667,6 +894,12 @@ async function processJsonRpcRequest(rpcReq) {
         contentResult = handleSystemInfo();
       } else if (toolName === "forgeai_inspect_architecture") {
         contentResult = handleInspectArchitecture(args.layers, args.input_dim);
+      } else if (toolName === "forgeai_inspect_dataset_pipeline") {
+        contentResult = handleInspectDatasetPipeline(args.sample_count, args.feature_count, args.purge_candles, args.embargo_candles, args.scaler_type);
+      } else if (toolName === "forgeai_configure_continual_learning") {
+        contentResult = handleConfigureContinualLearning(args.confidence_threshold, args.anchor_samples_per_class, args.buffer_capacity, args.rollback_sharpe_min);
+      } else if (toolName === "forgeai_get_module_reference") {
+        contentResult = handleGetModuleReference(args.module_name);
       } else {
         return {
           jsonrpc: "2.0",
@@ -753,6 +986,24 @@ async function processJsonRpcRequest(rpcReq) {
           }
         };
       }
+      if (name === "forgeai_online_learning_setup") {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            description: "ForgeAI Online Learning & Champion/Challenger Setup",
+            messages: [
+              {
+                role: "user",
+                content: {
+                  type: "text",
+                  text: `Provide complete MQL5 integration code for online fine-tuning and Champion/Challenger rollback protection for Expert Advisor '${args.ea_name || "ForgeAI_EA"}'.`
+                }
+              }
+            ]
+          }
+        };
+      }
       return {
         jsonrpc: "2.0",
         id,
@@ -809,6 +1060,21 @@ async function processJsonRpcRequest(rpcReq) {
                 uri,
                 mimeType: "text/markdown",
                 text: "# ForgeAI CInferenceEngine Latency Benchmarks (MT5 x64 CPU)\n\n| Architecture | Latency (µs) | Throughput (preds/s) |\n|---|---|---|\n| Dense MLP 20-64-32-3 | 1.201 µs | 832,501 |\n| Self-Attention + LN | 2.260 µs | 442,576 |\n| Conv1D 10x4 | 3.191 µs | 313,411 |\n| BiLSTM 10x4 | 21.776 µs | 45,922 |\n"
+              }
+            ]
+          }
+        };
+      }
+      if (uri === "forgeai://docs/modules") {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            contents: [
+              {
+                uri,
+                mimeType: "text/markdown",
+                text: "# ForgeAI Complete 9-Module Catalog\n\n1. **Core & Math**: Tensor, MatrixOps, MathOps, Activations, Initializers, AutoDiff\n2. **Layers**: Dense, LSTM, GRU, BiLSTM, BiGRU, Conv1D, MaxPool1D, LayerNorm, Attention, Softmax, Dropout\n3. **Models**: CSequential, CModel (Functional DAG)\n4. **Optimizers**: SGD, Adam, AdamW, RMSProp, CosineAnnealing, ReduceLROnPlateau, StepLR\n5. **Losses & Metrics**: MSE, MAE, Binary/Categorical CrossEntropy, Accuracy, Sharpe, Sortino, MaxDD, ProfitFactor\n6. **Validation**: PurgedKFold, WalkForwardEngine, FeatureImportance, Normalizer\n7. **Inference**: CInferenceEngine (frozen hotpath ~1.2µs)\n8. **Feedback**: ReplayBuffer, AutoFeedback, ChampionChallenger\n9. **Persistence**: CSecureIO (v3 encrypted/authenticated binary storage)\n"
               }
             ]
           }
@@ -879,18 +1145,21 @@ function renderDashboardHtml() {
       <div class="card">
         <h3><span class="status-dot"></span> Server Status</h3>
         <p>Endpoint: <code>/mcp-server</code></p>
-        <p>Version: <code>v0.7.0</code></p>
+        <p>Version: <code>v0.7.0 (100% Module Coverage)</code></p>
         <p>Runtime: Cloudflare Pages Functions</p>
         <p>Transport: JSON-RPC 2.0 & SSE Stream</p>
       </div>
 
       <div class="card">
-        <h3>🛠️ Active MCP Tools</h3>
-        <ul style="padding-left: 1.2rem; color: var(--muted);">
+        <h3>🛠️ Active MCP Tools (7 Modules)</h3>
+        <ul style="padding-left: 1.2rem; color: var(--muted); font-size: 0.9rem;">
           <li><code>forgeai_validate_fss</code></li>
           <li><code>forgeai_generate_ea</code></li>
           <li><code>forgeai_get_system_info</code></li>
           <li><code>forgeai_inspect_architecture</code></li>
+          <li><code>forgeai_inspect_dataset_pipeline</code></li>
+          <li><code>forgeai_configure_continual_learning</code></li>
+          <li><code>forgeai_get_module_reference</code></li>
         </ul>
       </div>
     </div>
@@ -920,7 +1189,6 @@ export async function onRequest(context) {
   const { request } = context;
   const url = new URL(request.url);
 
-  // Handle CORS Preflight
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
@@ -928,7 +1196,6 @@ export async function onRequest(context) {
     });
   }
 
-  // Handle GET Requests (SSE, HTML Browser Dashboard, or JSON Info)
   if (request.method === "GET") {
     const isSse = url.pathname.endsWith("/sse") || request.headers.get("accept")?.includes("text/event-stream");
 
@@ -965,7 +1232,6 @@ export async function onRequest(context) {
       });
     }
 
-    // Default JSON info response
     return new Response(JSON.stringify(SERVER_INFO, null, 2), {
       status: 200,
       headers: {
@@ -975,7 +1241,6 @@ export async function onRequest(context) {
     });
   }
 
-  // Handle POST Requests (JSON-RPC)
   if (request.method === "POST") {
     try {
       const payload = await request.json();
