@@ -311,7 +311,8 @@ function handleGenerateEA(fssJson) {
         handleReleases.push(`   if(${hvar} != INVALID_HANDLE) IndicatorRelease(${hvar});`);
         featureExtractions.push(
           `   double buf_${fname}[1];\n` +
-          `   if(CopyBuffer(${hvar}, 0, 0, 1, buf_${fname}) > 0) out_features[${idx}] = buf_${fname}[0] / 100.0;`
+          `   if(CopyBuffer(${hvar}, 0, 0, 1, buf_${fname}) <= 0) return false;\n` +
+          `   out_features[${idx}] = buf_${fname}[0] / 100.0;`
         );
       } else if (ftype === "EMA") {
         handleDecls.push(`int ${hvar} = INVALID_HANDLE;`);
@@ -319,7 +320,8 @@ function handleGenerateEA(fssJson) {
         handleReleases.push(`   if(${hvar} != INVALID_HANDLE) IndicatorRelease(${hvar});`);
         featureExtractions.push(
           `   double buf_${fname}[1];\n` +
-          `   if(CopyBuffer(${hvar}, 0, 0, 1, buf_${fname}) > 0) out_features[${idx}] = buf_${fname}[0];`
+          `   if(CopyBuffer(${hvar}, 0, 0, 1, buf_${fname}) <= 0) return false;\n` +
+          `   out_features[${idx}] = buf_${fname}[0];`
         );
       } else if (ftype === "ATR") {
         handleDecls.push(`int ${hvar} = INVALID_HANDLE;`);
@@ -327,13 +329,14 @@ function handleGenerateEA(fssJson) {
         handleReleases.push(`   if(${hvar} != INVALID_HANDLE) IndicatorRelease(${hvar});`);
         featureExtractions.push(
           `   double buf_${fname}[1];\n` +
-          `   if(CopyBuffer(${hvar}, 0, 0, 1, buf_${fname}) > 0) out_features[${idx}] = buf_${fname}[0];`
+          `   if(CopyBuffer(${hvar}, 0, 0, 1, buf_${fname}) <= 0) return false;\n` +
+          `   out_features[${idx}] = buf_${fname}[0];`
         );
       } else if (ftype === "PRICE_CHANGE") {
         featureExtractions.push(
           `   MqlRates rates_${idx}[2];\n` +
-          `   if(CopyRates(_Symbol, _Period, 0, 2, rates_${idx}) == 2)\n` +
-          `      out_features[${idx}] = (rates_${idx}[1].close - rates_${idx}[0].close) / (rates_${idx}[0].close > 0 ? rates_${idx}[0].close : 1.0);`
+          `   if(CopyRates(_Symbol, _Period, 0, 2, rates_${idx}) < 2) return false;\n` +
+          `   out_features[${idx}] = (rates_${idx}[1].close - rates_${idx}[0].close) / (rates_${idx}[0].close > 0 ? rates_${idx}[0].close : 1.0);`
         );
       } else {
         featureExtractions.push(`   out_features[${idx}] = 0.0;`);
@@ -342,11 +345,9 @@ function handleGenerateEA(fssJson) {
   } else {
     featureExtractions.push(
       "   MqlRates rates[9];\n" +
-      "   if(CopyRates(_Symbol, _Period, 0, 9, rates) == 9)\n" +
-      "   {\n" +
-      "      for(int i = 0; i < 8; i++)\n" +
-      "         out_features[i] = (rates[i+1].close - rates[i].close) / (rates[i].close > 0 ? rates[i].close : 1.0);\n" +
-      "   }"
+      "   if(CopyRates(_Symbol, _Period, 0, 9, rates) < 9) return false;\n" +
+      "   for(int i = 0; i < 8; i++)\n" +
+      "      out_features[i] = (rates[i+1].close - rates[i].close) / (rates[i].close > 0 ? rates[i].close : 1.0);"
     );
   }
 
@@ -370,6 +371,22 @@ function handleGenerateEA(fssJson) {
       const steps = l.timesteps || 10;
       const inFeat = l.features || featCount;
       layerInits.push(`   g_model.Add(new CGRULayer(${units}, ${steps}, ${inFeat}, false, INIT_GLOROT_UNIFORM, "${lName}"));`);
+    } else if (ltype === "CBidirectionalLSTM") {
+      const units = l.units || 16;
+      const steps = l.timesteps || 10;
+      const inFeat = l.features || featCount;
+      layerInits.push(`   g_model.Add(new CBidirectionalLSTM(${units}, ${steps}, ${inFeat}, false, INIT_GLOROT_UNIFORM, "${lName}"));`);
+    } else if (ltype === "CBidirectionalGRU") {
+      const units = l.units || 16;
+      const steps = l.timesteps || 10;
+      const inFeat = l.features || featCount;
+      layerInits.push(`   g_model.Add(new CBidirectionalGRU(${units}, ${steps}, ${inFeat}, false, INIT_GLOROT_UNIFORM, "${lName}"));`);
+    } else if (ltype === "CConv1DLayer") {
+      const filters = l.filters || 8;
+      const kSize = l.kernel_size || 3;
+      const stride = l.stride || 1;
+      const act = l.activation || "AF_RELU";
+      layerInits.push(`   g_model.Add(new CConv1DLayer(${filters}, ${kSize}, ${stride}, false, ${act}, 10, ${featCount}, INIT_GLOROT_UNIFORM, "${lName}"));`);
     } else if (ltype === "CLayerNorm") {
       layerInits.push(`   g_model.Add(new CLayerNorm(1e-5, "${lName}"));`);
     } else if (ltype === "CAttentionLayer") {
@@ -410,11 +427,12 @@ CInferenceEngine g_engine;
 //+------------------------------------------------------------------+
 //| Extract Market Features Vector                                    |
 //+------------------------------------------------------------------+
-void ExtractMarketFeatures(double &out_features[])
+bool ExtractMarketFeatures(vector &out_features)
 {
-   ArrayResize(out_features, ${featCount});
-   ArrayInitialize(out_features, 0.0);
+   out_features.Init(${featCount});
+   out_features.Fill(0.0);
 ${featureExtractions.join("\n")}
+   return true;
 }
 
 //+------------------------------------------------------------------+
@@ -439,7 +457,11 @@ ${layerInits.join("\n")}
 
    g_model.Compile(optimizer, loss, metric);
    g_model.Build(${featCount});
-   g_engine.Freeze(g_model);
+   if(!g_engine.Freeze(g_model))
+   {
+      Print("[ForgeAI] Error al congelar CInferenceEngine");
+      return INIT_FAILED;
+   }
 
    Print("[ForgeAI] EA ${name} inicializado con exito. Engine listo para inferencia zero-latency.");
    return INIT_SUCCEEDED;
@@ -459,10 +481,10 @@ ${handleReleases.join("\n")}
 //+------------------------------------------------------------------+
 void OnTick()
 {
-   if(!g_engine.IsReady()) return;
+   if(!g_engine.IsFrozen()) return;
 
-   double features[];
-   ExtractMarketFeatures(features);
+   vector features;
+   if(!ExtractMarketFeatures(features)) return;
 
    vector probs;
    if(g_engine.PredictFastVector(features, probs))
