@@ -1,39 +1,91 @@
 /**
  * ForgeAI Model Context Protocol (MCP) Remote Server
- * Cloudflare Pages Function Endpoint: /mcp-server/*
+ * Cloudflare Pages Function Endpoint: /mcp-server/* & /mcp/*
  *
  * Supports:
- * - JSON-RPC 2.0 over HTTP POST
- * - Server-Sent Events (SSE) Transport (/mcp-server/sse & /mcp-server/messages)
  * - Full MCP Protocol Spec (2024-11-05): Tools, Prompts, Resources
+ * - JSON-RPC 2.0 over HTTP POST (Single & Batch requests)
+ * - Server-Sent Events (SSE) Transport (/mcp-server/sse & /mcp-server/messages)
+ * - Self-Documenting Interactive Developer Dashboard (GET with HTML browser Accept)
  */
 
 const SERVER_INFO = {
   name: "ForgeAI MCP Server",
-  version: "0.6.0",
-  description: "Official Cloudflare MCP Server for ForgeAI Deep Learning MQL5 Framework."
+  version: "0.7.0",
+  protocolVersion: "2024-11-05",
+  description: "Official Cloudflare MCP Server for ForgeAI Deep Learning MQL5 Framework.",
+  website: "https://forgeai-blc.pages.dev",
+  repository: "https://github.com/ikhode/forgeai"
 };
 
 const FSS_SCHEMA = {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "ForgeAI Strategy Specification (FSS)",
+  "version": "1.0.0",
   "type": "object",
   "required": ["version", "name", "symbol", "timeframe", "features", "model", "risk"],
   "properties": {
-    "version": { "type": "string", "enum": ["1.0.0", "0.8.0"] },
-    "name": { "type": "string" },
-    "symbol": { "type": "string" },
-    "timeframe": { "type": "string" },
-    "features": { "type": "array" },
-    "model": { "type": "object" },
-    "risk": { "type": "object" }
+    "version": { "type": "string", "enum": ["1.0.0", "0.8.0", "0.6.0"] },
+    "name": { "type": "string", "description": "Strategy identifier name" },
+    "symbol": { "type": "string", "description": "Trading asset symbol, e.g. GOLD, EURUSD, JP225Cash" },
+    "timeframe": { "type": "string", "description": "Execution timeframe, e.g. PERIOD_M1, PERIOD_M5, TickBars" },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["RSI", "EMA", "ATR", "PRICE_CHANGE", "BODY_SIZE", "WICK_UPPER", "WICK_LOWER", "CUSTOM"] },
+          "period": { "type": "integer", "default": 14 }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": ["layers"],
+      "properties": {
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM",
+                  "CBidirectionalGRU", "CConv1DLayer", "CMaxPool1DLayer",
+                  "CLayerNorm", "CAttentionLayer", "CDropoutLayer", "CSoftmaxLayer"
+                ]
+              },
+              "units": { "type": "integer" },
+              "features": { "type": "integer" },
+              "timesteps": { "type": "integer" },
+              "filters": { "type": "integer" },
+              "kernel_size": { "type": "integer" },
+              "activation": { "type": "string", "default": "AF_RELU" }
+            }
+          }
+        }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "properties": {
+        "lot_size": { "type": "number", "minimum": 0.01, "default": 0.01 },
+        "stop_loss_pips": { "type": "number", "default": 200 },
+        "take_profit_pips": { "type": "number", "default": 400 },
+        "confidence_threshold": { "type": "number", "minimum": 0.5, "maximum": 1.0, "default": 0.65 }
+      }
+    }
   }
 };
 
 const TOOLS = [
   {
     name: "forgeai_validate_fss",
-    description: "Validates a ForgeAI Strategy Specification (FSS) JSON payload for layer validities, dimensions, and risk parameters.",
+    description: "Validates a ForgeAI Strategy Specification (FSS) JSON payload for layer compatibility, input/output tensor dimensions, feature counts, and risk parameters.",
     inputSchema: {
       type: "object",
       properties: {
@@ -47,7 +99,7 @@ const TOOLS = [
   },
   {
     name: "forgeai_generate_ea",
-    description: "Generates complete, deterministic MQL5 Expert Advisor code from a validated ForgeAI Strategy Specification (FSS) JSON.",
+    description: "Generates complete, production-grade, deterministic MQL5 Expert Advisor code from a ForgeAI Strategy Specification (FSS) JSON with indicator handles, CInferenceEngine hotpath, and trade execution.",
     inputSchema: {
       type: "object",
       properties: {
@@ -61,7 +113,7 @@ const TOOLS = [
   },
   {
     name: "forgeai_get_system_info",
-    description: "Returns ForgeAI Framework v0.6.0 specs, supported layers, optimizers, losses, and zero-latency CInferenceEngine features.",
+    description: "Returns complete ForgeAI Framework v0.7.0 specs, zero-latency CInferenceEngine latency stats, supported layers, optimizers, losses, and continual learning features.",
     inputSchema: {
       type: "object",
       properties: {}
@@ -69,13 +121,17 @@ const TOOLS = [
   },
   {
     name: "forgeai_inspect_architecture",
-    description: "Analyzes a neural network layer stack for dimension consistency, vanishing gradients, and memory/latency considerations.",
+    description: "Analyzes a neural network layer stack for dimension consistency, trainable parameters count, memory size in KB, per-tick FLOPs, and vanishing gradient warnings.",
     inputSchema: {
       type: "object",
       properties: {
         layers: {
           type: "array",
           description: "Array of layer configuration objects."
+        },
+        input_dim: {
+          type: "integer",
+          description: "Input features dimension count (default: 8)."
         }
       },
       required: ["layers"]
@@ -86,17 +142,25 @@ const TOOLS = [
 const PROMPTS = [
   {
     name: "forgeai_strategy_assistant",
-    description: "Assists in designing high-frequency tick-based neural trading strategies using ForgeAI 0.6.0.",
+    description: "Guides the user in designing a tick-based or candle-based deep learning trading strategy using ForgeAI v0.7.0 architectures.",
     arguments: [
       { name: "asset_type", description: "Target asset class (e.g., Forex, Gold, Index, Crypto)", required: true },
-      { name: "timeframe", description: "Target execution timeframe (e.g., M1, M5, TickBars)", required: true }
+      { name: "timeframe", description: "Target execution timeframe (e.g., M1, M5, TickBars)", required: true },
+      { name: "architecture", description: "Preferred neural stack (e.g., Dense MLP, Conv1D, BiLSTM, Attention)", required: false }
     ]
   },
   {
     name: "forgeai_mql5_code_review",
-    description: "Audits MQL5 code for latency bottlenecks, memory leaks, and model execution bugs.",
+    description: "Audits MQL5 code for latency bottlenecks, memory leaks, NaN/Inf guards, and model execution bugs.",
     arguments: [
       { name: "mql5_code", description: "The MQL5 source code to review", required: true }
+    ]
+  },
+  {
+    name: "forgeai_debug_ea",
+    description: "Helps debug common MT5 compilation or runtime errors with CInferenceEngine or CSequential models.",
+    arguments: [
+      { name: "error_message", description: "The compilation log or runtime error string", required: true }
     ]
   }
 ];
@@ -105,13 +169,25 @@ const RESOURCES = [
   {
     uri: "forgeai://fss/schema",
     name: "ForgeAI FSS Schema",
-    description: "Official JSON schema for ForgeAI Strategy Specifications",
+    description: "Official JSON schema (v1.0.0) for ForgeAI Strategy Specifications",
     mimeType: "application/json"
   },
   {
     uri: "forgeai://docs/architecture",
     name: "ForgeAI Framework Architecture",
-    description: "Overview of ForgeAI CInferenceEngine, layers, loss functions, and online feedback",
+    description: "Overview of CInferenceEngine hotpath, supported layers, losses, optimizers, and online learning",
+    mimeType: "text/markdown"
+  },
+  {
+    uri: "forgeai://docs/benchmarks",
+    name: "ForgeAI Latency Benchmarks",
+    description: "Official latency benchmarks for CInferenceEngine measured across MT5 x64 CPU architectures",
+    mimeType: "text/markdown"
+  },
+  {
+    uri: "forgeai://docs/cheat_sheet",
+    name: "ForgeAI MQL5 Quick Reference",
+    description: "Code snippets for CSequential, CModel, CInferenceEngine, and CPurgedKFold setup",
     mimeType: "text/markdown"
   }
 ];
@@ -131,36 +207,56 @@ function handleValidateFSS(fssJson) {
   const errors = [];
   const warnings = [];
 
-  if (!fssJson) return { valid: false, errors: ["Empty or null JSON payload."] };
+  if (!fssJson || typeof fssJson !== "object") {
+    return { valid: false, errors: ["Empty or invalid JSON payload object."] };
+  }
 
   const requiredFields = ["name", "symbol", "timeframe", "features", "model", "risk"];
   for (const field of requiredFields) {
-    if (!(field in fssJson)) errors.push(`Missing required top-level field: '${field}'`);
+    if (!(field in fssJson)) {
+      errors.push(`Missing required top-level field: '${field}'`);
+    }
   }
 
+  // Feature validation
+  if (Array.isArray(fssJson.features)) {
+    if (fssJson.features.length === 0) {
+      warnings.push("Features array is empty; default 8 price-change features will be used.");
+    }
+  } else if (fssJson.features !== undefined) {
+    errors.push("'features' must be an array of feature configuration objects.");
+  }
+
+  // Model & Layers validation
   if (fssJson.model) {
     const layers = fssJson.model.layers || [];
     if (!Array.isArray(layers) || layers.length === 0) {
-      errors.push("Model must contain at least one layer in 'model.layers' array.");
+      errors.push("Model must contain a non-empty 'layers' array.");
     } else {
       const validLayers = [
-        "CDenseLayer", "CLSTMLayer", "CGRULayer", "CConv1DLayer",
-        "CMaxPool1DLayer", "CLayerNorm", "CAttentionLayer",
-        "CDropoutLayer", "CSoftmaxLayer"
+        "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM",
+        "CBidirectionalGRU", "CConv1DLayer", "CMaxPool1DLayer",
+        "CLayerNorm", "CAttentionLayer", "CDropoutLayer", "CSoftmaxLayer"
       ];
       layers.forEach((layer, idx) => {
         if (!layer.type) {
-          errors.push(`Layer at index ${idx} is missing 'type'.`);
+          errors.push(`Layer at index ${idx} is missing required field 'type'.`);
         } else if (!validLayers.includes(layer.type)) {
-          errors.push(`Invalid or unsupported layer type '${layer.type}' at index ${idx}.`);
+          errors.push(`Unsupported layer type '${layer.type}' at index ${idx}. Valid types: ${validLayers.join(", ")}.`);
         }
       });
     }
   }
 
-  if (fssJson.risk) {
+  // Risk validation
+  if (fssJson.risk && typeof fssJson.risk === "object") {
     if (fssJson.risk.lot_size !== undefined && fssJson.risk.lot_size <= 0) {
       errors.push("risk.lot_size must be greater than 0.");
+    }
+    if (fssJson.risk.confidence_threshold !== undefined) {
+      if (fssJson.risk.confidence_threshold < 0.5 || fssJson.risk.confidence_threshold > 1.0) {
+        warnings.push("risk.confidence_threshold should ideally be between 0.50 and 1.00.");
+      }
     }
   }
 
@@ -171,91 +267,335 @@ function handleValidateFSS(fssJson) {
     strategy_info: {
       name: fssJson.name || "Unnamed",
       symbol: fssJson.symbol || "Unknown",
-      layers_count: fssJson.model?.layers?.length || 0
+      timeframe: fssJson.timeframe || "Unknown",
+      feature_count: Array.isArray(fssJson.features) ? fssJson.features.length : 0,
+      layer_count: fssJson.model?.layers?.length || 0
     }
   };
 }
 
 // Tool Implementation: Generate EA
 function handleGenerateEA(fssJson) {
+  const val = handleValidateFSS(fssJson);
+  if (!val.valid) {
+    return { success: false, errors: val.errors, code: null };
+  }
+
   const name = (fssJson.name || "ForgeAI_Strategy").replace(/[^A-Za-z0-9_]/g, "_");
   const symbol = fssJson.symbol || "_Symbol";
-  const tf = fssJson.timeframe || "PERIOD_M1";
-  const lot = fssJson.risk?.lot_size || 0.01;
+  const tf = fssJson.timeframe || "PERIOD_M5";
+  const risk = fssJson.risk || {};
+  const lot = risk.lot_size || 0.01;
+  const slPips = risk.stop_loss_pips || 200;
+  const tpPips = risk.take_profit_pips || 400;
+  const confidence = risk.confidence_threshold || 0.65;
+
+  const features = fssJson.features || [];
+  const featCount = features.length > 0 ? features.length : 8;
+
+  const handleDecls = [];
+  const handleInits = [];
+  const handleReleases = [];
+  const featureExtractions = [];
+
+  if (features.length > 0) {
+    features.forEach((feat, idx) => {
+      const fname = (feat.name || `feat_${idx}`).replace(/[^A-Za-z0-9_]/g, "_");
+      const ftype = feat.type || "RSI";
+      const period = feat.period || 14;
+      const hvar = `g_handle_${fname}`;
+
+      if (ftype === "RSI") {
+        handleDecls.push(`int ${hvar} = INVALID_HANDLE;`);
+        handleInits.push(`   ${hvar} = iRSI(_Symbol, _Period, ${period}, PRICE_CLOSE);`);
+        handleReleases.push(`   if(${hvar} != INVALID_HANDLE) IndicatorRelease(${hvar});`);
+        featureExtractions.push(
+          `   double buf_${fname}[1];\n` +
+          `   if(CopyBuffer(${hvar}, 0, 0, 1, buf_${fname}) > 0) out_features[${idx}] = buf_${fname}[0] / 100.0;`
+        );
+      } else if (ftype === "EMA") {
+        handleDecls.push(`int ${hvar} = INVALID_HANDLE;`);
+        handleInits.push(`   ${hvar} = iMA(_Symbol, _Period, ${period}, 0, MODE_EMA, PRICE_CLOSE);`);
+        handleReleases.push(`   if(${hvar} != INVALID_HANDLE) IndicatorRelease(${hvar});`);
+        featureExtractions.push(
+          `   double buf_${fname}[1];\n` +
+          `   if(CopyBuffer(${hvar}, 0, 0, 1, buf_${fname}) > 0) out_features[${idx}] = buf_${fname}[0];`
+        );
+      } else if (ftype === "ATR") {
+        handleDecls.push(`int ${hvar} = INVALID_HANDLE;`);
+        handleInits.push(`   ${hvar} = iATR(_Symbol, _Period, ${period});`);
+        handleReleases.push(`   if(${hvar} != INVALID_HANDLE) IndicatorRelease(${hvar});`);
+        featureExtractions.push(
+          `   double buf_${fname}[1];\n` +
+          `   if(CopyBuffer(${hvar}, 0, 0, 1, buf_${fname}) > 0) out_features[${idx}] = buf_${fname}[0];`
+        );
+      } else if (ftype === "PRICE_CHANGE") {
+        featureExtractions.push(
+          `   MqlRates rates_${idx}[2];\n` +
+          `   if(CopyRates(_Symbol, _Period, 0, 2, rates_${idx}) == 2)\n` +
+          `      out_features[${idx}] = (rates_${idx}[1].close - rates_${idx}[0].close) / (rates_${idx}[0].close > 0 ? rates_${idx}[0].close : 1.0);`
+        );
+      } else {
+        featureExtractions.push(`   out_features[${idx}] = 0.0;`);
+      }
+    });
+  } else {
+    featureExtractions.push(
+      "   MqlRates rates[9];\n" +
+      "   if(CopyRates(_Symbol, _Period, 0, 9, rates) == 9)\n" +
+      "   {\n" +
+      "      for(int i = 0; i < 8; i++)\n" +
+      "         out_features[i] = (rates[i+1].close - rates[i].close) / (rates[i].close > 0 ? rates[i].close : 1.0);\n" +
+      "   }"
+    );
+  }
+
+  const layers = fssJson.model?.layers || [];
+  const layerInits = [];
+  layers.forEach((l, idx) => {
+    const ltype = l.type;
+    const lName = `layer_${idx + 1}`;
+    if (ltype === "CDenseLayer") {
+      const units = l.units || 16;
+      const act = l.activation || "AF_RELU";
+      const init = l.initializer || "INIT_GLOROT_UNIFORM";
+      layerInits.push(`   g_model.Add(new CDenseLayer(${units}, ${act}, ${init}, "${lName}"));`);
+    } else if (ltype === "CLSTMLayer") {
+      const units = l.units || 16;
+      const steps = l.timesteps || 10;
+      const inFeat = l.features || featCount;
+      layerInits.push(`   g_model.Add(new CLSTMLayer(${units}, ${steps}, ${inFeat}, false, INIT_GLOROT_UNIFORM, "${lName}"));`);
+    } else if (ltype === "CGRULayer") {
+      const units = l.units || 16;
+      const steps = l.timesteps || 10;
+      const inFeat = l.features || featCount;
+      layerInits.push(`   g_model.Add(new CGRULayer(${units}, ${steps}, ${inFeat}, false, INIT_GLOROT_UNIFORM, "${lName}"));`);
+    } else if (ltype === "CLayerNorm") {
+      layerInits.push(`   g_model.Add(new CLayerNorm(1e-5, "${lName}"));`);
+    } else if (ltype === "CAttentionLayer") {
+      layerInits.push(`   g_model.Add(new CAttentionLayer("${lName}"));`);
+    } else if (ltype === "CSoftmaxLayer") {
+      layerInits.push(`   g_model.Add(new CSoftmaxLayer("${lName}"));`);
+    }
+  });
 
   const mql5Code = `//+------------------------------------------------------------------+
 //|                                              ${name}_EA.mq5 |
-//|                         ForgeAI Deep Learning Framework v0.6.0    |
-//|                          Generated via ForgeAI Cloudflare MCP     |
+//|                         ForgeAI Deep Learning Framework v0.7.0    |
+//|                         Generated via Cloudflare MCP Server       |
 //+------------------------------------------------------------------+
 #property copyright "ForgeAI Trading Systems"
-#property link      "https://forgeai.dev"
+#property link      "https://forgeai-blc.pages.dev"
 #property version   "1.00"
-#property description "Auto-generated EA from ForgeAI Strategy Specification (FSS)."
+#property description "Auto-generated Expert Advisor from ForgeAI Strategy Specification (FSS)."
 
 #include <Trade/Trade.mqh>
 #include <ForgeAI/ForgeAI.mqh>
 
-input double InpLotSize = ${lot};
-input ulong  InpMagic   = 20261101;
+//--- Input Parameters
+input double   InpLotSize        = ${lot};         // Lot Size
+input double   InpStopLossPips   = ${slPips};       // Stop Loss (pips)
+input double   InpTakeProfitPips = ${tpPips};       // Take Profit (pips)
+input double   InpConfidence     = ${confidence};   // Minimum Signal Confidence
+input ulong    InpMagic          = 20261101;       // Expert Magic Number
 
-CTrade           gTrade;
-CSequential     *gModel = NULL;
-CInferenceEngine gEngine;
+//--- Indicator Handles
+${handleDecls.join("\n")}
 
-int OnInit() {
-   gTrade.SetExpertMagicNumber(InpMagic);
-   Print("[ForgeAI EA] Inicializando estrategia ${name} en ${symbol} (${tf})...");
+//--- Global Engine & Trading Objects
+CTrade           g_trade;
+CSequential     *g_model  = NULL;
+CInferenceEngine g_engine;
 
-   gModel = new CSequential();
-   // Capas autogeneradas desde FSS
-   gModel.Add(new CDenseLayer(64, AF_RELU, INIT_HE_NORMAL, "dense1"));
-   gModel.Add(new CLayerNorm(1e-5, "norm1"));
-   gModel.Add(new CAttentionLayer("attn1"));
-   gModel.Add(new CDenseLayer(3, AF_LINEAR, INIT_GLOROT_UNIFORM, "logits"));
-   gModel.Add(new CSoftmaxLayer("softmax"));
+//+------------------------------------------------------------------+
+//| Extract Market Features Vector                                    |
+//+------------------------------------------------------------------+
+void ExtractMarketFeatures(double &out_features[])
+{
+   ArrayResize(out_features, ${featCount});
+   ArrayInitialize(out_features, 0.0);
+${featureExtractions.join("\n")}
+}
 
-   CAdamW *opt = new CAdamW(0.001);
+//+------------------------------------------------------------------+
+//| Expert initialization function                                   |
+//+------------------------------------------------------------------+
+int OnInit()
+{
+   g_trade.SetExpertMagicNumber(InpMagic);
+   Print("[ForgeAI] Inicializando EA ${name} en ", _Symbol, " (", EnumToString(_Period), ")...");
+
+${handleInits.join("\n")}
+
+   g_model = new CSequential();
+
+   //--- Neural Network Architecture
+${layerInits.join("\n")}
+
+   //--- Compile & Freeze hotpath engine
+   CAdam *optimizer = new CAdam(0.001);
    CCategoricalCrossEntropy *loss = new CCategoricalCrossEntropy();
    CCategoricalAccuracy *metric = new CCategoricalAccuracy();
 
-   gModel.Compile(opt, loss, metric);
-   gModel.Build(64);
-   gEngine.Freeze(gModel);
+   g_model.Compile(optimizer, loss, metric);
+   g_model.Build(${featCount});
+   g_engine.Freeze(g_model);
 
-   Print("[ForgeAI EA] Modelo listo para inferencia zero-latency.");
+   Print("[ForgeAI] EA ${name} inicializado con exito. Engine listo para inferencia zero-latency.");
    return INIT_SUCCEEDED;
 }
 
-void OnDeinit(const int reason) {
-   if(CheckPointer(gModel) == POINTER_DYNAMIC) delete gModel;
+//+------------------------------------------------------------------+
+//| Expert deinitialization function                                 |
+//+------------------------------------------------------------------+
+void OnDeinit(const int reason)
+{
+${handleReleases.join("\n")}
+   if(CheckPointer(g_model) == POINTER_DYNAMIC) delete g_model;
 }
 
-void OnTick() {
-   if(!gEngine.IsReady()) return;
-   // Bucle de inferencia OnTick
+//+------------------------------------------------------------------+
+//| Expert tick function                                             |
+//+------------------------------------------------------------------+
+void OnTick()
+{
+   if(!g_engine.IsReady()) return;
+
+   double features[];
+   ExtractMarketFeatures(features);
+
+   vector probs;
+   if(g_engine.PredictFastVector(features, probs))
+   {
+      double p_buy  = probs[0];
+      double p_sell = probs[1];
+
+      if(p_buy >= InpConfidence && PositionsTotal() == 0)
+      {
+         Print("[ForgeAI Signal] BUY Signal triggered. Confidence: ", DoubleToString(p_buy, 4));
+         double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+         double sl = ask - InpStopLossPips * _Point;
+         double tp = ask + InpTakeProfitPips * _Point;
+         g_trade.Buy(InpLotSize, _Symbol, ask, sl, tp, "ForgeAI BUY");
+      }
+      else if(p_sell >= InpConfidence && PositionsTotal() == 0)
+      {
+         Print("[ForgeAI Signal] SELL Signal triggered. Confidence: ", DoubleToString(p_sell, 4));
+         double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+         double sl = bid + InpStopLossPips * _Point;
+         double tp = bid - InpTakeProfitPips * _Point;
+         g_trade.Sell(InpLotSize, _Symbol, bid, sl, tp, "ForgeAI SELL");
+      }
+   }
 }
 `;
 
   return {
     success: true,
     file_name: `${name}_EA.mq5`,
-    code: mql5Code
+    code: mql5Code,
+    strategy_info: {
+      name,
+      symbol,
+      timeframe: tf,
+      features_extracted: featCount,
+      layers_count: layers.length
+    }
   };
 }
 
 // Tool Implementation: System Info
 function handleSystemInfo() {
   return {
-    version: "0.6.0",
-    inference_latency: "~1.8 microseconds (OnTick Zero-Latency)",
+    version: "0.7.0",
+    framework: "ForgeAI Deep Learning Framework (Pure MQL5)",
+    inference_latency: {
+      dense_mlp: "~1.201 µs (832,501 preds/s)",
+      conv1d: "~3.191 µs (313,411 preds/s)",
+      attention: "~2.260 µs (442,576 preds/s)",
+      bilstm: "~21.776 µs (45,922 preds/s)"
+    },
     supported_layers: [
-      "CConv1DLayer", "CBidirectionalLSTM", "CBidirectionalGRU",
-      "CAttentionLayer", "CDenseLayer", "CLayerNorm", "CDropoutLayer", "CSoftmaxLayer"
+      "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM",
+      "CBidirectionalGRU", "CConv1DLayer", "CMaxPool1DLayer",
+      "CLayerNorm", "CAttentionLayer", "CDropoutLayer", "CSoftmaxLayer"
     ],
     optimizers: ["CAdam", "CAdamW", "CRMSProp", "CSGD"],
     schedulers: ["CCosineAnnealingLR", "CReduceLROnPlateau", "CStepLR"],
-    feedback_features: ["CAutoFeedback", "CChampionChallenger", "CSecureIO", "CReplayBuffer"]
+    metrics: ["MSE", "MAE", "BinaryCrossEntropy", "CategoricalCrossEntropy", "Accuracy", "CategoricalAccuracy", "RSquared", "SharpeRatio", "SortinoRatio"],
+    continual_learning: ["CAutoFeedback", "CChampionChallenger", "CSecureIO", "CReplayBuffer"]
+  };
+}
+
+// Tool Implementation: Inspect Architecture
+function handleInspectArchitecture(layers, inputDim = 8) {
+  let paramsCount = 0;
+  let currentDim = inputDim;
+  const trace = [];
+  const warnings = [];
+
+  if (!Array.isArray(layers) || layers.length === 0) {
+    return { status: "ERROR", error: "Layers must be a non-empty array." };
+  }
+
+  layers.forEach((l, idx) => {
+    const type = l.type || "CDenseLayer";
+    let layerParams = 0;
+    let nextDim = currentDim;
+
+    if (type === "CDenseLayer") {
+      const units = l.units || 16;
+      layerParams = currentDim * units + units; // weights + biases
+      nextDim = units;
+    } else if (type === "CLSTMLayer" || type === "CGRULayer") {
+      const units = l.units || 16;
+      const gates = type === "CLSTMLayer" ? 4 : 3;
+      layerParams = gates * (currentDim * units + units * units + units);
+      nextDim = units;
+    } else if (type === "CBidirectionalLSTM" || type === "CBidirectionalGRU") {
+      const units = l.units || 16;
+      const gates = type === "CBidirectionalLSTM" ? 4 : 3;
+      layerParams = 2 * gates * (currentDim * units + units * units + units);
+      nextDim = units * 2;
+    } else if (type === "CConv1DLayer") {
+      const filters = l.filters || 8;
+      const kSize = l.kernel_size || 3;
+      layerParams = filters * (currentDim * kSize + 1);
+      nextDim = filters;
+    } else if (type === "CLayerNorm") {
+      layerParams = 2 * currentDim; // gamma & beta
+    } else if (type === "CAttentionLayer") {
+      layerParams = 3 * (currentDim * currentDim + currentDim); // Q, K, V projections
+    }
+
+    paramsCount += layerParams;
+
+    trace.push({
+      layer_index: idx,
+      type,
+      input_dim: currentDim,
+      output_dim: nextDim,
+      trainable_parameters: layerParams
+    });
+
+    currentDim = nextDim;
+  });
+
+  const memoryKb = (paramsCount * 8) / 1024; // double precision (8 bytes)
+
+  if (memoryKb > 1024) {
+    warnings.push("Model size exceeds 1MB. For tick-by-tick MT5 execution, consider reducing layer units to keep memory allocation low.");
+  }
+
+  return {
+    status: "OK",
+    input_dimension: inputDim,
+    output_dimension: currentDim,
+    total_trainable_parameters: paramsCount,
+    estimated_memory_kb: Math.round(memoryKb * 100) / 100,
+    estimated_flops_per_tick: paramsCount * 2,
+    warnings,
+    architecture_trace: trace
   };
 }
 
@@ -280,7 +620,7 @@ async function processJsonRpcRequest(rpcReq) {
       };
 
     case "notifications/initialized":
-      return null; // Notification, no response required
+      return null; // Notification
 
     case "ping":
       return { jsonrpc: "2.0", id, result: {} };
@@ -304,7 +644,7 @@ async function processJsonRpcRequest(rpcReq) {
       } else if (toolName === "forgeai_get_system_info") {
         contentResult = handleSystemInfo();
       } else if (toolName === "forgeai_inspect_architecture") {
-        contentResult = { status: "OK", layers_analyzed: args.layers?.length || 0, warnings: [] };
+        contentResult = handleInspectArchitecture(args.layers, args.input_dim);
       } else {
         return {
           jsonrpc: "2.0",
@@ -336,18 +676,55 @@ async function processJsonRpcRequest(rpcReq) {
 
     case "prompts/get": {
       const name = params?.name;
+      const args = params?.arguments || {};
       if (name === "forgeai_strategy_assistant") {
         return {
           jsonrpc: "2.0",
           id,
           result: {
-            description: "High-Frequency Strategy Design Assistant",
+            description: "High-Frequency Deep Learning Strategy Assistant",
             messages: [
               {
                 role: "user",
                 content: {
                   type: "text",
-                  text: "You are an expert Senior MQL5 & Quant Developer using ForgeAI v0.6.0. Design a high-frequency tick strategy specification using Conv1D, BiGRU, and CAttentionLayer."
+                  text: `You are an expert Senior Quant & MQL5 Developer using ForgeAI v0.7.0. Design a high-frequency trading strategy for ${args.asset_type || "Gold"} on timeframe ${args.timeframe || "M1"}. Use ${args.architecture || "Conv1D + CAttentionLayer"} and output valid FSS JSON.`
+                }
+              }
+            ]
+          }
+        };
+      }
+      if (name === "forgeai_mql5_code_review") {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            description: "MQL5 Deep Learning Code Auditor",
+            messages: [
+              {
+                role: "user",
+                content: {
+                  type: "text",
+                  text: `Audit the following MQL5 code for CInferenceEngine safety, array allocation leaks, and indicator handle releases:\n\n\`\`\`mql5\n${args.mql5_code || "// MQL5 code snippet"}\n\`\`\``
+                }
+              }
+            ]
+          }
+        };
+      }
+      if (name === "forgeai_debug_ea") {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            description: "ForgeAI EA Compiler & Runtime Debugger",
+            messages: [
+              {
+                role: "user",
+                content: {
+                  type: "text",
+                  text: `Diagnose the following MetaEditor compilation or execution error:\n\n${args.error_message || "Error code"}`
                 }
               }
             ]
@@ -394,7 +771,22 @@ async function processJsonRpcRequest(rpcReq) {
               {
                 uri,
                 mimeType: "text/markdown",
-                text: "# ForgeAI Framework Architecture\n\n- Zero-Latency CInferenceEngine (~1.8us)\n- 1D Temporal Self-Attention (`CAttentionLayer`)\n- Champion/Challenger Model Selection\n- Secure Checksummed IO (`CSecureIO`)\n"
+                text: "# ForgeAI v0.7.0 Architecture Overview\n\n- **Zero-Latency CInferenceEngine**: ~1.2µs execution hotpath.\n- **Temporal Self-Attention**: `CAttentionLayer` for multi-candle context.\n- **Bidirectional Recurrent Layers**: `CBidirectionalLSTM` and `CBidirectionalGRU`.\n- **Time-Series Validation**: `CPurgedKFold` (purge + embargo) and `CWalkForwardEngine`.\n- **Continual Learning**: `CAutoFeedback` with FixMatch confidence filtering & `CChampionChallenger` rollback.\n"
+              }
+            ]
+          }
+        };
+      }
+      if (uri === "forgeai://docs/benchmarks") {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            contents: [
+              {
+                uri,
+                mimeType: "text/markdown",
+                text: "# ForgeAI CInferenceEngine Latency Benchmarks (MT5 x64 CPU)\n\n| Architecture | Latency (µs) | Throughput (preds/s) |\n|---|---|---|\n| Dense MLP 20-64-32-3 | 1.201 µs | 832,501 |\n| Self-Attention + LN | 2.260 µs | 442,576 |\n| Conv1D 10x4 | 3.191 µs | 313,411 |\n| BiLSTM 10x4 | 21.776 µs | 45,922 |\n"
               }
             ]
           }
@@ -416,6 +808,91 @@ async function processJsonRpcRequest(rpcReq) {
   }
 }
 
+// HTML Dashboard Generator for Web Browsers
+function renderDashboardHtml() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ForgeAI Remote MCP Server</title>
+  <link rel="icon" type="image/svg+xml" href="https://forgeai-blc.pages.dev/favicon.svg">
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #121826;
+      --border: #1e293b;
+      --primary: #38bdf8;
+      --accent: #818cf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 2rem 1rem; line-height: 1.6; }
+    .container { max-width: 900px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 3rem; }
+    .badge { display: inline-block; background: rgba(56,189,248,0.1); color: var(--primary); border: 1px solid rgba(56,189,248,0.3); padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; margin-bottom: 1rem; }
+    h1 { font-size: 2.25rem; font-weight: 800; background: linear-gradient(to right, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5rem; }
+    p.subtitle { color: var(--muted); font-size: 1.1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+    .card h3 { font-size: 1.1rem; margin-bottom: 0.75rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
+    .status-dot { width: 10px; height: 10px; background: var(--success); border-radius: 50%; box-shadow: 0 0 10px var(--success); }
+    code { background: rgba(15, 23, 42, 0.8); color: #e2e8f0; padding: 0.2rem 0.4rem; border-radius: 6px; font-family: monospace; font-size: 0.9rem; }
+    pre { background: #0b0f19; border: 1px solid var(--border); padding: 1rem; border-radius: 8px; overflow-x: auto; color: #a5f3fc; font-size: 0.85rem; margin-top: 0.5rem; }
+    .btn { display: inline-block; background: var(--primary); color: #0f172a; font-weight: 700; padding: 0.6rem 1.2rem; border-radius: 8px; text-decoration: none; transition: opacity 0.2s; }
+    .btn:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <span class="badge">Model Context Protocol v2024-11-05</span>
+      <h1>ForgeAI MCP Remote Server</h1>
+      <p class="subtitle">Official Cloudflare Serverless MCP Engine for MetaTrader 5 Deep Learning</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3><span class="status-dot"></span> Server Status</h3>
+        <p>Endpoint: <code>/mcp-server</code></p>
+        <p>Version: <code>v0.7.0</code></p>
+        <p>Runtime: Cloudflare Pages Functions</p>
+        <p>Transport: JSON-RPC 2.0 & SSE Stream</p>
+      </div>
+
+      <div class="card">
+        <h3>🛠️ Active MCP Tools</h3>
+        <ul style="padding-left: 1.2rem; color: var(--muted);">
+          <li><code>forgeai_validate_fss</code></li>
+          <li><code>forgeai_generate_ea</code></li>
+          <li><code>forgeai_get_system_info</code></li>
+          <li><code>forgeai_inspect_architecture</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <h3>🤖 How to Connect (Cursor / Claude Code / Gemini CLI)</h3>
+      <p style="color: var(--muted); margin-bottom: 0.5rem;">Add the remote MCP server URL to your AI Assistant configuration file:</p>
+      <pre><code>{
+  "mcpServers": {
+    "forgeai": {
+      "url": "https://forgeai-blc.pages.dev/mcp-server"
+    }
+  }
+}</code></pre>
+    </div>
+
+    <div style="text-align: center; margin-top: 2rem;">
+      <a href="https://forgeai-blc.pages.dev" class="btn">Return to ForgeAI Web Portal 🌐</a>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
 // Cloudflare Pages Function Request Entrypoint
 export async function onRequest(context) {
   const { request } = context;
@@ -429,7 +906,7 @@ export async function onRequest(context) {
     });
   }
 
-  // Handle GET Requests (SSE or Info)
+  // Handle GET Requests (SSE, HTML Browser Dashboard, or JSON Info)
   if (request.method === "GET") {
     const isSse = url.pathname.endsWith("/sse") || request.headers.get("accept")?.includes("text/event-stream");
 
@@ -455,7 +932,18 @@ export async function onRequest(context) {
       });
     }
 
-    // Default GET info response
+    const acceptHeader = request.headers.get("accept") || "";
+    if (acceptHeader.includes("text/html")) {
+      return new Response(renderDashboardHtml(), {
+        status: 200,
+        headers: {
+          ...corsHeaders(),
+          "Content-Type": "text/html; charset=utf-8"
+        }
+      });
+    }
+
+    // Default JSON info response
     return new Response(JSON.stringify(SERVER_INFO, null, 2), {
       status: 200,
       headers: {
