@@ -46,6 +46,7 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | `Conv1DLayer.mqh` | `CConv1DLayer`<br/>`CMaxPool1DLayer` | `CConv1DLayer(int filters, int kernelSize, int stride=1, bool samePadding=false, ENUM_ACTIVATION act=AF_RELU)`<br/>`CMaxPool1DLayer(int poolSize=2, int stride=0)` — Convolución y max pooling temporal 1D |
 | `LayerNorm.mqh` | `CLayerNorm` | `CLayerNorm(double eps=1e-5, string name="layernorm")` — Normalización por atributos con `gamma`/`beta` entrenables |
 | `AttentionLayer.mqh` | `CAttentionLayer` | `CAttentionLayer(string name="attention")` — Self-attention 1D con producto escalar escalado (`W_Q`, `W_K`, `W_V`, `W_O`). Opera sobre un vector plano de `m_size` valores; `Build(inputSize)` fija la dimensión |
+| `Bidirectional.mqh` | `CBidirectionalLSTM`, `CBidirectionalGRU` | Envoltorio sobre dos `CLSTMLayer` / `CGRULayer` independientes. Constructor: `(int units, int timesteps=0, int features=0, bool returnSequences=false, ENUM_INITIALIZER init, string name)`. Salida `2H` (concatenación de últimos estados) o `T*2H` con `returnSequences`. Serializa en orden forward→backward |
 
 ---
 
@@ -164,9 +165,18 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | `Audit06_ConvAndFunctional.mq5` | 10 | Conv1D, MaxPool1D y forward/backward del grafo DAG |
 | `Audit07_FinancialML.mq5` | 12 | Métricas financieras, walk-forward y champion/challenger |
 | `Audit08_v060.mq5` | 20 | LayerNorm, self-attention, schedulers, clipping y pesos de clase |
+| `Audit09_Bidirectional.mq5` | 23 | BiLSTM/BiGRU: formas `2H`/`T*2H`, gradientes de ambas direcciones, `dInput`, persistencia |
 | `Bench_Inference.mq5` | 11 | Latencia por arquitectura (µs/llamada), throughput y entrenamiento |
 | `AuditHarness.mqh` | — | Arnés xUnit compartido (`AuditBegin/AuditCheck/AuditEnd`) |
 
 > Todas las suites escriben en `MQL5/Files/ForgeAI_Audit_Log.txt` y usan
 > `#property version "1.00"` (la forma `xxx.yyy` que exige el Market); la versión
 > semántica de la librería vive en `README.md` y `CHANGELOG.md`.
+
+## ⚙️ 13. Integración Continua (`tools/ci/` y `.github/`)
+
+| Archivo | Función |
+|---|---|
+| `tools/ci/run_audits.ps1` | Compila todos los programas con `metaeditor64.exe /compile` y falla si alguno no da `0 errors, 0 warnings`; opcionalmente ejecuta cada suite vía `[StartUp] Script=` y lee el resumen del arnés. Escribe `artifacts/ci/summary.json` |
+| `.github/workflows/forgeai-ci.yml` | Job estático (Python + `schemas/fss_schema.json` + docs) y compile gate en Windows cuando existe la variable `METAEDITOR_PATH` |
+| `docs/ci.md` | Uso local, artefactos y limitación de instancia única de `terminal64.exe` |

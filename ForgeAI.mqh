@@ -31,6 +31,7 @@
 #include "layers/Conv1DLayer.mqh"
 #include "layers/LayerNorm.mqh"
 #include "layers/AttentionLayer.mqh"
+#include "layers/Bidirectional.mqh"
 
 //--- Models
 #include "models/Sequential.mqh"

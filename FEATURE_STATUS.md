@@ -1,7 +1,7 @@
 # ForgeAI — Feature Status Matrix
 
 **Source of Truth for ForgeAI Capabilities**
-*Last updated: 2026-12-01 — Version 0.6.1*
+*Last updated: 2026-12-02 — Version 0.6.1 + v0.7.0 bidirectional layers*
 
 ---
 
@@ -37,6 +37,8 @@
 | `CMaxPool1DLayer` | 🟢 | `Audit06_ConvAndFunctional` | Max index gradient routing validated |
 | `CLayerNorm` | 🟢 | `Audit08_v060` | Feature-wise Layer Normalization ($\gamma, \beta$) |
 | `CAttentionLayer` | 🟢 | `Audit08_v060` | 1D Temporal Self-Attention ($W_Q, W_K, W_V, W_O$) |
+| `CBidirectionalLSTM` | 🟢 | `Audit09_Bidirectional` | Two independent LSTM directions (2H output, or T×2H with `returnSequences`). Wrapper only reverses time and recombines gradients; gate math reuses `CLSTMLayer` |
+| `CBidirectionalGRU` | 🟢 | `Audit09_Bidirectional` | Same wrapper over `CGRULayer`; both directions' `dW` match finite differences (`relErr < 1e-6`) |
 
 ---
 
@@ -121,11 +123,38 @@
 | `Audit06_ConvAndFunctional`| 🟢 | 10 | 10 Passed, 0 Failed (Conv1D/DAG model) |
 | `Audit07_FinancialML` | 🟢 | 12 | 12 Passed, 0 Failed (Financial metrics, Walk-Forward, Champ/Challenger) |
 | `Audit08_v060` | 🟢 | 20 | 20 Passed, 0 Failed (LayerNorm, Attention, Schedulers, Clip, ClassWeights) |
-| **TOTAL** | 🟢 | **277** | **277 Passed, 0 Failed** |
+| `Audit09_Bidirectional` | 🟢 | 23 | 23 Passed, 0 Failed (BiLSTM/BiGRU shapes, both-direction gradients, dInput, persistence) |
+| **TOTAL** | 🟢 | **300** | **300 Passed, 0 Failed** |
 
+> **v0.7.0 (in progress).** `Audit09_Bidirectional` adds 23 checks (BiLSTM/BiGRU),
+> so the suite total is now **300**. Its numbers come from a real run on
+> MT5 build 6230 (`MQL5/Files/ForgeAI_Audit_Log.txt`, 2026-12-02 01:25).
+>
 > **Correction (v0.6.1).** The previous total of 278 counted 10 checks for
 > `Audit05_Recurrent`, but that script did not compile and, once repaired, runs 9
 > checks. Re-verified end to end on 2026-12-01: `Audit05_Recurrent` 9/9,
 > `Bench_Inference` 11/11 (see `docs/benchmarks.md`). Suites `Audit01`–`Audit04`,
 > `Audit06`, `Audit07` and `Audit08` compile with 0 errors and 0 warnings;
 > their per-suite totals above are the last recorded runs.
+
+---
+
+## 10. LLM & Agent Developer Ecosystem
+
+| Component | Status | Evidence / Location | Notes |
+|---|---|---|---|
+| FSS Strategy Schema | 🟢 | `schemas/fss_schema.json` | JSON Schema for strategy declaration and code emission |
+| Agent Skill Package | 🟢 | `skills/forgeai_mql5_skill.md` | Pre-packaged prompt skill for AI coding assistants |
+| Model Context Protocol (MCP) | 🟢 | `tools/mcp/forgeai_mcp_server.py` | Native stdio JSON-RPC MCP server with MetaEditor compiler bridge & indicator generator |
+| PyTorch / NumPy Weight Bridge | 🟢 | `tools/bridge/forgeai_weight_bridge.py` | Binary .bin weight exporter/inspector for Python transfer learning |
+| Agent Architecture Guide | 🟢 | `docs/llm_agent_integration.md` | Architecture and setup guide for Cursor, Claude & VS Code |
+
+---
+
+## 11. Continuous Integration
+
+| Component | Status | Evidence / Location | Notes |
+|---|---|---|---|
+| Compile gate (0 errors / 0 warnings) | 🟢 | `tools/ci/run_audits.ps1` | Auto-discovers `Scripts/ForgeAI_Audit`, `tests/`, `examples/`; writes `artifacts/ci/summary.json`; non-zero exit on any failure |
+| GitHub Actions workflow | 🟡 | `.github/workflows/forgeai-ci.yml` | Static job runs on Ubuntu; the Windows compile gate activates only when the repository variable `METAEDITOR_PATH` is set. Authored, not yet executed on GitHub |
+| Suite execution in CI (stage 2) | 🟡 | `tools/ci/run_audits.ps1 -SkipRun:$false` | Drives each suite through `[StartUp] Script=` and parses the harness summary; requires a dedicated terminal instance (single-instance limitation documented in `docs/ci.md`) |

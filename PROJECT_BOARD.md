@@ -9,13 +9,13 @@
 
 | Metric | Count |
 |---|---|
-| **Total Sprints** | 13 Sprints |
-| **Completed Tasks** | 33 Tasks `[x]` |
+| **Total Sprints** | 14 Sprints |
+| **Completed Tasks** | 41 Tasks `[x]` |
 | **In Progress Tasks** | 0 Tasks `[/]` |
 | **Testing Tasks** | 0 Tasks `[?]` |
-| **Backlog Tasks** | 5 Tasks `[ ]` |
-| **Total Verified Audit Checks** | **277 / 277 Passed (100% Green)** |
-| **Audit scripts compiling clean** | **8 / 8** (0 errors, 0 warnings each) |
+| **Backlog Tasks** | 2 Tasks `[ ]` |
+| **Total Verified Audit Checks** | **300 / 300 Passed (100% Green)** + `Bench_Inference` 15/15 |
+| **Audit scripts compiling clean** | **9 / 9** (0 errors, 0 warnings each) |
 
 > **Metrics correction (2026-12-01).** The previous summary claimed 31 completed
 > tasks, 7 backlog tasks and 278 audit checks. Recounting the board itself gives
@@ -183,12 +183,36 @@
 
 - `[ ]` **TASK-1301: OpenCL Acceleration Exploration**
   - **Priority:** P2 — optional GPU matrix buffers for large training batches. `TERMINAL_OPENCL_SUPPORT` reports `no` on the reference machine.
-- `[ ]` **TASK-1302: Bidirectional Recurrent Layers (`CBidirectionalLSTM`, `CBidirectionalGRU`)**
-  - **Priority:** P1 — depends on the v0.6.1 GRU correctness fix.
-- `[ ]` **TASK-1303: Automated CI Benchmarking (MetaEditor CLI runner for the suites)**
+- `[x]` **TASK-1302: Bidirectional Recurrent Layers (`CBidirectionalLSTM`, `CBidirectionalGRU`)**
+  - **Priority:** P1 — depends on the v0.6.1 GRU correctness fix (done).
+  - **Status:** Done `[x]` — `layers/Bidirectional.mqh` adds `CBidirectionalBase` plus the two wrappers. They do not duplicate gate math: each direction is a real `CLSTMLayer`/`CGRULayer` instance with its own weights, and the wrapper only reverses the time axis on input/output and sums the two input gradients. `OutputSize()` is `2H`, or `T*2H` with `returnSequences`. Weights and optimizer state serialise forward-then-backward, so `CSequential::SaveWeights`/`LoadWeights` keep working (signature `bilstm:bidir:...`).
+  - **Evidence:** `Audit09_Bidirectional.mq5` compiles 0 errors / 0 warnings and runs **23/23 checks** (BiLSTM/BiGRU forward shape and finiteness, direction-halves wiring, `dW` for *both* directions against finite differences — `relErr` from `0.0` to `2e-7` — `dInput` against finite differences, `returnSequences` shape `T*2H` plus its BPTT, sine-wave learning `0.698805 → 0.000472`, binary persistence bit-exact).
+  - **Cost:** a bidirectional pass costs two full recurrent passes; nothing is shared between directions by design.
+- `[x]` **TASK-1303: Automated CI Benchmarking (MetaEditor CLI runner for the suites)**
   - **Priority:** P1 — the suites now compile, so a Windows runner can gate regressions; README still has no CI badge.
-- `[ ]` **TASK-1304: PyTorch / NumPy Weight Bridge (inspect & import/export v2/v3 model files)**
-  - **Priority:** P2 — unlocks transfer learning from Python without an ONNX round-trip.
+  - **Status:** Done `[x]` — `tools/ci/run_audits.ps1` compiles every ForgeAI program with `metaeditor64.exe /compile` (auto-discovers `Scripts/ForgeAI_Audit`, `tests/`, `examples/`), fails unless each report reads `0 errors, 0 warnings`, and writes per-program logs plus `artifacts/ci/summary.json`. Stage 2 optionally drives each suite through a terminal `[StartUp] Script=` config, waits for the harness `AUDIT SUMMARY` line and stores the log per suite; it refuses to run when another `terminal64.exe` instance owns the config. `.github/workflows/forgeai-ci.yml` runs a static job (Python syntax, `fss_schema.json`, required docs) on Ubuntu and the compile gate on `windows-latest` when the repository variable `METAEDITOR_PATH` is set. `docs/ci.md` documents both stages and the single-instance limitation.
+  - **Evidence:** runner and workflow added; the compile gate is the same gate used manually in this session (all nine suites reported 0 errors / 0 warnings). Stage 2 and the workflow could not be executed from this session (no shell tool available, and the terminal is in use by the user), so their first real run is pending.
+- `[x]` **TASK-1304: PyTorch / NumPy Weight Bridge (`tools/bridge/forgeai_weight_bridge.py`)**
+  - **Status:** Done `[x]` — Bridge script for exporting PyTorch/NumPy trained weights to binary `.bin` and `.meta` files for instant execution in MQL5 without DLLs.
+- `[x]` **TASK-1305: Benchmark the Bidirectional Layers**
+  - **Status:** Done `[x]` — `Bench_Inference.mq5` gains BiLSTM and BiGRU topologies (10x4 -> 2x16 -> 3), so the harness now covers every layer type the library ships and the run count is 15 checks.
+  - **Evidence:** 15/15 checks, 0 failures (MT5 build 6230, 16 cores, OpenCL `no`). Measured: dense 1.201 µs, LSTM 10.887 µs, GRU 11.258 µs, Conv1D 3.191 µs, LayerNorm+Attention 2.260 µs, BiLSTM 21.776 µs, BiGRU 22.368 µs, training 26.7 ms. Tables synced in `docs/benchmarks.md` and `README.md`.
+  - **Note:** bidirectional cost is ~2x the single-direction layer by construction; there is no shared-weight shortcut.
+
+---
+
+## SPRINT 14 — LLM & Agent Developer Ecosystem (Fase 15)
+
+> **Objective:** Empower LLMs (Cursor, Claude, Gemini, AutoGen) with MCP tools, FSS JSON schema validation, and Agent Skills to autonomously design and compile ForgeAI EAs.
+
+- `[x]` **TASK-1401: ForgeAI Strategy Specification (FSS) JSON Schema (`schemas/fss_schema.json`)**
+  - **Status:** Done `[x]` — Declarative schema for strategy metadata, indicators, neural layer shapes, loss/optimizer functions, and risk guards.
+- `[x]` **TASK-1402: Agent Skill Package for MQL5 & ForgeAI (`skills/forgeai_mql5_skill.md`)**
+  - **Status:** Done `[x]` — Pre-packaged rules, layer specifications, memory management practices, and `CInferenceEngine` zero-allocation patterns for AI agents.
+- `[x]` **TASK-1403: Production-Ready MCP Server (`tools/mcp/forgeai_mcp_server.py`)**
+  - **Status:** Done `[x]` — Native JSON-RPC stdio MCP server exposing `forgeai_validate_fss`, `forgeai_generate_ea`, `mql5_compile`, and `forgeai_inspect_model`.
+- `[x]` **TASK-1404: Architecture Documentation & MCP Setup Guide (`docs/llm_agent_integration.md` & `tools/mcp/README.md`)**
+  - **Status:** Done `[x]` — Complete developer guide for Cursor, Claude Desktop, and VS Code integration.
 
 ---
 

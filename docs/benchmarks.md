@@ -1,6 +1,6 @@
 # ForgeAI — Performance & Hardware Benchmark Matrix
 
-**Version:** 0.6.1
+**Version:** 0.7.0
 **Harness script:** `MQL5/Scripts/ForgeAI_Audit/Bench_Inference.mq5`
 **Platform:** MetaTrader 5 build 6230, x64 native build
 
@@ -29,26 +29,31 @@ INFO | Environment: MetaTrader 5 build 6230 | x64 | 16 CPU cores | RAM 16069 MB 
 
 ---
 
-## Measured results (2026-12-01)
+## Measured results (2026-12-02)
 
-| Architecture (topology)                       | Input           | Iterations | Total time | Mean latency  | Throughput       |
-| --------------------------------------------- | --------------- | ---------: | ---------: | ------------: | ---------------: |
-| Dense MLP (20-64-32-3) + Softmax              | 20 features     | 10,000     | 12.34 ms   | **1.234 µs**  | 810,504 preds/s  |
-| LSTM (10 steps x 4 feats -> 16 -> 16 -> 3)     | 40 (10x4)       | 10,000     | 108.18 ms  | **10.818 µs** | 92,439 preds/s   |
-| GRU (10 steps x 4 feats -> 16 -> 16 -> 3)      | 40 (10x4)       | 10,000     | 116.85 ms  | **11.685 µs** | 85,578 preds/s   |
-| Conv1D (10 steps x 4 feats -> 8 filters -> 3) | 40 (10x4)       | 10,000     | 34.94 ms   | **3.494 µs**  | 286,213 preds/s  |
-| LayerNorm + Self-Attention (40 -> 40 -> 3)    | 40 (10x4)       | 10,000     | 22.23 ms   | **2.223 µs**  | 449,762 preds/s  |
+| Architecture (topology)                         | Input     | Iterations | Total time | Mean latency  | Throughput       |
+| ----------------------------------------------- | --------- | ---------: | ---------: | ------------: | ---------------: |
+| Dense MLP (20-64-32-3) + Softmax                | 20 features | 10,000   | 12.01 ms   | **1.201 µs**  | 832,501 preds/s  |
+| LSTM (10 steps x 4 feats -> 16 -> 16 -> 3)       | 40 (10x4) | 10,000     | 108.87 ms  | **10.887 µs** | 91,851 preds/s   |
+| GRU (10 steps x 4 feats -> 16 -> 16 -> 3)        | 40 (10x4) | 10,000     | 112.58 ms  | **11.258 µs** | 88,829 preds/s   |
+| Conv1D (10 steps x 4 feats -> 8 filters -> 3)   | 40 (10x4) | 10,000     | 31.91 ms   | **3.191 µs**  | 313,411 preds/s  |
+| LayerNorm + Self-Attention (40 -> 40 -> 3)      | 40 (10x4) | 10,000     | 22.59 ms   | **2.260 µs**  | 442,576 preds/s  |
+| BiLSTM (10 steps x 4 feats -> 2x16 -> 3)        | 40 (10x4) | 10,000     | 217.76 ms  | **21.776 µs** | 45,922 preds/s   |
+| BiGRU (10 steps x 4 feats -> 2x16 -> 3)         | 40 (10x4) | 10,000     | 223.68 ms  | **22.368 µs** | 44,706 preds/s   |
 
 Training:
 
 | Operation                                            | Workload                    | Result          |
 | ---------------------------------------------------- | --------------------------- | --------------: |
-| `CSequential::Fit` (Adam, dense 20-64-32-3)          | 3 epochs x 2,000 samples    | **28.1 ms**     |
-| Throughput                                           |                             | 213,508 samples/s |
+| `CSequential::Fit` (Adam, dense 20-64-32-3)          | 3 epochs x 2,000 samples    | **26.7 ms**     |
+| Throughput                                           |                             | 224,391 samples/s |
 
-Both runs of the session (`20:21:44` and `20:22:56`) agreed within ~8% on the
-recurrent rows and ~1% on the dense rows, which is the expected jitter of a
-non-realtime desktop OS.
+The bidirectional rows are new in 0.7.0 and cost almost exactly two single-direction
+passes (21.78 vs 10.89 µs for LSTM), which is what the implementation does: two
+independent recurrent stacks over the same input, one of them time-reversed.
+
+Numbers vary a few percent between runs on a desktop OS; treat differences under
+~5% as noise and re-run before claiming an improvement.
 
 ---
 
@@ -56,18 +61,19 @@ non-realtime desktop OS.
 
 1. **A tick is not a benchmark.** `OnTick()` has a 1-second budget in the worst
    case and usually a few milliseconds; even the slowest architecture here
-   (GRU, 11.7 µs) consumes ~0.001% of that budget. But the benchmark measures the
-   *frozen inference path only* — your feature extraction, history copies and
+   (BiGRU, 22.4 µs) consumes ~0.002% of that budget. But the benchmark measures
+   the *frozen inference path only* — your feature extraction, history copies and
    trading logic are not included.
 2. **Recurrent layers cost ~9x the dense layer**, because the projection is
-   applied once per timestep. If a flattened window fits your problem, it is
+   applied once per timestep. Bidirectional variants cost ~2x their
+   unidirectional counterpart. If a flattened window fits your problem, it is
    cheaper.
 3. **GRU became slower in 0.6.1 on purpose.** Before the fix the reset gate was
    never applied, so the candidate projection could skip the gated input; now it
    cannot. The old 9.06 µs number was measuring a broken forward pass.
 4. **No GPU.** `TERMINAL_OPENCL_SUPPORT` was `no` on this machine and ForgeAI has
    no OpenCL path; everything is CPU (see Roadmap 0.7.0).
-5. **Training speed scales with model width, not with this table.** 28.1 ms for
+5. **Training speed scales with model width, not with this table.** 26.7 ms for
    6,000 sample-updates on a 20-64-32-3 net is realistic for weekly/daily
    retraining inside the terminal; a 10,000-sample retrain of a small model stays
    in the sub-second range.
@@ -85,7 +91,7 @@ non-realtime desktop OS.
    read).
 3. Read the `Experts` journal or `MQL5/Files/ForgeAI_Audit_Log.txt`.
 4. The last line must read
-   `AUDIT SUMMARY [Bench_Inference v0.6.0] passed=11 failed=0 warnings=0 => OK`.
+   `AUDIT SUMMARY [Bench_Inference v0.7.0] passed=15 failed=0 warnings=0 => OK`.
 
 The `InpIterations` input allows 1,000 (fast sanity check) to 100,000 (stable
 measurement) iterations.

@@ -69,6 +69,20 @@ CMaxPool1DLayer(int poolSize=2, int stride=0, int inSeqLen=0, int inFeatures=0, 
 
 ---
 
+## 7. CBidirectionalLSTM & CBidirectionalGRU (Recurrentes Bidireccionales)
+Envoltorio sobre dos capas recurrentes independientes: una recorre la secuencia en orden temporal y la otra en orden inverso. La salida concatena ambas direcciones y el gradiente de entrada suma las dos contribuciones. La matemática de puertas y el BPTT son los de `CLSTMLayer`/`CGRULayer`; el envoltorio solo invierte y recompone el eje temporal.
+
+```mql5
+CBidirectionalLSTM(int units, int timesteps=0, int features=0, bool returnSequences=false, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM, string name="bilstm")
+CBidirectionalGRU(int units, int timesteps=0, int features=0, bool returnSequences=false, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM, string name="bigru")
+```
+
+- `OutputSize()`: `2 * units` con `returnSequences=false`; `timesteps * 2 * units` con `returnSequences=true` (layout por paso: `[forward_t | backward_t]`).
+- Cada dirección tiene sus propios pesos, momentos del optimizador y estado de serialización (orden forward → backward).
+- Coste: dos pasadas recurrentes completas por llamada. Verificado en `Audit09_Bidirectional` (23/23).
+
+---
+
 ## Ejemplo de Ensamblado de Capas
 ```mql5
 CSequential model;

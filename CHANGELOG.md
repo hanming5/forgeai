@@ -3,6 +3,24 @@
 All notable changes to ForgeAI are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.7.0] — unreleased (in progress)
+
+### Added
+- `layers/Bidirectional.mqh`: `CBidirectionalLSTM` and `CBidirectionalGRU`, built on a shared `CBidirectionalBase` wrapper. Each direction is an independent `CLSTMLayer`/`CGRULayer` with its own weights, parameters and optimizer state; the wrapper only reverses the time axis on the input, re-orders the backward output to the original time order, concatenates `[forward_t | backward_t]`, and sums the two directions' input gradients on `Backward`. Output size is `2H` (`2H` last-state concat) or `T*2H` with `returnSequences`.
+- `Audit09_Bidirectional.mq5`: suite for the new layers (23 checks).
+- `tools/ci/run_audits.ps1`: CI runner. Stage 1 compiles every ForgeAI program through `metaeditor64.exe /compile` and fails unless each reports `0 errors, 0 warnings`; stage 2 optionally runs each suite through a terminal startup config and parses the harness summary. Writes `artifacts/ci/summary.json` and returns a non-zero exit code on any failure.
+- `.github/workflows/forgeai-ci.yml`: static job (Python syntax, FSS schema, required docs) plus a Windows compile gate that activates when the repository variable `METAEDITOR_PATH` is set.
+- `docs/ci.md`: how to run the gate locally and in CI, and why stage 2 refuses to run when another terminal instance is open.
+
+### Verified
+- `Bench_Inference` extended to **15/15 checks** with BiLSTM and BiGRU topologies (10x4 -> 2x16 -> 3): dense 1.201 µs, LSTM 10.887 µs, GRU 11.258 µs, Conv1D 3.191 µs, LayerNorm+Attention 2.260 µs, **BiLSTM 21.776 µs**, **BiGRU 22.368 µs**, training 26.7 ms for 3 epochs x 2,000 samples (MT5 build 6230, 16 cores). A bidirectional pass costs ~2x its unidirectional counterpart, as expected from two independent stacks.
+- `Audit09_Bidirectional`: **23/23 checks, 0 failures** on MT5 build 6230 (x64): shapes `2H` / `T*2H`, output finiteness, direction-halves wiring (`maxDiff = 0`), `dW` of both directions vs central differences (`relErr` `0.0`–`2e-7`), `dInput` vs central differences, `returnSequences` BPTT, BiLSTM sine-wave fit (`0.698805 → 0.000472`) and bit-exact binary persistence.
+- Regression: `Audit01`–`Audit04` recompiled with 0 errors / 0 warnings; `Audit05`–`Audit08` syntax-checked clean after the `ForgeAI.mqh` include change.
+
+### Notes
+- The two test premises worth remembering: (1) reversed input does **not** swap output halves, because the two directions have independent weights — the wiring is verified against the inner layers instead; (2) weight-gradient checks must compare against a *gradient-weighted* loss (`sum(g[k]*out[k])`), not a plain output sum.
+- `tools/ci/run_audits.ps1` and the workflow were authored but not executed in the authoring session (no shell tool available, terminal in use); their first real run is the acceptance test.
+
 ## [0.6.1] — 2026-12-01
 
 ### Fixed

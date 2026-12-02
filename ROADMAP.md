@@ -25,8 +25,8 @@ This document outlines the development roadmap, feature additions, and platform 
 ## 🚀 Version 0.7.0 — Performance & Core Ecosystem (Planned)
 
 - [ ] **OpenCL Acceleration Exploration**: Optional GPU/OpenCL matrix buffer acceleration for large-scale training batches.
-- [ ] **Bidirectional Recurrent Layers**: `CBidirectionalLSTM` and `CBidirectionalGRU`.
-- [ ] **Automated CI Benchmarking**: Automated Windows MetaEditor CLI runner for verification suite logs.
+- [x] **Bidirectional Recurrent Layers**: `CBidirectionalLSTM` and `CBidirectionalGRU` (`layers/Bidirectional.mqh`, verified by `Audit09_Bidirectional`, 23/23 checks).
+- [x] **Automated CI Benchmarking**: `tools/ci/run_audits.ps1` compile gate (0 errors / 0 warnings) plus `.github/workflows/forgeai-ci.yml`; see `docs/ci.md`.
 - [ ] **PyTorch / NumPy Weight Bridge**: Utility scripts to inspect and import/export binary model weight matrices.
 
 ---

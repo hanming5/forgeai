@@ -11,6 +11,7 @@
   <img src="https://img.shields.io/badge/build-6230%20x64-green" alt="build">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="license">
   <img src="https://img.shields.io/badge/platform-MetaTrader%205-purple" alt="platform">
+  <a href="https://github.com/ikhode/forgeai/actions/workflows/forgeai-ci.yml"><img src="https://github.com/ikhode/forgeai/actions/workflows/forgeai-ci.yml/badge.svg" alt="ForgeAI CI"></a>
 </p>
 <!-- TODO: replace with a real 10-20s GIF: training an LSTM live in the terminal, loss curve dropping -->
 <p align="center">
@@ -57,7 +58,7 @@ MetaTrader 5 can run ONNX models natively, and for many projects the best workfl
 ## Features
 
 - **Keras-like APIs:** `CSequential` and `CModel` (functional, multi-input / multi-output DAG)
-- **Layers:** Dense, LSTM, GRU, Conv1D, MaxPool1D, LayerNorm, 1D Self-Attention, Dropout, Softmax
+- **Layers:** Dense, LSTM, GRU, Bidirectional LSTM/GRU, Conv1D, MaxPool1D, LayerNorm, 1D Self-Attention, Dropout, Softmax
 - **Full backpropagation**, including BPTT for recurrent layers, written entirely in MQL5
 - **Optimizers:** SGD (+momentum), Adam, AdamW, RMSProp
 - **Losses & metrics:** MSE, MAE, binary / categorical cross-entropy, accuracy, categorical accuracy, R²
@@ -124,7 +125,7 @@ Full working example: [`Experts/ForgeAI/ForgeAI_MultiClass_Production_EA.mq5`](E
 
 ## Validation you can reproduce
 
-Trust in a numerical library comes from checks, not claims. ForgeAI ships eight audit suites that you can run yourself in MetaEditor:
+Trust in a numerical library comes from checks, not claims. ForgeAI ships nine audit suites that you can run yourself in MetaEditor:
 
 | Suite                       | What it checks                                                        |
 | --------------------------- | --------------------------------------------------------------------- |
@@ -136,17 +137,24 @@ Trust in a numerical library comes from checks, not claims. ForgeAI ships eight 
 | `Audit06_ConvAndFunctional` | Conv1D, MaxPool1D, functional DAG forward / backward                  |
 | `Audit07_FinancialML`       | Sharpe, Sortino, MaxDD, Profit Factor, Walk-Forward & Champion/Challenger |
 | `Audit08_v060`              | LayerNorm, self-attention, LR schedulers, gradient clipping, class weights |
+| `Audit09_Bidirectional`     | BiLSTM / BiGRU shapes, both-direction gradients, `returnSequences` BPTT    |
 
-<!-- TODO: replace with CI badge once a Windows runner executes the suites via MetaEditor CLI -->
-Latest recorded run (v0.6.1): **277 checks across eight suites, 0 failures.**
+<!-- CI: .github/workflows/forgeai-ci.yml runs the MetaEditor compile gate on a Windows runner when the repository variable METAEDITOR_PATH is set. Local usage: tools/ci/run_audits.ps1 (see docs/ci.md). -->
+Latest recorded run (v0.6.1 + v0.7.0 bidirectional layers): **300 checks across nine suites, 0 failures.**
 Most recent suites re-run and verified end to end: `Audit05_Recurrent` (9/9),
 `Audit06_ConvAndFunctional` (10/10), `Audit07_FinancialML` (12/12),
-`Audit08_v060` (20/20) and `Bench_Inference` (11/11). All audit scripts compile
+`Audit08_v060` (20/20), `Audit09_Bidirectional` (23/23) and `Bench_Inference` (11/11). All audit scripts compile
 with 0 errors and 0 warnings.
+
+Reproduce the compile gate yourself (fails unless every program is clean):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\ci\run_audits.ps1 -SkipRun
+```
 
 ## Benchmarks
 
-<!-- TODO: fill with MEASURED numbers. Do not publish the "<2us" claim without this table. -->
+<!-- Numbers measured with Bench_Inference v0.7.0 on 2026-12-02; see docs/benchmarks.md for the run context. -->
 
 Measured with `CInferenceEngine` (10,000 calls after warm-up), MT5 build 6230,
 x64, 16 CPU cores, 16 GB RAM, OpenCL unavailable. Full context and caveats:
@@ -154,19 +162,32 @@ x64, 16 CPU cores, 16 GB RAM, OpenCL unavailable. Full context and caveats:
 
 | Architecture                       | Input     | Mean latency | Throughput      |
 | ---------------------------------- | --------- | -----------: | --------------: |
-| Dense MLP 20-64-32-3 + Softmax      | 20        | **1.234 µs** | 810,504 preds/s |
-| LSTM 10x4 -> 16 -> 3               | 40 (10x4) | **10.818 µs**| 92,439 preds/s  |
-| GRU 10x4 -> 16 -> 3                | 40 (10x4) | **11.685 µs**| 85,578 preds/s  |
-| Conv1D 10x4 -> 8 filters -> 3      | 40 (10x4) | **3.494 µs** | 286,213 preds/s |
-| LayerNorm + Self-Attention -> 3    | 40 (10x4) | **2.223 µs** | 449,762 preds/s |
+| Dense MLP 20-64-32-3 + Softmax      | 20        | **1.201 µs** | 832,501 preds/s |
+| LSTM 10x4 -> 16 -> 3               | 40 (10x4) | **10.887 µs**| 91,851 preds/s  |
+| GRU 10x4 -> 16 -> 3                | 40 (10x4) | **11.258 µs**| 88,829 preds/s  |
+| Conv1D 10x4 -> 8 filters -> 3      | 40 (10x4) | **3.191 µs** | 313,411 preds/s |
+| LayerNorm + Self-Attention -> 3    | 40 (10x4) | **2.260 µs** | 442,576 preds/s |
+| BiLSTM 10x4 -> 2x16 -> 3           | 40 (10x4) | **21.776 µs**| 45,922 preds/s  |
+| BiGRU 10x4 -> 2x16 -> 3            | 40 (10x4) | **22.368 µs**| 44,706 preds/s  |
 
 | Training (measured)                | Workload                 | Result            |
 | ---------------------------------- | ------------------------ | ----------------- |
-| `CSequential::Fit` (Adam, dense)    | 3 epochs x 2,000 samples | **28.1 ms**       |
-| Throughput                          |                          | 213,508 samples/s |
+| `CSequential::Fit` (Adam, dense)    | 3 epochs x 2,000 samples | **26.7 ms**       |
+| Throughput                          |                          | 224,391 samples/s |
 
 Reproduce with `Scripts/ForgeAI_Audit/Bench_Inference.mq5`.
  
+---
+
+## 🤖 LLM & AI Agent Ecosystem (MCP Server & Agent Skills)
+
+ForgeAI provides native tools and schemas for developers programming with **LLMs (Cursor, Claude Code, Gemini CLI, AutoGen, CrewAI)**:
+
+- **Model Context Protocol (MCP Server)**: Exposes local MetaEditor CLI compilation (`mql5_compile`), JSON strategy validation (`forgeai_validate_fss`), EA code generation (`forgeai_generate_ea`), and model weight inspection (`forgeai_inspect_model`).
+- **ForgeAI Strategy Specification (FSS JSON)**: [`schemas/fss_schema.json`](schemas/fss_schema.json) - Declarative strategy schema preventing code syntax hallucinations.
+- **Agent Skill**: [`skills/forgeai_mql5_skill.md`](skills/forgeai_mql5_skill.md) - Pre-packaged prompt skill for AI coding assistants.
+- **Integration Guide**: [`docs/llm_agent_integration.md`](docs/llm_agent_integration.md) & [`tools/mcp/README.md`](tools/mcp/README.md).
+
 ---
 
 ## A note on trading

@@ -1,0 +1,67 @@
+name: ForgeAI CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Static checks (Python tools + FSS schema)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Python syntax (MCP server, weight bridge)
+        run: |
+          python -m py_compile tools/mcp/forgeai_mcp_server.py
+          python -m py_compile tools/bridge/forgeai_weight_bridge.py
+
+      - name: Validate FSS JSON schema
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          path = pathlib.Path("schemas/fss_schema.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          assert "$schema" in data or "properties" in data, "fss_schema.json looks empty"
+          print(f"fss_schema.json OK ({path.stat().st_size} bytes)")
+          PY
+
+      - name: Required documentation present
+        run: |
+          for f in README.md CHANGELOG.md FEATURE_STATUS.md PROJECT_BOARD.md ROADMAP.md SECURITY.md; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
+          echo "documentation OK"
+
+  compile-gate:
+    name: MetaEditor compile gate (0 errors / 0 warnings)
+    runs-on: windows-latest
+    # The gate needs a MetaEditor installation. Set the repository variable
+    # METAEDITOR_PATH (Settings > Secrets and variables > Actions > Variables)
+    # to e.g. C:\Program Files\MetaTrader 5\metaeditor64.exe - or use a
+    # self-hosted Windows runner that already has MT5 installed.
+    if: ${{ vars.METAEDITOR_PATH != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile every ForgeAI program
+        shell: powershell
+        run: |
+          ./tools/ci/run_audits.ps1 -MetaEditor "${{ vars.METAEDITOR_PATH }}" -Mql5Root "${{ github.workspace }}" -SkipRun
+
+      - name: Upload compiler logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forgeai-compile-logs
+          path: artifacts/ci
+          if-no-files-found: ignore

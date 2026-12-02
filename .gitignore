@@ -4,14 +4,17 @@
 *.log
 *.zip
 build_release_tmp/
+artifacts/
 
 # Web Dependencies & Build Artifacts
 node_modules/
 .wrangler/
 dist/
 
-# OS and IDE Files
+# OS, IDE and Python Files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+__pycache__/
+*.pyc

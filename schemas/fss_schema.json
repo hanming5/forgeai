@@ -1,0 +1,152 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ForgeAI Strategy Specification (FSS)",
+  "description": "Declarative JSON specification for ForgeAI neural trading strategies and MQL5 code generation.",
+  "type": "object",
+  "required": [
+    "version",
+    "name",
+    "symbol",
+    "timeframe",
+    "features",
+    "model",
+    "risk"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": ["1.0.0", "0.8.0"]
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_]+$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "symbol": {
+      "type": "string"
+    },
+    "timeframe": {
+      "type": "string",
+      "enum": [
+        "PERIOD_M1",
+        "PERIOD_M2",
+        "PERIOD_M3",
+        "PERIOD_M4",
+        "PERIOD_M5",
+        "PERIOD_M6",
+        "PERIOD_M10",
+        "PERIOD_M12",
+        "PERIOD_M15",
+        "PERIOD_M20",
+        "PERIOD_M30",
+        "PERIOD_H1",
+        "PERIOD_H2",
+        "PERIOD_H4",
+        "PERIOD_D1"
+      ]
+    },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "properties": {
+          "name": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": ["PRICE_CHANGE", "RSI", "EMA", "MACD", "ATR", "BOLLINGER", "VOLATILITY", "CUSTOM"]
+          },
+          "period": { "type": "integer", "minimum": 1 },
+          "applied_price": { "type": "string", "default": "PRICE_CLOSE" }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": ["architecture", "layers", "optimizer", "loss"],
+      "properties": {
+        "architecture": {
+          "type": "string",
+          "enum": ["sequential", "functional"]
+        },
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "CDenseLayer",
+                  "CLSTMLayer",
+                  "CGRULayer",
+                  "CConv1DLayer",
+                  "CMaxPool1DLayer",
+                  "CLayerNorm",
+                  "CAttentionLayer",
+                  "CDropoutLayer",
+                  "CSoftmaxLayer"
+                ]
+              },
+              "units": { "type": "integer", "minimum": 1 },
+              "timesteps": { "type": "integer", "minimum": 1 },
+              "features": { "type": "integer", "minimum": 1 },
+              "filters": { "type": "integer", "minimum": 1 },
+              "kernel_size": { "type": "integer", "minimum": 1 },
+              "stride": { "type": "integer", "minimum": 1, "default": 1 },
+              "activation": {
+                "type": "string",
+                "enum": [
+                  "AF_RELU",
+                  "AF_SIGMOID",
+                  "AF_TANH",
+                  "AF_LEAKY_RELU",
+                  "AF_ELU",
+                  "AF_SELU",
+                  "AF_SWISH",
+                  "AF_LINEAR"
+                ]
+              },
+              "dropout_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        },
+        "optimizer": {
+          "type": "string",
+          "enum": ["CAdam", "CAdamW", "CRMSProp", "CSGD"]
+        },
+        "learning_rate": {
+          "type": "number",
+          "positive": true,
+          "default": 0.001
+        },
+        "loss": {
+          "type": "string",
+          "enum": [
+            "CCategoricalCrossEntropy",
+            "CBinaryCrossEntropy",
+            "CMSE",
+            "CMAE"
+          ]
+        }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "required": ["lot_size", "stop_loss_pips", "take_profit_pips"],
+      "properties": {
+        "lot_size": { "type": "number", "minimum": 0.01 },
+        "stop_loss_pips": { "type": "number", "minimum": 0 },
+        "take_profit_pips": { "type": "number", "minimum": 0 },
+        "trailing_stop_pips": { "type": "number", "minimum": 0, "default": 0 },
+        "max_drawdown_percent": { "type": "number", "minimum": 0, "maximum": 100, "default": 10.0 },
+        "confidence_threshold": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.6 }
+      }
+    }
+  }
+}
