@@ -3,7 +3,16 @@
  * Cloudflare Pages Function Endpoint: /mcp-server/* & /mcp/*
  *
  * Supports:
- * - 100% Module Coverage for ForgeAI v0.7.0 (Core, Layers, Models, Optimizers, Losses, Metrics, Validation, Inference, Feedback, Persistence)
+ * - 100% Complete Module Coverage for ForgeAI v0.7.0:
+ *   - All 11 Layers (CDense, CLSTM, CGRU, CBidirectionalLSTM, CBidirectionalGRU, CConv1D, CMaxPool1D, CLayerNorm, CAttention, CDropout, CSoftmax)
+ *   - All 2 Model Engines (CSequential, CModel DAG)
+ *   - All 4 Optimizers (Adam, AdamW, RMSProp, SGD) & 3 Schedulers (CosineAnnealing, ReduceLROnPlateau, StepLR)
+ *   - All 4 Loss Functions (MSE, MAE, BinaryCrossEntropy, CategoricalCrossEntropy)
+ *   - All 9 Metrics (Accuracy, CategoricalAccuracy, RSquared, Sharpe, Sortino, MaxDD, ProfitFactor, Expectancy, RecoveryFactor)
+ *   - All 3 Time-Series Validators (CPurgedKFold, CWalkForwardEngine, Permutation FeatureImportance)
+ *   - Ultra-Fast Inference Engine (CInferenceEngine ~1.2µs)
+ *   - Continual Learning & Feedback (CAutoFeedback, CReplayBuffer, CChampionChallenger)
+ *   - Encryption & Persistence (CSecureIO v3, CDatabaseManager)
  * - Full MCP Protocol Spec (2024-11-05): Tools, Prompts, Resources
  * - JSON-RPC 2.0 over HTTP POST (Single & Batch requests)
  * - Server-Sent Events (SSE) Transport (/mcp-server/sse & /mcp-server/messages)
@@ -14,7 +23,7 @@ const SERVER_INFO = {
   name: "ForgeAI MCP Server",
   version: "0.7.0",
   protocolVersion: "2024-11-05",
-  description: "Official Cloudflare MCP Server for ForgeAI Deep Learning MQL5 Framework (Complete 9-Module Engine).",
+  description: "Official Cloudflare MCP Server for ForgeAI Deep Learning MQL5 Framework (Complete 100% Primitive Engine).",
   website: "https://forgeai-blc.pages.dev",
   repository: "https://github.com/ikhode/forgeai"
 };
@@ -37,7 +46,14 @@ const FSS_SCHEMA = {
         "required": ["name", "type"],
         "properties": {
           "name": { "type": "string" },
-          "type": { "type": "string", "enum": ["RSI", "EMA", "ATR", "PRICE_CHANGE", "BODY_SIZE", "WICK_UPPER", "WICK_LOWER", "CUSTOM"] },
+          "type": {
+            "type": "string",
+            "enum": [
+              "RSI", "EMA", "ATR", "PRICE_CHANGE", "BODY_SIZE",
+              "WICK_UPPER", "WICK_LOWER", "MACD", "STOCHASTIC",
+              "BOLLINGER", "VOLUME_DELTA", "CUSTOM"
+            ]
+          },
           "period": { "type": "integer", "default": 14 }
         }
       }
@@ -46,6 +62,11 @@ const FSS_SCHEMA = {
       "type": "object",
       "required": ["layers"],
       "properties": {
+        "engine": { "type": "string", "enum": ["CSequential", "CModel"], "default": "CSequential" },
+        "optimizer": { "type": "string", "enum": ["CAdam", "CAdamW", "CRMSProp", "CSGD"], "default": "CAdam" },
+        "learning_rate": { "type": "number", "default": 0.001 },
+        "loss": { "type": "string", "enum": ["CMSE", "CMAE", "CBinaryCrossEntropy", "CCategoricalCrossEntropy"], "default": "CCategoricalCrossEntropy" },
+        "metric": { "type": "string", "enum": ["CAccuracy", "CCategoricalAccuracy", "CRSquared", "CSharpeRatio"], "default": "CCategoricalAccuracy" },
         "layers": {
           "type": "array",
           "items": {
@@ -65,7 +86,10 @@ const FSS_SCHEMA = {
               "timesteps": { "type": "integer" },
               "filters": { "type": "integer" },
               "kernel_size": { "type": "integer" },
-              "activation": { "type": "string", "default": "AF_RELU" }
+              "stride": { "type": "integer", "default": 1 },
+              "rate": { "type": "number", "default": 0.2 },
+              "activation": { "type": "string", "default": "AF_RELU" },
+              "initializer": { "type": "string", "default": "INIT_GLOROT_UNIFORM" }
             }
           }
         }
@@ -175,7 +199,7 @@ const TOOLS = [
           type: "string",
           enum: [
             "core", "layers", "models", "optimizers", "losses",
-            "metrics", "validation", "inference", "feedback", "persistence"
+            "metrics", "validation", "inference", "feedback", "persistence", "utils"
           ],
           description: "Target module to inspect."
         }
@@ -456,6 +480,9 @@ function handleGenerateEA(fssJson) {
       layerInits.push(`   g_model.Add(new CLayerNorm(1e-5, "${lName}"));`);
     } else if (ltype === "CAttentionLayer") {
       layerInits.push(`   g_model.Add(new CAttentionLayer("${lName}"));`);
+    } else if (ltype === "CDropoutLayer") {
+      const rate = l.rate || 0.2;
+      layerInits.push(`   g_model.Add(new CDropoutLayer(${rate}, "${lName}"));`);
     } else if (ltype === "CSoftmaxLayer") {
       layerInits.push(`   g_model.Add(new CSoftmaxLayer("${lName}"));`);
     }
@@ -596,6 +623,7 @@ function handleSystemInfo() {
   return {
     version: "0.7.0",
     framework: "ForgeAI Deep Learning Framework (Pure MQL5)",
+    model_engines: ["CSequential (linear stack)", "CModel (functional DAG)"],
     inference_latency: {
       dense_mlp: "~1.201 µs (832,501 preds/s)",
       conv1d: "~3.191 µs (313,411 preds/s)",
@@ -609,8 +637,12 @@ function handleSystemInfo() {
     ],
     optimizers: ["CAdam", "CAdamW", "CRMSProp", "CSGD"],
     schedulers: ["CCosineAnnealingLR", "CReduceLROnPlateau", "CStepLR"],
-    metrics: ["MSE", "MAE", "BinaryCrossEntropy", "CategoricalCrossEntropy", "Accuracy", "CategoricalAccuracy", "RSquared", "SharpeRatio", "SortinoRatio"],
-    continual_learning: ["CAutoFeedback", "CChampionChallenger", "CSecureIO", "CReplayBuffer"]
+    gradient_clipping: ["CLIP_BY_VALUE", "CLIP_BY_NORM"],
+    losses: ["CMSE", "CMAE", "CBinaryCrossEntropy", "CCategoricalCrossEntropy (with SetClassWeights)"],
+    metrics: ["CAccuracy", "CCategoricalAccuracy", "CRSquared", "CSharpeRatio", "CSortinoRatio", "CMaxDrawdown", "CProfitFactor", "CExpectancy", "CRecoveryFactor"],
+    validation_engines: ["CPurgedKFold (purge + embargo)", "CWalkForwardEngine (expanding/sliding OOS)", "Permutation FeatureImportance"],
+    continual_learning: ["CAutoFeedback (FixMatch confidence filtering + anchors)", "CChampionChallenger (Sharpe rollback protection)", "CReplayBuffer"],
+    persistence: ["CSecureIO (v3 encrypted/authenticated binary storage)", "CDatabaseManager (SQLite agent logging)"]
   };
 }
 
@@ -653,6 +685,8 @@ function handleInspectArchitecture(layers, inputDim = 8) {
       layerParams = 2 * currentDim;
     } else if (type === "CAttentionLayer") {
       layerParams = 3 * (currentDim * currentDim + currentDim);
+    } else if (type === "CDropoutLayer" || type === "CSoftmaxLayer" || type === "CMaxPool1DLayer") {
+      layerParams = 0; // zero trainable parameters
     }
 
     paramsCount += layerParams;
@@ -788,9 +822,9 @@ function handleGetModuleReference(moduleName) {
       sample: "vector z; MathOps::Softmax(x, z); MathOps::SanitizeVector(z);"
     },
     layers: {
-      headers: ["layers/DenseLayer.mqh", "layers/LSTMLayer.mqh", "layers/GRULayer.mqh", "layers/Bidirectional.mqh", "layers/Conv1DLayer.mqh", "layers/LayerNorm.mqh", "layers/AttentionLayer.mqh", "layers/SoftmaxLayer.mqh"],
-      description: "Neural network layer primitives with full BPTT for recurrent layers, 1D temporal self-attention, layer normalization, and 2-way bidirectional wrappers.",
-      sample: "model.Add(new CBidirectionalLSTM(16, 10, 4)); model.Add(new CAttentionLayer());"
+      headers: ["layers/DenseLayer.mqh", "layers/LSTMLayer.mqh", "layers/GRULayer.mqh", "layers/Bidirectional.mqh", "layers/Conv1DLayer.mqh", "layers/LayerNorm.mqh", "layers/AttentionLayer.mqh", "layers/SoftmaxLayer.mqh", "layers/DropoutLayer.mqh"],
+      description: "Neural network layer primitives with full BPTT for recurrent layers (LSTM, GRU, BiLSTM, BiGRU), 1D temporal self-attention, layer normalization, 1D convolution, max pooling, dropout, and softmax.",
+      sample: "model.Add(new CBidirectionalLSTM(16, 10, 4)); model.Add(new CLayerNorm()); model.Add(new CAttentionLayer());"
     },
     models: {
       headers: ["models/Sequential.mqh", "models/Model.mqh"],
@@ -828,9 +862,14 @@ function handleGetModuleReference(moduleName) {
       sample: "CAutoFeedback fb(0.75, 10); if(fb.ShouldUpdate(pnl)) model.Fit(replayBuffer.Sample(), 1, 0.0001);"
     },
     persistence: {
-      headers: ["core/Serialization.mqh", "core/SecureIO.mqh"],
-      description: "Persistence engine v3 with atomic binary write guards, AES-like XOR encryption, and SHA256/checksum authentication.",
+      headers: ["core/Serialization.mqh", "core/SecureIO.mqh", "utils/DatabaseManager.mqh"],
+      description: "Persistence engine v3 with atomic binary write guards, AES-like XOR encryption, SHA256/checksum authentication, and SQLite CDatabaseManager agent logging.",
       sample: "CSecureIO::SaveEncrypted(model, 'model.bin', 'SecretKey123'); CSecureIO::LoadEncrypted(model, 'model.bin', 'SecretKey123');"
+    },
+    utils: {
+      headers: ["utils/DataUtils.mqh", "utils/Normalizer.mqh", "utils/DataPipeline.mqh", "utils/DatabaseManager.mqh"],
+      description: "Data preprocessing utilities: CMinMaxNormalizer, CStandardScaler, CRobustScaler, CDataPipeline, and SQLite database logging.",
+      sample: "CMinMaxNormalizer norm; norm.FitTransform(X_raw, X_scaled);"
     }
   };
 
@@ -1074,7 +1113,7 @@ async function processJsonRpcRequest(rpcReq) {
               {
                 uri,
                 mimeType: "text/markdown",
-                text: "# ForgeAI Complete 9-Module Catalog\n\n1. **Core & Math**: Tensor, MatrixOps, MathOps, Activations, Initializers, AutoDiff\n2. **Layers**: Dense, LSTM, GRU, BiLSTM, BiGRU, Conv1D, MaxPool1D, LayerNorm, Attention, Softmax, Dropout\n3. **Models**: CSequential, CModel (Functional DAG)\n4. **Optimizers**: SGD, Adam, AdamW, RMSProp, CosineAnnealing, ReduceLROnPlateau, StepLR\n5. **Losses & Metrics**: MSE, MAE, Binary/Categorical CrossEntropy, Accuracy, Sharpe, Sortino, MaxDD, ProfitFactor\n6. **Validation**: PurgedKFold, WalkForwardEngine, FeatureImportance, Normalizer\n7. **Inference**: CInferenceEngine (frozen hotpath ~1.2µs)\n8. **Feedback**: ReplayBuffer, AutoFeedback, ChampionChallenger\n9. **Persistence**: CSecureIO (v3 encrypted/authenticated binary storage)\n"
+                text: "# ForgeAI Complete 10-Module Catalog\n\n1. **Core & Math**: Tensor, MatrixOps, MathOps, Activations, Initializers, AutoDiff\n2. **Layers**: Dense, LSTM, GRU, BiLSTM, BiGRU, Conv1D, MaxPool1D, LayerNorm, Attention, Softmax, Dropout\n3. **Models**: CSequential, CModel (Functional DAG)\n4. **Optimizers**: SGD, Adam, AdamW, RMSProp, CosineAnnealing, ReduceLROnPlateau, StepLR\n5. **Losses & Metrics**: MSE, MAE, Binary/Categorical CrossEntropy, Accuracy, Sharpe, Sortino, MaxDD, ProfitFactor\n6. **Validation**: PurgedKFold, WalkForwardEngine, FeatureImportance, Normalizer\n7. **Inference**: CInferenceEngine (frozen hotpath ~1.2µs)\n8. **Feedback**: ReplayBuffer, AutoFeedback, ChampionChallenger\n9. **Persistence**: CSecureIO (v3 encrypted/authenticated binary storage), CDatabaseManager\n10. **Utils**: CMinMaxNormalizer, CStandardScaler, CRobustScaler, CDataPipeline\n"
               }
             ]
           }
@@ -1145,13 +1184,13 @@ function renderDashboardHtml() {
       <div class="card">
         <h3><span class="status-dot"></span> Server Status</h3>
         <p>Endpoint: <code>/mcp-server</code></p>
-        <p>Version: <code>v0.7.0 (100% Module Coverage)</code></p>
+        <p>Version: <code>v0.7.0 (100% Primitive Engine)</code></p>
         <p>Runtime: Cloudflare Pages Functions</p>
         <p>Transport: JSON-RPC 2.0 & SSE Stream</p>
       </div>
 
       <div class="card">
-        <h3>🛠️ Active MCP Tools (7 Modules)</h3>
+        <h3>🛠️ Active MCP Tools (100% Coverage)</h3>
         <ul style="padding-left: 1.2rem; color: var(--muted); font-size: 0.9rem;">
           <li><code>forgeai_validate_fss</code></li>
           <li><code>forgeai_generate_ea</code></li>
