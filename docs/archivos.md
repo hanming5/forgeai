@@ -1,4 +1,4 @@
-# Catálogo Oficial de Archivos de ForgeAI (v0.5.0)
+# Catálogo Oficial de Archivos de ForgeAI (v0.7.0)
 
 Documentación exhaustiva de la estructura de archivos, módulos y clases reales que forman parte del framework de Deep Learning **ForgeAI** para MetaTrader 5 (MQL5).
 

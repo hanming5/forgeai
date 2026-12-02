@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="ForgeAI" width="120">
+  <img src="docs/logo.svg" alt="ForgeAI Logo" width="480">
 </p>
 <h1 align="center">ForgeAI</h1>
 
@@ -12,10 +12,6 @@
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="license">
   <img src="https://img.shields.io/badge/platform-MetaTrader%205-purple" alt="platform">
   <a href="https://github.com/ikhode/forgeai/actions/workflows/forgeai-ci.yml"><img src="https://github.com/ikhode/forgeai/actions/workflows/forgeai-ci.yml/badge.svg" alt="ForgeAI CI"></a>
-</p>
-<!-- TODO: replace with a real 10-20s GIF: training an LSTM live in the terminal, loss curve dropping -->
-<p align="center">
-  <img src="docs/demo.gif" alt="ForgeAI training inside MetaTrader 5" width="720">
 </p>
 ---
 
@@ -76,8 +72,7 @@ MetaTrader 5 can run ONNX models natively, and for many projects the best workfl
 
 **1. Install**
 
-<!-- TODO: confirm the exact folder layout and make the release zip match it -->
-Download the latest `ForgeAI-vX.Y.Z.zip` from [Releases](../../releases) and extract it into your terminal's data folder:
+Download or clone ForgeAI into your terminal's data folder:
 
 ```
 MQL5/Include/ForgeAI/        <- library
@@ -207,7 +202,7 @@ Contributions are welcome, especially:
 ## Community
 
 - Discussion and questions: [GitHub Discussions](../../discussions)
-- MQL5 community: <!-- TODO: link to your mql5.com article / CodeBase entry -->
+- MQL5 community: [MQL5 Article & CodeBase Draft](docs/mql5_article_draft.md)
 ## License
 
 MIT © ForgeAI Contributors. See [LICENSE](LICENSE).

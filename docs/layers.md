@@ -1,4 +1,4 @@
-# Capas (Layers) en ForgeAI (v0.5.0)
+# Capas (Layers) en ForgeAI (v0.7.0)
 
 ForgeAI ofrece capas neuronales nativas en MQL5 para construir arquitecturas secuenciales y grafos funcionales DAG.
 
@@ -80,6 +80,16 @@ CBidirectionalGRU(int units, int timesteps=0, int features=0, bool returnSequenc
 - `OutputSize()`: `2 * units` con `returnSequences=false`; `timesteps * 2 * units` con `returnSequences=true` (layout por paso: `[forward_t | backward_t]`).
 - Cada dirección tiene sus propios pesos, momentos del optimizador y estado de serialización (orden forward → backward).
 - Coste: dos pasadas recurrentes completas por llamada. Verificado en `Audit09_Bidirectional` (23/23).
+
+---
+
+## 8. CLayerNorm & CAttentionLayer (Normalización y Auto-Atención 1D)
+`CLayerNorm` normaliza a través de las características para estabilizar el gradiente en arquitecturas profundas y recurrentes. `CAttentionLayer` implementa Auto-Atención Temporal 1D con proyecciones Query, Key, Value escaladas por Softmax.
+
+```mql5
+CLayerNorm(int size=0, double eps=1e-5, string name="layernorm")
+CAttentionLayer(int size=0, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM, string name="attention")
+```
 
 ---
 
