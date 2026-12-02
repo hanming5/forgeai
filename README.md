@@ -13,6 +13,9 @@
   <img src="https://img.shields.io/badge/platform-MetaTrader%205-purple" alt="platform">
   <a href="https://github.com/ikhode/forgeai/actions/workflows/forgeai-ci.yml"><img src="https://github.com/ikhode/forgeai/actions/workflows/forgeai-ci.yml/badge.svg" alt="ForgeAI CI"></a>
 </p>
+<p align="center">
+  🌐 <b><a href="https://forgeai-blc.pages.dev">Official Portal & Docs</a></b> | 🤖 <b><a href="https://forgeai-blc.pages.dev/mcp-server">Remote MCP Server</a></b> | 📖 <b><a href="https://github.com/ikhode/forgeai/wiki">GitHub Wiki</a></b>
+</p>
 ---
 
 ## ⚡ 1-Second Installation (Cross-Platform)
@@ -178,7 +181,8 @@ Reproduce with `Scripts/ForgeAI_Audit/Bench_Inference.mq5`.
 
 ForgeAI provides native tools and schemas for developers programming with **LLMs (Cursor, Claude Code, Gemini CLI, AutoGen, CrewAI)**:
 
-- **Model Context Protocol (MCP Server)**: Exposes local MetaEditor CLI compilation (`mql5_compile`), JSON strategy validation (`forgeai_validate_fss`), EA code generation (`forgeai_generate_ea`), and model weight inspection (`forgeai_inspect_model`).
+- **Remote Cloudflare MCP Server**: Production MCP endpoint live at `https://forgeai-blc.pages.dev/mcp-server` for zero-setup AI tools.
+- **Model Context Protocol (MCP Server)**: Exposes JSON strategy validation (`forgeai_validate_fss`), EA code generation (`forgeai_generate_ea`), system info (`forgeai_get_system_info`), and model architecture analysis (`forgeai_inspect_architecture`).
 - **ForgeAI Strategy Specification (FSS JSON)**: [`schemas/fss_schema.json`](schemas/fss_schema.json) - Declarative strategy schema preventing code syntax hallucinations.
 - **Agent Skill**: [`skills/forgeai_mql5_skill.md`](skills/forgeai_mql5_skill.md) - Pre-packaged prompt skill for AI coding assistants.
 - **Integration Guide**: [`docs/llm_agent_integration.md`](docs/llm_agent_integration.md) & [`tools/mcp/README.md`](tools/mcp/README.md).
