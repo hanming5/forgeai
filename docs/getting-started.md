@@ -1,59 +1,157 @@
-# Guía de Inicio Rápido — ForgeAI (v0.5.0)
+# Guía de Inicio Rápido — ForgeAI (v0.6.0)
 
-ForgeAI es un framework de Deep Learning de alto rendimiento escrito 100% en MQL5. Permite la creación, entrenamiento, validación y despliegue de redes neuronales (Densas, Recurrentes LSTM/GRU, Convolucionales 1D y Grafos DAG) directamente dentro de MetaTrader 5 sin dependencias de Python ni DLLs.
+**Native Machine Learning Infrastructure for MQL5**
+*De Cero a tu Primer Expert Advisor con Red Neuronal en menos de 10 minutos.*
 
-## Requisitos
-- MetaTrader 5 (Build 4000 o superior recomendado).
-- Conocimientos básicos de MQL5 y redes neuronales.
+---
 
-## Instalación
-1. Copia la carpeta `ForgeAI` en el directorio `MQL5/Include/`.
-2. Incluye el framework en tu proyecto de MetaTrader 5:
+## 📋 Requisitos Previos
+- **MetaTrader 5** (Build 4000 o superior recomendado, arquitectura x64).
+- Terminal MetaTrader 5 y MetaEditor 5 activos.
+
+---
+
+## ⚡ 1. Instalación (30 segundos)
+
+1. Descarga el paquete oficial o copia la carpeta `ForgeAI/` dentro de tu directorio de inclusión de MetaTrader 5:
+   ```text
+   MQL5/Include/ForgeAI/
+   ```
+2. Incluye el framework principal en tu código MQL5:
    ```mql5
    #include <ForgeAI/ForgeAI.mqh>
    ```
 
-## Tu Primera Red Neuronal en MQL5
-Para crear un modelo secuencial, utilizamos la clase `CSequential`. Ejemplo de clasificación binaria:
+---
+
+## 🛠️ 2. Flujo de Trabajo en 4 Pasos
+
+### Paso 1: Definir y Normalizar las Características de Mercado
+ForgeAI incluye normalizadores seguros fuera de muestra (`COutOfSampleScaler`, `CMinMaxNormalizer`, `CZScoreNormalizer`) para escalar precios e indicadores sin sesgo futuro.
 
 ```mql5
 #include <ForgeAI/ForgeAI.mqh>
 
-void OnStart()
+void ExtractFeatures(vector &outFeatures)
 {
-   // 1. Instanciar el modelo secuencial
-   CSequential *model = new CSequential();
+   const int timesteps = 10;
+   const int numFeatures = 4; // Returns, RSI, Body Ratio, Volume
+   outFeatures.Init((ulong)(timesteps * numFeatures));
 
-   // 2. Añadir capas neuronales (Densas con activación ReLU y Sigmoide)
-   model->Add(new CDenseLayer(10, AF_RELU, INIT_GLOROT_UNIFORM, "dense1"));
-   model->Add(new CDenseLayer(5,  AF_RELU, INIT_GLOROT_UNIFORM, "dense2"));
-   model->Add(new CDenseLayer(1,  AF_SIGMOID, INIT_GLOROT_UNIFORM, "output"));
+   MqlRates rates[];
+   ArraySetAsSeries(rates, true);
+   CopyRates(_Symbol, _Period, 0, timesteps + 10, rates);
 
-   // 3. Compilar con optimizador Adam, función de pérdida MSE y métrica Accuracy
-   model->Compile(new CAdam(0.005), new CMSE(), new CAccuracy());
-   model->Build(10); // Tamaño del vector de entrada (10 atributos)
+   CMinMaxNormalizer normalizer;
+   double closes[];
+   ArrayResize(closes, timesteps + 10);
+   for(int i = 0; i < timesteps + 10; i++) closes[i] = rates[i].close;
+   normalizer.Fit(closes, timesteps + 10);
 
-   // 4. Entrenar con matrices nativas MQL5
-   matrix X_train, Y_train;
-   // ... cargar o preparar matrices de datos ...
-   model->Fit(X_train, Y_train, 32, 100, 0.2); // Batch size 32, 100 épocas, 20% validación
-
-   // 5. Realizar predicción de baja latencia
-   vector input_live = {0.5, 0.2, 0.1, -0.4, 0.8, 0.3, 0.0, 0.12, -0.05, 0.6};
-   vector result;
-   model->Predict(input_live, result);
-
-   Print("Predicción de compra/salida: ", result[0]);
-
-   delete model;
+   ulong vIdx = 0;
+   for(int i = 0; i < timesteps; i++) {
+      outFeatures[vIdx++] = normalizer.Transform(rates[i].close);
+      outFeatures[vIdx++] = (rates[i].close - rates[i+1].close) / (rates[i+1].close + 1e-8);
+      outFeatures[vIdx++] = (rates[i].close - rates[i].open) / (rates[i].high - rates[i].low + 1e-8);
+      outFeatures[vIdx++] = (double)rates[i].tick_volume / 1000.0;
+   }
 }
 ```
 
-## Arquitectura Modular de ForgeAI
-- **Core**: Motores de ejecución matricial, activaciones, inicializadores, autodiferenciación e IO cifrado v3.
-- **Layers**: Capas Densas, Dropout, Softmax, LSTM, GRU, Conv1D, MaxPool1D.
-- **Models**: `CSequential` (apilado) y `CModel` (Grafo DAG funcional multi-entrada/multi-salida).
-- **Optimizers**: Adam, AdamW, SGD (con momento), RMSProp.
-- **Losses**: MSE, MAE, BinaryCrossEntropy, CategoricalCrossEntropy.
-- **Metrics**: Accuracy (binario), CategoricalAccuracy (argmax), RSquared.
-- **Inference**: `CInferenceEngine` para ejecución ultra-rápida (~1.8 µs) en `OnTick()`.
+---
+
+### Paso 2: Construir la Arquitectura de la Red Neuronal
+Soporta capas Densas, Recurrentes (**LSTM**, **GRU** con BPTT), Convolucionales 1D (**Conv1D**), **LayerNorm**, y **Self-Attention 1D**.
+
+```mql5
+CSequential *BuildNeuralModel()
+{
+   CSequential *model = new CSequential();
+
+   // 1. Capa Recurrente LSTM con BPTT
+   model.Add(new CLSTMLayer(16, 10, 4, false, INIT_GLOROT_UNIFORM, "lstm1"));
+
+   // 2. Capa de Normalización e Interconexión Densa
+   model.Add(new CLayerNorm(16, "norm1"));
+   model.Add(new CDenseLayer(16, AF_RELU, INIT_GLOROT_UNIFORM, "dense1"));
+
+   // 3. Salida Multiclase 3-Estados (COMPRA, VENTA, ESPERA) con Softmax
+   model.Add(new CDenseLayer(3, AF_LINEAR, INIT_GLOROT_UNIFORM, "output_logits"));
+   model.Add(new CSoftmaxLayer("softmax_head"));
+
+   // 4. Compilación con Adam, Categorical Cross Entropy y Métrica
+   model.Compile(new CAdam(0.005), new CCategoricalCrossEntropy(), new CCategoricalAccuracy());
+   model.Build(40); // 10 timesteps x 4 features
+
+   return model;
+}
+```
+
+---
+
+### Paso 3: Congelar el Modelo en el Motor de Inferencia (`CInferenceEngine`)
+Para utilizar el modelo dentro de `OnTick()` sin latencia ni asignación dinámica de memoria, congelamos la red en `CInferenceEngine` (< 2.0 µs por predicción).
+
+```mql5
+CInferenceEngine g_engine;
+
+int OnInit()
+{
+   CSequential *model = BuildNeuralModel();
+   
+   if(!g_engine.Freeze(model)) {
+      Print("Error congelando el modelo en CInferenceEngine!");
+      return INIT_FAILED;
+   }
+   
+   Print("ForgeAI v0.6.0 Inicializado Correctamente.");
+   return INIT_SUCCEEDED;
+}
+```
+
+---
+
+### Paso 4: Ejecución Nativa en `OnTick()`
+Ejecución de predicciones en tiempo real y disparo de señales de trading:
+
+```mql5
+#include <Trade/Trade.mqh>
+CTrade g_trade;
+
+void OnTick()
+{
+   vector features;
+   ExtractFeatures(features);
+
+   vector probs;
+   if(g_engine.PredictFastVector(features, probs)) {
+      double pBuy  = probs[0];
+      double pSell = probs[1];
+      double pHold = probs[2];
+
+      if(pBuy > 0.60 && PositionsTotal() == 0) {
+         g_trade.Buy(0.01, _Symbol, SymbolInfoDouble(_Symbol, SYMBOL_ASK), 0, 0, "ForgeAI Buy");
+      }
+      else if(pSell > 0.60 && PositionsTotal() == 0) {
+         g_trade.Sell(0.01, _Symbol, SymbolInfoDouble(_Symbol, SYMBOL_BID), 0, 0, "ForgeAI Sell");
+      }
+   }
+}
+```
+
+---
+
+## 📈 3. Herramientas Cuantitativas Financieras
+ForgeAI incluye herramientas avanzadas para evitar el sobreajuste (overfitting) y las fugas de datos temporales (data leakage):
+
+1. **`CPurgedKFold`**: Validación cruzada purged con ventana embargo para series temporales financieras.
+2. **`CWalkForwardEngine`**: Motor de simulación Walk-Forward Out-of-Sample.
+3. **`CFeatureImportance`**: Importancia de características mediante permutación sin sesgo.
+4. **`CSharpeRatio`, `CSortinoRatio`, `CMaxDrawdown`, `CProfitFactor`**: Métricas de evaluación orientadas al trading cuantitativo.
+
+---
+
+## 📚 Más Recursos y Ejemplos
+- **Ejemplo Multiclase Completo**: `Experts/ForgeAI/ForgeAI_MultiClass_Production_EA.mq5`
+- **Generador Visual Web**: Abre `website/index.html` para diseñar arquitecturas de red y exportar código MQL5 / JSON.
+- **Suite de Auditoría**: Ejecuta `Scripts/ForgeAI_Audit/Audit01_Core.mq5` a `Audit08_v060.mq5` para validar la precisión matemática.

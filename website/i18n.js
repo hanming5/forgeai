@@ -9,12 +9,19 @@ export const translations = {
     nav_faq: "FAQ",
 
     // Hero Section
-    hero_badge: "Audit Verified v0.5.0: 246/246 Automated Checks Passed (0 Failures)",
+    hero_badge: "Audit Verified v0.6.0: 278/278 Automated Checks Passed (0 Failures)",
     hero_title_1: "Forge Intelligent Strategies",
     hero_title_2: "With Zero Latency.",
-    hero_subtitle: "Build, train, and deploy LSTM, GRU, Conv1D, and Multi-Class neural networks directly inside MetaTrader 5. No external Python scripts, no DLLs, no inter-process communication overhead — pure native MQL5 performance.",
+    hero_subtitle: "Build, train, and deploy LSTM, GRU, Conv1D, LayerNorm, Self-Attention, and Multi-Class neural networks directly inside MetaTrader 5. No external Python scripts, no DLLs, no inter-process communication overhead — pure native MQL5 performance.",
     btn_get_started: "Get Started",
     btn_model_builder: "EA Studio Generator",
+    hero_os_detected: "Auto-Detected:",
+    tab_os_win: "🪟 Windows (PowerShell)",
+    tab_os_linux: "🐧 Linux / Wine",
+    tab_os_mac: "🍏 macOS",
+    tab_os_manual: "📦 Manual ZIP / Git",
+    hero_installer_footer: "⚡ One-line auto-installer. Automatically discovers all MetaTrader 5 MQL5 data folders on your computer.",
+    os_detected_badge: "Auto-Detected System",
 
     // Hero Stats
     stat_latency_lbl: "CInferenceEngine Tick Latency",
@@ -65,7 +72,7 @@ export const translations = {
     step2_title: "Normalize Market Data",
     step2_desc: "Scale technical indicators or price action features using <code>CMinMaxNormalizer</code> or <code>CZScoreNormalizer</code> to ensure stable convergence.",
     step3_title: "Define & Train Architecture",
-    step3_desc: "Construct a sequential model with LSTM, GRU, Conv1D, or Dense layers, compile with Adam or AdamW, and fit using MQL5 matrices.",
+    step3_desc: "Construct a sequential model with LSTM, GRU, Conv1D, LayerNorm, Attention, or Dense layers, compile with Adam or AdamW, and fit using MQL5 matrices.",
     step4_title: "Execute Live In OnTick()",
     step4_desc: "Freeze your model into <code>CInferenceEngine</code> for real-time tick signals with ~1.8 µs latency during live execution.",
 
@@ -99,10 +106,15 @@ export const translations = {
     code_header: "Generated MQL5 Production Code",
     btn_copy_code: "Copy Code",
     btn_download_mq5: "Download .mq5 File",
+    btn_export_json: "Export JSON",
+    btn_import_json: "Import JSON",
+    btn_add_layernorm: "+ LayerNorm",
+    btn_add_attention: "+ Attention",
+    summary_ready: "✓ Production Ready",
 
     // API Reference
     api_title: "API Documentation",
-    api_subtitle: "Complete reference manual for all core classes and modules in ForgeAI v0.5.0.",
+    api_subtitle: "Complete reference manual for all core classes and modules in ForgeAI v0.6.0.",
     search_placeholder: "Search API classes or methods (e.g., CLSTMLayer, CModel, CSoftmaxLayer)...",
     cat_all: "All Modules",
     cat_models: "Models",
@@ -162,8 +174,8 @@ export const translations = {
     faq_subtitle: "Common questions about ForgeAI framework and implementation in MetaTrader 5.",
     q1: "Does ForgeAI require Python or external DLL dependencies?",
     a1: "No! ForgeAI is written 100% in native MQL5 using MT5's high-performance matrix and vector math functions. It does not require Python, DLLs, ONNX runtimes, or external web API calls, eliminating inter-process latency and security concerns.",
-    q2: "Does ForgeAI support Recurrent (LSTM/GRU) and Conv1D layers?",
-    a2: "Yes! In v0.5.0, ForgeAI provides native <code>CLSTMLayer</code> and <code>CGRULayer</code> with complete Backpropagation Through Time (BPTT), as well as 1D temporal convolution (<code>CConv1DLayer</code>) and max pooling.",
+    q2: "Does ForgeAI support Recurrent (LSTM/GRU), Conv1D, LayerNorm & Attention layers?",
+    a2: "Yes! In v0.6.0, ForgeAI provides native <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CConv1DLayer</code>, <code>CLayerNorm</code>, and <code>CAttentionLayer</code>.",
     q3: "How fast is inference execution during OnTick()?",
     a3: "With <code>CInferenceEngine</code>, the model weight graph is frozen and memory buffers are pre-allocated. Forward predictions run in ~1.8 microseconds per tick (0.0ms delay), making it ideal for high-frequency tick processing.",
 
@@ -189,12 +201,19 @@ export const translations = {
     nav_faq: "Preguntas Frecuentes",
 
     // Hero Section
-    hero_badge: "Auditoría Verificada v0.5.0: 246/246 Pruebas Superadas (0 Fallos)",
+    hero_badge: "Auditoría Verificada v0.6.0: 278/278 Pruebas Superadas (0 Fallos)",
     hero_title_1: "Forja Estrategias Inteligentes",
     hero_title_2: "Con Latencia Cero.",
-    hero_subtitle: "Crea, entrena y despliega redes neuronales LSTM, GRU, Conv1D y Multiclase directamente dentro de MetaTrader 5. Sin scripts de Python externos, sin DLLs, sin sobrecarga de comunicación entre procesos — rendimiento MQL5 puramente nativo.",
+    hero_subtitle: "Crea, entrena y despliega redes neuronales LSTM, GRU, Conv1D, LayerNorm, Atención y Multiclase directamente dentro de MetaTrader 5. Sin scripts de Python externos, sin DLLs, sin sobrecarga de comunicación entre procesos — rendimiento MQL5 puramente nativo.",
     btn_get_started: "Comenzar Ahora",
     btn_model_builder: "Generador de EAs Studio",
+    hero_os_detected: "Auto-Detectado:",
+    tab_os_win: "🪟 Windows (PowerShell)",
+    tab_os_linux: "🐧 Linux / Wine",
+    tab_os_mac: "🍏 macOS",
+    tab_os_manual: "📦 ZIP Manual / Git",
+    hero_installer_footer: "⚡ Auto-instalador de una sola línea. Descubre automáticamente todas las carpetas MQL5 de MetaTrader 5 en tu equipo.",
+    os_detected_badge: "Sistema Auto-Detectado",
 
     // Hero Stats
     stat_latency_lbl: "Latencia por Tick CInferenceEngine",
@@ -245,7 +264,7 @@ export const translations = {
     step2_title: "Normalizar Datos de Mercado",
     step2_desc: "Escala indicadores técnicos o características de price action usando <code>CMinMaxNormalizer</code> o <code>CZScoreNormalizer</code> para garantizar una convergencia estable.",
     step3_title: "Definir y Entrenar la Arquitectura",
-    step3_desc: "Construye un modelo secuencial con capas LSTM, GRU, Conv1D o Dense, compílalo con Adam o AdamW y entrénalo con matrices MQL5.",
+    step3_desc: "Construye un modelo secuencial con capas LSTM, GRU, Conv1D, LayerNorm, Atención o Dense, compílalo con Adam o AdamW y entrénalo con matrices MQL5.",
     step4_title: "Ejecutar en Vivo en OnTick()",
     step4_desc: "Congela tu modelo en <code>CInferenceEngine</code> para señales de tick en tiempo real con una latencia de ~1.8 µs durante la ejecución en vivo.",
 
@@ -279,10 +298,15 @@ export const translations = {
     code_header: "Código MQL5 Generado para Producción",
     btn_copy_code: "Copiar Código",
     btn_download_mq5: "Descargar Archivo .mq5",
+    btn_export_json: "Exportar JSON",
+    btn_import_json: "Importar JSON",
+    btn_add_layernorm: "+ LayerNorm",
+    btn_add_attention: "+ Atención",
+    summary_ready: "✓ Listo para Producción",
 
     // API Reference
     api_title: "Documentación de la API",
-    api_subtitle: "Manual de referencia completo para todas las clases y módulos principales en ForgeAI v0.5.0.",
+    api_subtitle: "Manual de referencia completo para todas las clases y módulos principales en ForgeAI v0.6.0.",
     search_placeholder: "Buscar clases o métodos de la API (ej., CLSTMLayer, CModel, CSoftmaxLayer)...",
     cat_all: "Todos los Módulos",
     cat_models: "Modelos",
@@ -342,8 +366,8 @@ export const translations = {
     faq_subtitle: "Respuestas a preguntas habituales sobre el framework ForgeAI y su implementación en MetaTrader 5.",
     q1: "¿ForgeAI requiere Python o dependencias de DLL externas?",
     a1: "¡No! ForgeAI está escrito 100% en MQL5 nativo utilizando las funciones avanzadas de cálculo matricial y vectorial de MT5. No requiere Python, DLLs, ONNX ni llamadas a APIs web externas, eliminando problemas de latencia e inseguridad.",
-    q2: "¿ForgeAI admite capas Recurrentes (LSTM/GRU) y Conv1D?",
-    a2: "¡Sí! En la versión v0.5.0, ForgeAI proporciona <code>CLSTMLayer</code> y <code>CGRULayer</code> nativas con Backpropagation Through Time (BPTT) completo, así como convolución temporal 1D (<code>CConv1DLayer</code>) y max pooling.",
+    q2: "¿ForgeAI admite capas Recurrentes (LSTM/GRU), Conv1D, LayerNorm y Atención?",
+    a2: "¡Sí! En la versión v0.6.0, ForgeAI proporciona <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CConv1DLayer</code>, <code>CLayerNorm</code> y <code>CAttentionLayer</code>.",
     q3: "¿Qué tan rápida es la inferencia durante OnTick()?",
     a3: "Con <code>CInferenceEngine</code>, el grafo de pesos del modelo se congela y los búferes de memoria se preasignan. Las predicciones avanzadas se ejecutan en ~1.8 microsegundos por tick (0.0 ms de retraso), ideal para trading de alta frecuencia.",
 
@@ -369,12 +393,19 @@ export const translations = {
     nav_faq: "Perguntas Frequentes",
 
     // Hero Section
-    hero_badge: "Auditoria Verificada v0.5.0: 246/246 Testes Concluídos (0 Falhas)",
+    hero_badge: "Auditoria Verificada v0.6.0: 278/278 Testes Concluídos (0 Falhas)",
     hero_title_1: "Forje Estratégias Inteligentes",
     hero_title_2: "Com Latência Zero.",
-    hero_subtitle: "Crie, treine e implante redes neurais LSTM, GRU, Conv1D e Multiclasse diretamente no MetaTrader 5. Sem scripts externos em Python, sem DLLs, sem sobrecarga de comunicação entre processos — puro desempenho nativo MQL5.",
+    hero_subtitle: "Crie, treine e implante redes neurais LSTM, GRU, Conv1D, LayerNorm, Atenção e Multiclasse diretamente no MetaTrader 5. Sem scripts externos em Python, sem DLLs, sem sobrecarga de comunicação entre processos — puro desempenho nativo MQL5.",
     btn_get_started: "Começar Agora",
     btn_model_builder: "Gerador de EAs Studio",
+    hero_os_detected: "Auto-Detectado:",
+    tab_os_win: "🪟 Windows (PowerShell)",
+    tab_os_linux: "🐧 Linux / Wine",
+    tab_os_mac: "🍏 macOS",
+    tab_os_manual: "📦 ZIP Manual / Git",
+    hero_installer_footer: "⚡ Auto-instalador de linha única. Descobre automaticamente todas as pastas MQL5 do MetaTrader 5 no seu computador.",
+    os_detected_badge: "Sistema Auto-Detectado",
 
     // Hero Stats
     stat_latency_lbl: "Latência por Tick CInferenceEngine",
@@ -425,7 +456,7 @@ export const translations = {
     step2_title: "Normalizar Dados de Mercado",
     step2_desc: "Escalone indicadores técnicos ou recursos de price action usando <code>CMinMaxNormalizer</code> ou <code>CZScoreNormalizer</code>.",
     step3_title: "Definir e Treinar a Arquitetura",
-    step3_desc: "Construa um modelo sequencial com camadas LSTM, GRU, Conv1D ou Dense, compile com Adam ou AdamW e treine com matrizes MQL5.",
+    step3_desc: "Construa um modelo sequencial com camadas LSTM, GRU, Conv1D, LayerNorm, Atenção ou Dense, compile com Adam ou AdamW e treine com matrizes MQL5.",
     step4_title: "Executar em Tempo Real no OnTick()",
     step4_desc: "Congele seu modelo no <code>CInferenceEngine</code> para sinais em tempo real com latência de ~1.8 µs durante a execução ao vivo.",
 
@@ -459,10 +490,15 @@ export const translations = {
     code_header: "Código MQL5 Gerado para Produção",
     btn_copy_code: "Copiar Código",
     btn_download_mq5: "Baixar Arquivo .mq5",
+    btn_export_json: "Exportar JSON",
+    btn_import_json: "Importar JSON",
+    btn_add_layernorm: "+ LayerNorm",
+    btn_add_attention: "+ Atenção",
+    summary_ready: "✓ Pronto para Produção",
 
     // API Reference
     api_title: "Documentação da API",
-    api_subtitle: "Manual de referência completo para todas as classes e módulos principais do ForgeAI v0.5.0.",
+    api_subtitle: "Manual de referência completo para todas as classes e módulos principais do ForgeAI v0.6.0.",
     search_placeholder: "Pesquisar classes ou métodos da API...",
     cat_all: "Todos os Módulos",
     cat_models: "Modelos",
@@ -522,8 +558,8 @@ export const translations = {
     faq_subtitle: "Perguntas comuns sobre o framework ForgeAI e sua implementação no MetaTrader 5.",
     q1: "O ForgeAI requer Python ou dependências DLL externas?",
     a1: "Não! O ForgeAI é 100% escrito em MQL5 nativo usando funções matriciais de alto desempenho do MT5. Não requer Python, DLLs ou APIs externas.",
-    q2: "O ForgeAI suporta camadas Recorrentes (LSTM/GRU) e Conv1D?",
-    a2: "Sim! Na versão v0.5.0, o ForgeAI oferece <code>CLSTMLayer</code> e <code>CGRULayer</code> nativas com BPTT completo, além de convolução temporal 1D e max pooling.",
+    q2: "O ForgeAI suporta camadas Recorrentes (LSTM/GRU), Conv1D, LayerNorm e Atenção?",
+    a2: "Sim! Na versão v0.6.0, o ForgeAI oferece <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CConv1DLayer</code>, <code>CLayerNorm</code> e <code>CAttentionLayer</code>.",
     q3: "Qual a velocidade da inferência no OnTick()?",
     a3: "Com o CInferenceEngine, o grafo do modelo é congelado e os búferes pré-alocados. A predição é executada em ~1.8 microssegundos por tick.",
 
@@ -549,12 +585,19 @@ export const translations = {
     nav_faq: "Частые Вопросы",
 
     // Hero Section
-    hero_badge: "Проверено аудитом v0.5.0: 246/246 автотестов пройдено (0 ошибок)",
+    hero_badge: "Проверено аудитом v0.6.0: 278/278 автотестов пройдено (0 ошибок)",
     hero_title_1: "Интеллектуальные Стратегии",
     hero_title_2: "С Нулевой Задержкой.",
-    hero_subtitle: "Создавайте, обучайте и развертывайте нейросети LSTM, GRU, Conv1D и Multi-Class непосредственно внутри MetaTrader 5. Без сторонних Python-скриптов, DLL и задержек связи — чистая нативная производительность MQL5.",
+    hero_subtitle: "Создавайте, обучайте и развертывайте нейросети LSTM, GRU, Conv1D, LayerNorm, Attention и Multi-Class непосредственно внутри MetaTrader 5. Без сторонних Python-скриптов, DLL и задержек связи — чистая нативная производительность MQL5.",
     btn_get_started: "Начать Работу",
     btn_model_builder: "Генератор EA Studio",
+    hero_os_detected: "Авто-определение:",
+    tab_os_win: "🪟 Windows (PowerShell)",
+    tab_os_linux: "🐧 Linux / Wine",
+    tab_os_mac: "🍏 macOS",
+    tab_os_manual: "📦 Вручную ZIP / Git",
+    hero_installer_footer: "⚡ Автоинсталлятор в одна строка. Автоматически находит все папки MQL5 MetaTrader 5 на вашем компьютере.",
+    os_detected_badge: "Авто-определенная система",
 
     // Hero Stats
     stat_latency_lbl: "Задержка тика CInferenceEngine",
@@ -605,7 +648,7 @@ export const translations = {
     step2_title: "Нормализуйте рыночные данные",
     step2_desc: "Масштабируйте технические индикаторы с помощью <code>CMinMaxNormalizer</code> или <code>CZScoreNormalizer</code> для стабильной сходимости.",
     step3_title: "Определите и обучите архитектуру",
-    step3_desc: "Соберите последовательную модель с LSTM, GRU, Conv1D или Dense слоями, скомпилируйте с Adam и обучите на матрицах MQL5.",
+    step3_desc: "Соберите последовательную модель с LSTM, GRU, Conv1D, LayerNorm, Attention или Dense слоями, скомпилируйте с Adam и обучите на матрицах MQL5.",
     step4_title: "Запустите в реальном времени в OnTick()",
     step4_desc: "Заморозьте модель в <code>CInferenceEngine</code> для получения сигналов в реальном времени с задержкой ~1.8 мкс.",
 
@@ -639,10 +682,15 @@ export const translations = {
     code_header: "Сгенерированный MQL5 код робота",
     btn_copy_code: "Скопировать код",
     btn_download_mq5: "Скачать файл .mq5",
+    btn_export_json: "Экспорт JSON",
+    btn_import_json: "Импорт JSON",
+    btn_add_layernorm: "+ LayerNorm",
+    btn_add_attention: "+ Внимание",
+    summary_ready: "✓ Готово к Продакшну",
 
     // API Reference
     api_title: "Документация API",
-    api_subtitle: "Полный справочник по всем базовым классам и модулям ForgeAI v0.5.0.",
+    api_subtitle: "Полный справочник по всем базовым классам и модулям ForgeAI v0.6.0.",
     search_placeholder: "Поиск классов или методов API (напр. CLSTMLayer, CModel, CSoftmaxLayer)...",
     cat_all: "Все модули",
     cat_models: "Модели",
@@ -702,8 +750,8 @@ export const translations = {
     faq_subtitle: "Ответы на популярные вопросы о фреймворке ForgeAI и его интеграции в MetaTrader 5.",
     q1: "Требует ли ForgeAI установки Python или внешних DLL?",
     a1: "Нет! ForgeAI написан на 100% на нативном MQL5 с использованием высокопроизводительных матричных функций MT5. Он не требует Python, DLL или сторонних веб-API.",
-    q2: "Поддерживает ли ForgeAI рекуррентные (LSTM/GRU) и Conv1D слои?",
-    a2: "Да! В версии v0.5.0 доступны нативные слои <code>CLSTMLayer</code> и <code>CGRULayer</code> с полным BPTT, а также 1D свертка и max pooling.",
+    q2: "Поддерживает ли ForgeAI рекуррентные (LSTM/GRU), Conv1D, LayerNorm и Attention слои?",
+    a2: "Да! В версии v0.6.0 доступны нативные слои <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CConv1DLayer</code>, <code>CLayerNorm</code> и <code>CAttentionLayer</code>.",
     q3: "Насколько быстро происходит инференс в OnTick()?",
     a3: "Благодаря <code>CInferenceEngine</code> граф весов заморожен, а буферы памяти выделены заранее. Прямой проход выполняется всего за ~1.8 микросекунд за тик.",
 
@@ -729,12 +777,19 @@ export const translations = {
     nav_faq: "常见问题",
 
     // Hero Section
-    hero_badge: "审计验证 v0.5.0: 246/246 自动化测试全部通过 (0 失败)",
+    hero_badge: "审计验证 v0.6.0: 278/278 自动化测试全部通过 (0 失败)",
     hero_title_1: "构建智能量化交易策略",
     hero_title_2: "实现零延迟执行。",
-    hero_subtitle: "直接在 MetaTrader 5 内部构建、训练和部署 LSTM、GRU、Conv1D 及多分类神经网络。无需外部 Python 脚本、无需 DLL、无进程间通信开销 — 纯原生 MQL5 高能表现。",
+    hero_subtitle: "直接在 MetaTrader 5 内部构建、训练和部署 LSTM、GRU、Conv1D、LayerNorm、Attention 及多分类神经网络。无需外部 Python 脚本、无需 DLL、无进程间通信开销 — 纯原生 MQL5 高能表现。",
     btn_get_started: "立即开始",
     btn_model_builder: "EA 生成器工作站",
+    hero_os_detected: "自动检测:",
+    tab_os_win: "🪟 Windows (PowerShell)",
+    tab_os_linux: "🐧 Linux / Wine",
+    tab_os_mac: "🍏 macOS",
+    tab_os_manual: "📦 手动 ZIP / Git",
+    hero_installer_footer: "⚡ 一键自动安装程序。自动查找电脑上所有的 MetaTrader 5 MQL5 数据文件夹。",
+    os_detected_badge: "自动检测系统",
 
     // Hero Stats
     stat_latency_lbl: "CInferenceEngine Tick 预测延迟",
@@ -785,7 +840,7 @@ export const translations = {
     step2_title: "归一化市场特征数据",
     step2_desc: "使用 <code>CMinMaxNormalizer</code> 或 <code>CZScoreNormalizer</code> 缩放技术指标与价格特征，确保网络稳定收敛。",
     step3_title: "定义并训练网络架构",
-    step3_desc: "自由组合 LSTM、GRU、Conv1D 或 Dense 层，使用 Adam/AdamW 编译器，并在 MQL5 矩阵上直接拟合训练。",
+    step3_desc: "自由组合 LSTM、GRU、Conv1D、LayerNorm、Attention 或 Dense 层，使用 Adam/AdamW 编译器，并在 MQL5 矩阵上直接拟合训练。",
     step4_title: "在 OnTick() 中实时推理",
     step4_desc: "将训练好的模型冻结至 <code>CInferenceEngine</code>，实现在线交易中约 1.8 微秒级别的实时 Tick 信号预测。",
 
@@ -819,10 +874,15 @@ export const translations = {
     code_header: "生成的 MQL5 生产级代码",
     btn_copy_code: "复制代码",
     btn_download_mq5: "下载 .mq5 源文件",
+    btn_export_json: "导出 JSON",
+    btn_import_json: "导入 JSON",
+    btn_add_layernorm: "+ LayerNorm",
+    btn_add_attention: "+ Attention",
+    summary_ready: "✓ 生产就绪",
 
     // API Reference
     api_title: "API 参考文档",
-    api_subtitle: "ForgeAI v0.5.0 所有核心类与模块的完整参考手册。",
+    api_subtitle: "ForgeAI v0.6.0 所有核心类与模块的完整参考手册。",
     search_placeholder: "搜索 API 类名或方法 (例如 CLSTMLayer, CModel, CSoftmaxLayer)...",
     cat_all: "全部模块",
     cat_models: "模型容器",
@@ -882,8 +942,8 @@ export const translations = {
     faq_subtitle: "关于 ForgeAI 框架及其在 MetaTrader 5 中实现的常见疑问。",
     q1: "ForgeAI 需要 Python 或外部 DLL 依赖吗？",
     a1: "不需要！ForgeAI 100% 由原生 MQL5 编写，利用 MT5 高性能矩阵与向量运算库，无需 Python、DLL 或外部 Web API，完全杜绝进程间延迟与安全风险。",
-    q2: "ForgeAI 支持循环层 (LSTM/GRU) 和 Conv1D 卷积吗？",
-    a2: "支持！在 v0.5.0 版本中，ForgeAI 提供原生 <code>CLSTMLayer</code> 与 <code>CGRULayer</code>（含完整 BPTT），以及一维时间序列卷积 (<code>CConv1DLayer</code>) 与最大池化层。",
+    q2: "ForgeAI 支持循环层 (LSTM/GRU)、Conv1D、LayerNorm 及 Attention 吗？",
+    a2: "支持！在 v0.6.0 版本中，ForgeAI 提供原生 <code>CLSTMLayer</code>、<code>CGRULayer</code>、<code>CConv1DLayer</code>、<code>CLayerNorm</code> 及 <code>CAttentionLayer</code>。",
     q3: "OnTick() 内部的推理速度有多快？",
     a3: "通过 <code>CInferenceEngine</code>，模型权重图会被冻结且内存预先分配，前向预测仅需约 1.8 微秒 (0.0ms 延迟)，非常适合高频 Tick 交易。",
 
@@ -909,12 +969,19 @@ export const translations = {
     nav_faq: "FAQ",
 
     // Hero Section
-    hero_badge: "Audit Verifiziert v0.5.0: 246/246 Automatisierte Tests bestanden (0 Fehler)",
+    hero_badge: "Audit Verifiziert v0.6.0: 278/278 Automatisierte Tests bestanden (0 Fehler)",
     hero_title_1: "Schmiede Intelligente Strategien",
     hero_title_2: "Mit Null Latenz.",
-    hero_subtitle: "Bauen, trainieren und deployen Sie LSTM-, GRU-, Conv1D- und Multi-Class-Neuronale Netze direkt in MetaTrader 5. Keine externen Python-Skripte, keine DLLs, kein Prozesskommunikations-Overhead — reine native MQL5-Performance.",
+    hero_subtitle: "Bauen, trainieren und deployen Sie LSTM-, GRU-, Conv1D-, LayerNorm-, Attention- und Multi-Class-Neuronale Netze direkt in MetaTrader 5. Keine externen Python-Skripte, keine DLLs, kein Prozesskommunikations-Overhead — reine native MQL5-Performance.",
     btn_get_started: "Jetzt Starten",
     btn_model_builder: "EA Studio Generator",
+    hero_os_detected: "Automatisch erkannt:",
+    tab_os_win: "🪟 Windows (PowerShell)",
+    tab_os_linux: "🐧 Linux / Wine",
+    tab_os_mac: "🍏 macOS",
+    tab_os_manual: "📦 Manuell ZIP / Git",
+    hero_installer_footer: "⚡ Einzeiliger Auto-Installer. Erkennt automatisch alle MetaTrader 5 MQL5 Ordner auf Ihrem Computer.",
+    os_detected_badge: "Automatisch erkanntes System",
 
     // Hero Stats
     stat_latency_lbl: "CInferenceEngine Tick-Latenz",
@@ -965,7 +1032,7 @@ export const translations = {
     step2_title: "Marktdaten Normalisieren",
     step2_desc: "Skalieren Sie Indikatoren oder Price-Action-Features mit <code>CMinMaxNormalizer</code> oder <code>CZScoreNormalizer</code>.",
     step3_title: "Architektur Definieren & Trainieren",
-    step3_desc: "Bauen Sie ein sequentielles Modell mit LSTM-, GRU-, Conv1D- oder Dense-Schichten und trainieren Sie mit MQL5-Matrizen.",
+    step3_desc: "Bauen Sie ein sequentielles Modell mit LSTM-, GRU-, Conv1D-, LayerNorm-, Attention- oder Dense-Schichten und trainieren Sie mit MQL5-Matrizen.",
     step4_title: "Live in OnTick() Ausführen",
     step4_desc: "Frieren Sie Ihr Modell in der <code>CInferenceEngine</code> für Echtzeit-Signals mit ~1.8 µs Latenz ein.",
 
@@ -999,10 +1066,15 @@ export const translations = {
     code_header: "Generierter MQL5-Produktionscode",
     btn_copy_code: "Code Kopieren",
     btn_download_mq5: ".mq5 Datei Herunterladen",
+    btn_export_json: "Export JSON",
+    btn_import_json: "Import JSON",
+    btn_add_layernorm: "+ LayerNorm",
+    btn_add_attention: "+ Attention",
+    summary_ready: "✓ Produktionsbereit",
 
     // API Reference
     api_title: "API Dokumentation",
-    api_subtitle: "Vollständiges Referenzhandbuch für alle Kernklassen in ForgeAI v0.5.0.",
+    api_subtitle: "Vollständiges Referenzhandbuch für alle Kernklassen in ForgeAI v0.6.0.",
     search_placeholder: "API-Klassen oder Methoden suchen (z. B. CLSTMLayer, CModel)...",
     cat_all: "Alle Module",
     cat_models: "Modelle",
@@ -1062,8 +1134,8 @@ export const translations = {
     faq_subtitle: "Häufige Fragen zum ForgeAI Framework und der Implementierung in MetaTrader 5.",
     q1: "Benötigt ForgeAI Python oder externe DLL-Abhängigkeiten?",
     a1: "Nein! ForgeAI ist zu 100% in nativem MQL5 geschrieben. Es benötigt kein Python, keine DLLs und keine externen Web-APIs.",
-    q2: "Unterstützt ForgeAI rekurrente Schichten (LSTM/GRU) und Conv1D?",
-    a2: "Ja! In v0.5.0 bietet ForgeAI native <code>CLSTMLayer</code> und <code>CGRULayer</code> mit vollständigem BPTT sowie 1D-Faltung.",
+    q2: "Unterstützt ForgeAI rekurrente Schichten (LSTM/GRU), Conv1D, LayerNorm & Attention?",
+    a2: "Ja! In v0.6.0 bietet ForgeAI native <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CConv1DLayer</code>, <code>CLayerNorm</code> und <code>CAttentionLayer</code>.",
     q3: "Wie schnell ist die Inferenz in OnTick()?",
     a3: "Mit CInferenceEngine läuft die Vorwärtsprediktion in ~1.8 Mikrosekunden pro Tick (0.0ms Verzögerung).",
 

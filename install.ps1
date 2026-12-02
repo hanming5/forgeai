@@ -1,6 +1,12 @@
 # ForgeAI One-Line Installer & Auto-Updater Script for MetaTrader 5
 # Usage in PowerShell / CMD:
 #   irm https://raw.githubusercontent.com/ikhode/forgeai/main/install.ps1 | iex
+# To also register a Windows Scheduled Task for automatic weekly updates:
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/ikhode/forgeai/main/install.ps1))) -ScheduleUpdate
+
+param(
+    [switch]$ScheduleUpdate
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -56,6 +62,26 @@ foreach ($t in $Terminals) {
     }
 
     Copy-Item -Recurse -Force -Path "$SourceDir\*" -Destination $TargetInclude
+}
+
+# 4. Optional Windows Scheduled Task Setup (Tarea Programada)
+if ($ScheduleUpdate) {
+    Write-Host "`n[+] Registering Windows Scheduled Task for weekly background updates..." -ForegroundColor Yellow
+    $TaskName = "ForgeAI_Framework_AutoUpdate"
+    $ActionCmd = "PowerShell.exe"
+    $ActionArgs = '-ExecutionPolicy Bypass -WindowStyle Hidden -Command "irm https://raw.githubusercontent.com/ikhode/forgeai/main/install.ps1 | iex"'
+
+    try {
+        $Action = New-ScheduledTaskAction -Execute $ActionCmd -Argument $ActionArgs
+        $Trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3:00AM
+        $Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+
+        Register-ScheduledTask -TaskName $TaskName -Action $Action -Trigger $Trigger -Settings $Settings -Description "Weekly auto-update for ForgeAI Deep Learning Framework for MT5" -Force | Out-Null
+        Write-Host "[✓] Scheduled Task '$TaskName' successfully registered! (Every Sunday at 3:00 AM)" -ForegroundColor Green
+    }
+    catch {
+        Write-Host "[!] Could not register Scheduled Task (Run PowerShell as Administrator): $_" -ForegroundColor Red
+    }
 }
 
 # Cleanup temp files

@@ -1,7 +1,7 @@
 # ForgeAI — Feature Status Matrix
 
 **Source of Truth for ForgeAI Capabilities**
-*Last updated: 2026-11-29 — Version 0.6.0*
+*Last updated: 2026-12-01 — Version 0.6.1*
 
 ---
 
@@ -32,7 +32,7 @@
 | `CSoftmaxLayer` | 🟢 | `Audit01`, `Audit03` | Full Jacobian vector product implemented |
 | `CDropoutLayer` | 🟢 | `Audit02` | Inverted dropout scaling validated |
 | `CLSTMLayer` | 🟢 | `Audit05_Recurrent` | Full BPTT gradient checks passed |
-| `CGRULayer` | 🟢 | `Audit05_Recurrent` | Reset/update gates with BPTT |
+| `CGRULayer` | 🟢 | `Audit05_Recurrent` | Reset/update gates with BPTT. **v0.6.1:** the reset gate was computed but never applied in `Forward`, and `Backward` used an approximate recurrence; both fixed, gradient now matches finite differences to `relErr < 1e-8` |
 | `CConv1DLayer` | 🟢 | `Audit06_ConvAndFunctional` | Stride and VALID/SAME padding validated |
 | `CMaxPool1DLayer` | 🟢 | `Audit06_ConvAndFunctional` | Max index gradient routing validated |
 | `CLayerNorm` | 🟢 | `Audit08_v060` | Feature-wise Layer Normalization ($\gamma, \beta$) |
@@ -117,8 +117,15 @@
 | `Audit02_Models` | 🟢 | 45 | 45 Passed, 0 Failed |
 | `Audit03_Prod` | 🟢 | 90 | 90 Passed, 0 Failed |
 | `Audit04_External` | 🟢 | 21 | 21 Passed, 0 Failed (OLS/IRLS Newton cross-check) |
-| `Audit05_Recurrent` | 🟢 | 10 | 10 Passed, 0 Failed (LSTM/GRU BPTT gradients) |
+| `Audit05_Recurrent` | 🟢 | 9 | 9 Passed, 0 Failed (LSTM/GRU BPTT gradients, sequence learning, persistence) |
 | `Audit06_ConvAndFunctional`| 🟢 | 10 | 10 Passed, 0 Failed (Conv1D/DAG model) |
 | `Audit07_FinancialML` | 🟢 | 12 | 12 Passed, 0 Failed (Financial metrics, Walk-Forward, Champ/Challenger) |
 | `Audit08_v060` | 🟢 | 20 | 20 Passed, 0 Failed (LayerNorm, Attention, Schedulers, Clip, ClassWeights) |
-| **TOTAL** | 🟢 | **278** | **278 Passed, 0 Failed** |
+| **TOTAL** | 🟢 | **277** | **277 Passed, 0 Failed** |
+
+> **Correction (v0.6.1).** The previous total of 278 counted 10 checks for
+> `Audit05_Recurrent`, but that script did not compile and, once repaired, runs 9
+> checks. Re-verified end to end on 2026-12-01: `Audit05_Recurrent` 9/9,
+> `Bench_Inference` 11/11 (see `docs/benchmarks.md`). Suites `Audit01`–`Audit04`,
+> `Audit06`, `Audit07` and `Audit08` compile with 0 errors and 0 warnings;
+> their per-suite totals above are the last recorded runs.

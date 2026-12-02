@@ -1,4 +1,4 @@
-# Catálogo Oficial de Archivos de ForgeAI (v0.5.0)
+# Catálogo Oficial de Archivos de ForgeAI (v0.6.1)
 
 Documentación exhaustiva de la estructura de archivos, módulos y clases reales que forman parte del framework de Deep Learning **ForgeAI** para MetaTrader 5 (MQL5).
 
@@ -9,9 +9,9 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | Archivo | Descripción | Clases / Componentes Clave |
 |---|---|---|
 | `ForgeAI.mqh` | Inclusión maestra del framework | Carga todos los módulos (core, layers, models, optimizers, losses, metrics, callbacks, validation, utils, inference, feedback) |
-| `README.md` | Guía principal del repositorio | Resumen del framework, tabla de componentes y resultados de auditoría v0.5.0 |
-| `CHANGELOG.md` | Historial de versiones y cambios | Registro de actualizaciones de versiones 0.1.0 a 0.5.0 |
-| `AUDIT_REPORT.md` | Informe detallado de verificación | Resultados de los 6 suites automáticos de auditoría (246/246 tests pasados) |
+| `README.md` | Guía principal del repositorio | Resumen del framework, tabla de componentes y resultados de auditoría v0.6.1 |
+| `CHANGELOG.md` | Historial de versiones y cambios | Registro de actualizaciones de versiones 0.1.0 a 0.6.1 |
+| `AUDIT_REPORT.md` | Informe detallado de verificación | Resultados de las suites de auditoría: 277/277 comprobaciones (ver `AUDIT_REPORT.md`, apéndice v0.6.1) |
 | `CONTRIBUTING.md` | Guía de contribución | Normas para desarrolladores |
 | `LICENSE` | Licencia del proyecto | Licencia MIT |
 | `archivos.md` | Catálogo de archivos y API real | Este documento descriptivo |
@@ -44,6 +44,8 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | `LSTMLayer.mqh` | `CLSTMLayer` | `CLSTMLayer(int units, int timesteps=0, int features=0, bool returnSequences=false, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM, string name="lstm")` — Recurrente con BPTT completo |
 | `GRULayer.mqh` | `CGRULayer` | `CGRULayer(int units, int timesteps=0, int features=0, bool returnSequences=false, ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM, string name="gru")` — Recurrente con BPTT completo y puertas reset/update |
 | `Conv1DLayer.mqh` | `CConv1DLayer`<br/>`CMaxPool1DLayer` | `CConv1DLayer(int filters, int kernelSize, int stride=1, bool samePadding=false, ENUM_ACTIVATION act=AF_RELU)`<br/>`CMaxPool1DLayer(int poolSize=2, int stride=0)` — Convolución y max pooling temporal 1D |
+| `LayerNorm.mqh` | `CLayerNorm` | `CLayerNorm(double eps=1e-5, string name="layernorm")` — Normalización por atributos con `gamma`/`beta` entrenables |
+| `AttentionLayer.mqh` | `CAttentionLayer` | `CAttentionLayer(string name="attention")` — Self-attention 1D con producto escalar escalado (`W_Q`, `W_K`, `W_V`, `W_O`). Opera sobre un vector plano de `m_size` valores; `Build(inputSize)` fija la dimensión |
 
 ---
 
@@ -65,6 +67,7 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | `Adam.mqh` | `CAdam` | `CAdam(double lr=0.001, double beta1=0.9, double beta2=0.999, double epsilon=1e-8)` |
 | `AdamW.mqh` | `CAdamW` | `CAdamW(double lr=0.001, double weightDecay=0.01, double beta1=0.9, double beta2=0.999, double epsilon=1e-8)` |
 | `RMSProp.mqh` | `CRMSProp` | `CRMSProp(double lr=0.001, double rho=0.9, double epsilon=1e-8)` |
+| `Schedulers.mqh` | `CCosineAnnealingLR`<br/>`CReduceLROnPlateau`<br/>`CStepLR` | Planificadores de tasa de aprendizaje (coseno, meseta y escalones) aplicables desde `CSequential::SetLearningRate()` |
 
 ---
 
@@ -88,6 +91,7 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | `Accuracy.mqh` | `CAccuracy` | Precisión binaria con umbral 0.5 |
 | `CategoricalAccuracy.mqh` | `CCategoricalAccuracy` | Precisión categórica basada en argmax |
 | `RSquared.mqh` | `CRSquared` | Coeficiente de determinación R² para regresión |
+| `FinancialMetrics.mqh` | `CSharpeRatio`<br/>`CSortinoRatio`<br/>`CMaxDrawdown`<br/>`CProfitFactor`<br/>`CExpectancy`<br/>`CRecoveryFactor` | Métricas cuantitativas de la curva de resultados (Sharpe, Sortino, drawdown máximo, factor de beneficio, esperanza matemática, factor de recuperación) |
 
 ---
 
@@ -115,6 +119,7 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 |---|---|---|
 | `ReplayBuffer.mqh` | `CReplayBuffer` | Búfer de experiencia estratificado para aprendizaje online y refuerzo |
 | `AutoFeedback.mqh` | `CAutoFeedback` | Controlador de retroalimentación adaptativa para actualizar pesos tras el cierre de operaciones sin colapso del modelo |
+| `ChampionChallenger.mqh` | `CChampionChallenger` | Gestor de promoción de modelos: instantáneas de pesos, evaluación contra validación y reversión atómica si el candidato degrada la pérdida |
 
 ---
 
@@ -135,11 +140,33 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 |---|---|---|
 | `PurgedCV.mqh` | `CPurgedKFold` | Validador cruzado con ventanas de purga y embargo para series temporales financieras (evita el sesgo de anticipación) |
 | `FeatureImportance.mqh` | `CFeatureImportance` | Evaluación de importancia de atributos por permutación |
+| `WalkForwardEngine.mqh` | `CWalkForwardEngine` | Ventanas fuera de muestra encadenadas (deslizantes y expansivas) para validación walk-forward sin fuga temporal |
 
 ---
 
 ## 💡 Realidad Técnica del Framework (Sin Falsedades)
 
 - **100% Nativo en MQL5**: No requiere instalaciones de Python, ni runtime ONNX, ni servidores DLL externos.
-- **Sin Aceleración GPU / OpenCL**: La versión actual v0.5.0 ejecuta todo en CPU utilizando las funciones matriciales optimizadas de MetaTrader 5.
-- **Enfoque en Series Temporales 1D**: No contiene capas de visión por computador 2D (Conv2D) ni Transformers/Attention. Soporta Densas, LSTM, GRU, Conv1D, MaxPool1D y grafos DAG.
+- **Sin Aceleración GPU / OpenCL**: La versión actual v0.6.1 ejecuta todo en CPU utilizando las funciones matriciales optimizadas de MetaTrader 5 (la aceleración OpenCL está en el roadmap 0.7.0).
+- **Enfoque en Series Temporales 1D**: No contiene capas de visión por computador 2D (Conv2D). Soporta Densas, LSTM, GRU, Conv1D, MaxPool1D, LayerNorm, self-attention 1D y grafos DAG.
+
+---
+
+## 🧪 12. Suites de Auditoría y Benchmark (`MQL5/Scripts/ForgeAI_Audit/`)
+
+| Archivo | Comprobaciones | Cobertura |
+|---|---|---|
+| `Audit01_Core.mq5` | 70 | Numéricos, activaciones, pérdidas, gradientes y optimizadores |
+| `Audit02_Models.mq5` | 45 | XOR, OLS, sin(x), two-moons, one-vs-rest, autoencoder, callbacks |
+| `Audit03_Prod.mq5` | 90 | Persistencia, cifrado, `CInferenceEngine`, replay buffer, purged CV |
+| `Audit04_External.mq5` | 21 | Referencias externas (ecuaciones normales, IRLS/Newton, backprop a mano) |
+| `Audit05_Recurrent.mq5` | 9 | Gradientes LSTM/GRU contra diferencias finitas, aprendizaje de secuencias (LSTM y GRU), persistencia |
+| `Audit06_ConvAndFunctional.mq5` | 10 | Conv1D, MaxPool1D y forward/backward del grafo DAG |
+| `Audit07_FinancialML.mq5` | 12 | Métricas financieras, walk-forward y champion/challenger |
+| `Audit08_v060.mq5` | 20 | LayerNorm, self-attention, schedulers, clipping y pesos de clase |
+| `Bench_Inference.mq5` | 11 | Latencia por arquitectura (µs/llamada), throughput y entrenamiento |
+| `AuditHarness.mqh` | — | Arnés xUnit compartido (`AuditBegin/AuditCheck/AuditEnd`) |
+
+> Todas las suites escriben en `MQL5/Files/ForgeAI_Audit_Log.txt` y usan
+> `#property version "1.00"` (la forma `xxx.yyy` que exige el Market); la versión
+> semántica de la librería vive en `README.md` y `CHANGELOG.md`.

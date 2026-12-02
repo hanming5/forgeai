@@ -133,13 +133,21 @@ public:
             m_z_g[t][k] = z_val;
          }
 
-         // Compute candidate state h_cand with reset gate applied
+         // Estado candidato: h~ = tanh(W_h * [r ⊙ h_{t-1}; x_t] + b_h)
+         // La puerta reset se aplica aqui; si no, r no influye en la salida y
+         // su gradiente es nulo (BPTT inconsistente con el paso forward).
          vector z_cand; z_cand.Init((ulong)HF);
          for(int j = 0; j < H; j++) z_cand[j] = m_r[t][j] * prev_h[j];
          for(int j = 0; j < F; j++) z_cand[H + j] = in_data[t * F + j];
 
          for(int k = 0; k < H; k++) {
-            double h_c = MathTanh(raw[2 * H + k]);
+            // Proyeccion del estado candidato con la puerta reset aplicada
+            // (solo filas [2H, 3H) de m_W pertenecen al candidato)
+            double cand_pre = m_b[2 * H + k];
+            for(int j = 0; j < HF; j++) cand_pre += m_W[2 * H + k][j] * z_cand[j];
+            cand_pre = SanitizeValue(cand_pre, 0.0);
+
+            double h_c = MathTanh(cand_pre);
             m_h_cand[t][k] = h_c;
 
             // GRU output update: h_t = (1 - z) * prev_h + z * h_cand
@@ -184,10 +192,12 @@ public:
          vector gate_deltas; gate_deltas.Init((ulong)(3 * H));
          vector z_t; z_t.Init((ulong)HF);
          for(int j = 0; j < HF; j++) z_t[j] = m_z_in[t][j];
+         // Delta acumulada solo en las filas del candidato [2H, 3H)
+         vector dc_cand; dc_cand.Init((ulong)(3 * H)); dc_cand.Fill(0.0);
 
          for(int k = 0; k < H; k++) {
             double prev_h = (t > 0) ? m_h[t - 1][k] : 0.0;
-            double r_val  = m_r[t][k];
+            // La puerta reset se resuelve tras proyectar dh_c_raw con W_h
             double z_val  = m_z_g[t][k];
             double h_c    = m_h_cand[t][k];
 
@@ -196,19 +206,35 @@ public:
 
             double dh_c_raw = dh_cand * (1.0 - h_c * h_c);
             double dz_raw   = dz_val * z_val * (1.0 - z_val);
-            double dr_raw   = dh_c_raw * prev_h * r_val * (1.0 - r_val);
+            dc_cand[2 * H + k] = dh_c_raw;
 
-            gate_deltas[k]         = dr_raw;
+            gate_deltas[k]         = 0.0; // puerta reset: se completa con dz_cand
             gate_deltas[H + k]     = dz_raw;
             gate_deltas[2 * H + k] = dh_c_raw;
 
-            dh_next[k] = dh_t[k] * (1.0 - z_val) + dh_c_raw * r_val;
+            dh_next[k] = dh_t[k] * (1.0 - z_val); // + W^T*deltas (ver abajo)
+         }
+
+         // dz_cand = W_h^T * dh_c_raw: contribucion del candidato a la puerta
+         // reset y al estado anterior (solo las filas [2H, 3H) de m_W importan)
+         vector dz_cand = dc_cand.MatMul(m_W);
+         for(int k = 0; k < H; k++) {
+            double prev_h = (t > 0) ? m_h[t - 1][k] : 0.0;
+            double r_val  = m_r[t][k];
+            gate_deltas[k] = dz_cand[k] * prev_h * r_val * (1.0 - r_val);
          }
 
          m_dW += gate_deltas.Outer(z_t);
          m_db += gate_deltas;
 
          vector dz_in = gate_deltas.MatMul(m_W);
+         // El estado anterior tambien influye a traves de las tres puertas.
+         // La entrada del candidato es [r ⊙ h]: dz_in la trata como [h] sin
+         // escalar, por lo que aqui se corrige con el factor r.
+         for(int k = 0; k < H; k++) {
+            double r_val = m_r[t][k];
+            dh_next[k] += dz_in[k] - (1.0 - r_val) * dz_cand[k];
+         }
          for(int j = 0; j < F; j++) grad_in[t * F + j] = dz_in[H + j];
       }
    }

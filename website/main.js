@@ -264,9 +264,14 @@ const lossSelect = document.getElementById('loss-select');
 const addLstmBtn = document.getElementById('add-lstm-btn');
 const addGruBtn = document.getElementById('add-gru-btn');
 const addConvBtn = document.getElementById('add-conv-btn');
+const addLayernormBtn = document.getElementById('add-layernorm-btn');
+const addAttentionBtn = document.getElementById('add-attention-btn');
 const addDenseBtn = document.getElementById('add-dense-btn');
 const addDropoutBtn = document.getElementById('add-dropout-btn');
 const addSoftmaxBtn = document.getElementById('add-softmax-btn');
+const exportJsonBtn = document.getElementById('export-json-btn');
+const importJsonBtn = document.getElementById('import-json-btn');
+const importJsonFile = document.getElementById('import-json-file');
 const resetBuilderBtn = document.getElementById('reset-builder-btn');
 const layersStackEl = document.getElementById('layers-stack');
 const builderCodeEl = document.getElementById('builder-code-text');
@@ -331,6 +336,22 @@ function renderLayersStack() {
         <div class="stack-item-info">
           <span class="stack-badge dense" style="background:#ff8c00;">Conv1D</span>
           <span>Filters: <strong>${layer.filters}</strong> | Kernel: <strong>${layer.kernel}</strong></span>
+        </div>
+        <button class="stack-item-remove" data-id="${layer.id}">&times;</button>
+      `;
+    } else if (layer.type === 'layernorm') {
+      item.innerHTML = `
+        <div class="stack-item-info">
+          <span class="stack-badge dense" style="background:#00bcd4; color:#000;">LayerNorm</span>
+          <span>Feature Normalization ($\gamma, \beta$)</span>
+        </div>
+        <button class="stack-item-remove" data-id="${layer.id}">&times;</button>
+      `;
+    } else if (layer.type === 'attention') {
+      item.innerHTML = `
+        <div class="stack-item-info">
+          <span class="stack-badge dense" style="background:#ffd700; color:#000;">Self-Attention</span>
+          <span>1D Temporal Multi-Head ($W_Q, W_K, W_V$)</span>
         </div>
         <button class="stack-item-remove" data-id="${layer.id}">&times;</button>
       `;
@@ -400,8 +421,8 @@ function highlightMQL5(code) {
 
     escaped = escaped.replace(/(".*?")/g, '<span class="code-string">$1</span>');
     escaped = escaped.replace(/\b(input|group|new|delete|return|false|true|bool|int|double|void|vector|matrix|datetime|ulong)\b/g, '<span class="code-keyword">$1</span>');
-    escaped = escaped.replace(/\b(CSequential|CLSTMLayer|CGRULayer|CConv1DLayer|CDenseLayer|CSoftmaxLayer|CDropoutLayer|CInferenceEngine|CMinMaxNormalizer|CZScoreNormalizer|CAutoFeedback|CReplayBuffer|CTrade|CAdam|CAdamW|CRMSProp|CSGD|CCategoricalCrossEntropy|CBinaryCrossEntropy|CMSE|CMAE|CCategoricalAccuracy)\b/g, '<span class="code-class">$1</span>');
-    escaped = escaped.replace(/\b(OnInit|OnDeinit|OnTick|ExtractFeatureWindow|ExecuteOrder|PipsToPoints|AF_RELU|AF_SIGMOID|AF_LINEAR|INIT_GLOROT_UNIFORM|PERIOD_M1|PERIOD_M5|PERIOD_M15|PERIOD_M30|PERIOD_H1|ORDER_TYPE_BUY|ORDER_TYPE_SELL|SYMBOL_ASK|SYMBOL_BID|SYMBOL_DIGITS|INIT_SUCCEEDED|INIT_FAILED)\b/g, '<span class="code-type">$1</span>');
+    escaped = escaped.replace(/\b(CSequential|CLSTMLayer|CGRULayer|CConv1DLayer|CLayerNorm|CAttentionLayer|CDenseLayer|CSoftmaxLayer|CDropoutLayer|CInferenceEngine|CMinMaxNormalizer|CZScoreNormalizer|CAutoFeedback|CReplayBuffer|CTrade|CAdam|CAdamW|CRMSProp|CSGD|CCosineAnnealingLR|CReduceLROnPlateau|CStepLR|CCategoricalCrossEntropy|CBinaryCrossEntropy|CMSE|CMAE|CCategoricalAccuracy)\b/g, '<span class="code-class">$1</span>');
+    escaped = escaped.replace(/\b(OnInit|OnDeinit|OnTick|ExtractFeatureWindow|ExecuteOrder|PipsToPoints|AF_RELU|AF_SIGMOID|AF_LINEAR|INIT_GLOROT_UNIFORM|CLIP_BY_VALUE|CLIP_BY_NORM|PERIOD_M1|PERIOD_M5|PERIOD_M15|PERIOD_M30|PERIOD_H1|ORDER_TYPE_BUY|ORDER_TYPE_SELL|SYMBOL_ASK|SYMBOL_BID|SYMBOL_DIGITS|INIT_SUCCEEDED|INIT_FAILED)\b/g, '<span class="code-type">$1</span>');
     escaped = escaped.replace(/\b(Add|Compile|Build|Freeze|PredictFastVector|Fit|SetTemporalSplit|Resize|FitTransform|Flatten|Buy|Sell|SetExpertMagicNumber|SetDeviationInPoints|SetTypeFillingBySymbol|SymbolInfoInteger|SymbolInfoDouble|Print|iTime|CopyRates|Transform|Init)\b/g, '<span class="code-fn">$1</span>');
     escaped = escaped.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="code-num">$1</span>');
 
@@ -425,38 +446,38 @@ function generateMQL5CodeSnippet() {
 
   const commentsMap = {
     en: {
-      arch: "// ForgeAI v0.5.0 Model Architecture",
-      compile: "// Compile Model with Optimizer and Loss",
+      arch: "// ForgeAI v0.6.0 Model Architecture",
+      compile: "// Compile Model with Optimizer, Loss & Schedulers",
       freeze: "// Freeze into CInferenceEngine for Zero-Allocation OnTick Inference",
       out: "// Output: BUY, SELL, HOLD"
     },
     es: {
-      arch: "// Arquitectura de Modelo ForgeAI v0.5.0",
-      compile: "// Compilar Modelo con Optimizador y Pérdida",
+      arch: "// Arquitectura de Modelo ForgeAI v0.6.0",
+      compile: "// Compilar Modelo con Optimizador, Pérdida y Schedulers",
       freeze: "// Congelar en CInferenceEngine para Inferencia OnTick sin Asignación",
       out: "// Salida: COMPRA, VENTA, ESPERA"
     },
     pt: {
-      arch: "// Arquitetura do Modelo ForgeAI v0.5.0",
-      compile: "// Compilar Modelo com Otimizador e Perda",
+      arch: "// Arquitetura do Modelo ForgeAI v0.6.0",
+      compile: "// Compilar Modelo com Otimizador, Perda e Schedulers",
       freeze: "// Congelar no CInferenceEngine para Inferência OnTick sem Latência",
       out: "// Saída: COMPRA, VENDA, AGUARDAR"
     },
     ru: {
-      arch: "// Архитектура модели ForgeAI v0.5.0",
-      compile: "// Компиляция модели с оптимизатором и функцией потерь",
+      arch: "// Архитектура модели ForgeAI v0.6.0",
+      compile: "// Компиляция модели с оптимизатором, функцией потерь и планировщиком",
       freeze: "// Заморозка в CInferenceEngine для инференса в OnTick без задержек",
       out: "// Выход: ПОКУПКА, ПРОДАЖА, УДЕРЖАНИЕ"
     },
     zh: {
-      arch: "// ForgeAI v0.5.0 模型架构",
-      compile: "// 编译模型（配置优化器与损失函数）",
+      arch: "// ForgeAI v0.6.0 模型架构",
+      compile: "// 编译模型（配置优化器、损失函数与学习率调度器）",
       freeze: "// 冻结至 CInferenceEngine 以在 OnTick 中实现无内存分配开销预测",
       out: "// 输出：买入、卖出、观望"
     },
     de: {
-      arch: "// ForgeAI v0.5.0 Modellarchitektur",
-      compile: "// Modell mit Optimierer und Verlustfunktion kompilieren",
+      arch: "// ForgeAI v0.6.0 Modellarchitektur",
+      compile: "// Modell mit Optimierer, Verlustfunktion & Scheduler kompilieren",
       freeze: "// In CInferenceEngine einfrieren für latenzfreie OnTick-Inferenz",
       out: "// Ausgabe: KAUFEN, VERKAUFEN, HALTEN"
     }
@@ -475,6 +496,10 @@ function generateMQL5CodeSnippet() {
       code += `model.Add(new CGRULayer(${layer.units}, ${layer.timesteps}, ${layer.features}, false, INIT_GLOROT_UNIFORM, "gru"));\n`;
     } else if (layer.type === 'conv1d') {
       code += `model.Add(new CConv1DLayer(${layer.filters}, ${layer.kernel}, 1, false, AF_RELU));\n`;
+    } else if (layer.type === 'layernorm') {
+      code += `model.Add(new CLayerNorm(${layer.features || 4}, "layernorm"));\n`;
+    } else if (layer.type === 'attention') {
+      code += `model.Add(new CAttentionLayer(${layer.units || 16}, ${layer.timesteps || 10}, ${layer.features || 4}, "attention"));\n`;
     } else if (layer.type === 'dense') {
       const actEnum = layer.activation === 'relu' ? 'AF_RELU' : (layer.activation === 'sigmoid' ? 'AF_SIGMOID' : 'AF_LINEAR');
       code += `model.Add(new CDenseLayer(${layer.units}, ${actEnum}, INIT_GLOROT_UNIFORM));\n`;
@@ -538,6 +563,8 @@ function generateFullEAMQL5Code() {
     if (l.type === 'lstm') archSummary.push(`LSTM(${l.units})`);
     else if (l.type === 'gru') archSummary.push(`GRU(${l.units})`);
     else if (l.type === 'conv1d') archSummary.push(`Conv1D(${l.filters})`);
+    else if (l.type === 'layernorm') archSummary.push(`LayerNorm`);
+    else if (l.type === 'attention') archSummary.push(`Attention(${l.units || 16})`);
     else if (l.type === 'dense') archSummary.push(`Dense(${l.units})`);
     else if (l.type === 'softmax') archSummary.push(`Softmax`);
   });
@@ -547,13 +574,13 @@ function generateFullEAMQL5Code() {
 
   let code = `//+------------------------------------------------------------------+\n`;
   code += `//|                                      ${eaName}.mq5 |\n`;
-  code += `//|                            Generated by ForgeAI EA Studio v0.5.0 |\n`;
+  code += `//|                            Generated by ForgeAI EA Studio v0.6.0 |\n`;
   code += `//|                                      https://github.com/ikhode  |\n`;
   code += `//+------------------------------------------------------------------+\n`;
   code += `#property copyright "ForgeAI Contributors"\n`;
   code += `#property link      "https://github.com/ikhode/forgeai"\n`;
   code += `#property version   "1.00"\n`;
-  code += `#property description "Production Multi-Class Neural EA powered by ForgeAI v0.5.0"\n\n`;
+  code += `#property description "Production Multi-Class Neural EA powered by ForgeAI v0.6.0"\n\n`;
 
   code += `#include <ForgeAI/ForgeAI.mqh>\n`;
   code += `#include <Trade/Trade.mqh>\n\n`;
@@ -593,7 +620,7 @@ function generateFullEAMQL5Code() {
 
   let isSequence = true;
   layersState.forEach((layer, idx) => {
-    const nextIsRecurrent = (idx + 1 < layersState.length) && ['lstm', 'gru', 'conv1d'].includes(layersState[idx + 1].type);
+    const nextIsRecurrent = (idx + 1 < layersState.length) && ['lstm', 'gru', 'conv1d', 'attention'].includes(layersState[idx + 1].type);
 
     if (layer.type === 'lstm') {
       if (isSequence) {
@@ -615,6 +642,10 @@ function generateFullEAMQL5Code() {
       } else {
         code += `   model.Add(new CDenseLayer(${layer.filters}, AF_RELU, INIT_GLOROT_UNIFORM));\n`;
       }
+    } else if (layer.type === 'layernorm') {
+      code += `   model.Add(new CLayerNorm(${featuresPerStep}, "layernorm${idx+1}"));\n`;
+    } else if (layer.type === 'attention') {
+      code += `   model.Add(new CAttentionLayer(${layer.units || 16}, ${timesteps}, ${featuresPerStep}, "attention${idx+1}"));\n`;
     } else if (layer.type === 'dense') {
       isSequence = false;
       const actEnum = layer.activation === 'relu' ? 'AF_RELU' : (layer.activation === 'sigmoid' ? 'AF_SIGMOID' : 'AF_LINEAR');
@@ -858,6 +889,20 @@ if (addConvBtn) {
   });
 }
 
+if (addLayernormBtn) {
+  addLayernormBtn.addEventListener('click', () => {
+    layersState.push({ id: layerIdCounter++, type: 'layernorm' });
+    updateBuilder();
+  });
+}
+
+if (addAttentionBtn) {
+  addAttentionBtn.addEventListener('click', () => {
+    layersState.push({ id: layerIdCounter++, type: 'attention', units: 16, timesteps: 10, features: 4 });
+    updateBuilder();
+  });
+}
+
 if (addDenseBtn) {
   addDenseBtn.addEventListener('click', () => {
     layersState.push({ id: layerIdCounter++, type: 'dense', units: 16, activation: 'relu' });
@@ -876,6 +921,62 @@ if (addSoftmaxBtn) {
   addSoftmaxBtn.addEventListener('click', () => {
     layersState.push({ id: layerIdCounter++, type: 'softmax' });
     updateBuilder();
+  });
+}
+
+if (exportJsonBtn) {
+  exportJsonBtn.addEventListener('click', () => {
+    const modelConfig = {
+      version: '0.6.0',
+      eaName: document.getElementById('ea-name-input')?.value || 'ForgeAI_Custom_EA',
+      timeframe: document.getElementById('ea-tf-select')?.value || 'PERIOD_M5',
+      lotSize: parseFloat(document.getElementById('ea-lot-input')?.value || '0.01'),
+      stopLossPips: parseInt(document.getElementById('ea-sl-input')?.value || '200'),
+      takeProfitPips: parseInt(document.getElementById('ea-tp-input')?.value || '400'),
+      optimizer: optimizerSelect ? optimizerSelect.value : 'CAdam',
+      learningRate: parseFloat(lrInput ? lrInput.value : '0.005'),
+      loss: lossSelect ? lossSelect.value : 'CCategoricalCrossEntropy',
+      layers: layersState
+    };
+    const jsonStr = JSON.stringify(modelConfig, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${modelConfig.eaName.replace(/\s+/g, '_')}_architecture.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+}
+
+if (importJsonBtn && importJsonFile) {
+  importJsonBtn.addEventListener('click', () => {
+    importJsonFile.click();
+  });
+
+  importJsonFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const data = JSON.parse(event.target.result);
+        if (data.layers && Array.isArray(data.layers)) {
+          layersState = data.layers;
+          if (data.eaName && document.getElementById('ea-name-input')) document.getElementById('ea-name-input').value = data.eaName;
+          if (data.timeframe && document.getElementById('ea-tf-select')) document.getElementById('ea-tf-select').value = data.timeframe;
+          if (data.optimizer && optimizerSelect) optimizerSelect.value = data.optimizer;
+          if (data.learningRate && lrInput) lrInput.value = data.learningRate;
+          if (data.loss && lossSelect) lossSelect.value = data.loss;
+          updateBuilder();
+        }
+      } catch (err) {
+        alert('Invalid JSON Architecture file!');
+      }
+    };
+    reader.readAsText(file);
   });
 }
 
@@ -1022,6 +1123,7 @@ function initInstallerTabs() {
   const detectedOS = detectUserOS();
   const osNames = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
   const detectedName = osNames[detectedOS] || 'Windows';
+  const prefix = translations[currentLang]?.hero_os_detected || 'Auto-Detected:';
 
   // 1. Hero Installer Card
   const heroBadge = document.getElementById('hero-os-badge');
@@ -1030,7 +1132,7 @@ function initInstallerTabs() {
   const heroCopyLabel = document.getElementById('hero-copy-label');
   const heroTabs = document.querySelectorAll('.hero-os-tab');
 
-  if (heroBadge) heroBadge.textContent = `Auto-Detected: ${detectedName}`;
+  if (heroBadge) heroBadge.textContent = `${prefix} ${detectedName}`;
   if (heroCmd && cmds[detectedOS]) heroCmd.textContent = cmds[detectedOS];
 
   heroTabs.forEach(tab => {
@@ -1050,8 +1152,8 @@ function initInstallerTabs() {
       navigator.clipboard.writeText(heroCmd.textContent.trim()).then(() => {
         if (heroCopyLabel) {
           const orig = heroCopyLabel.textContent;
-          heroCopyLabel.textContent = 'Copied!';
-          setTimeout(() => { heroCopyLabel.textContent = orig; }, 2000);
+          heroCopyLabel.textContent = translations[currentLang]?.copied_btn || 'Copied!';
+          setTimeout(() => { heroCopyLabel.textContent = translations[currentLang]?.copy_btn || 'Copy'; }, 2000);
         }
       });
     });
@@ -1064,7 +1166,7 @@ function initInstallerTabs() {
   const qsCopyLabel = document.getElementById('installer-copy-text');
   const qsTabs = document.querySelectorAll('.installer-tab');
 
-  if (qsBadge) qsBadge.textContent = `Auto-Detected: ${detectedName}`;
+  if (qsBadge) qsBadge.textContent = `${prefix} ${detectedName}`;
   if (qsCmd && cmds[detectedOS]) qsCmd.textContent = cmds[detectedOS];
 
   qsTabs.forEach(tab => {

@@ -3,6 +3,36 @@
 All notable changes to ForgeAI are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.6.1] — 2026-12-01
+
+### Fixed
+- `CGRULayer::Forward`: the reset gate was computed and cached but **never applied** to the candidate state, which was taken from the un-gated projection. `r` had no influence on the output, so its analytic gradient was non-zero while the finite-difference gradient was exactly `0.0`. The candidate is now `h~ = tanh(W_h * [r ⊙ h_{t-1}; x_t] + b_h)`, matching the documented GRU and `Signature()`/`SaveWeights()` layout.
+- `CGRULayer::Backward`: approximate BPTT replaced with the exact recurrence. The reset-gate delta now includes the cross-terms `sum_k dh_c_raw_k * W_h[k][j]`, and `dh_next` receives the contribution of all three gates (`W^T * deltas`) plus the correct `r` scaling of the candidate's recurrent input. Gradient check now agrees with finite differences to `relErr = 0.00000000`.
+- `Audit05_Recurrent.mq5` did not compile (3 errors): `CSequential::Fit` called with 6 arguments (the matrix overload takes `batchSize, epochs, valFraction`), `matrix::GetRow` does not exist (now `matrix::Row`), and the version property. The suite is now compiled and run, and its 9 checks pass (a GRU sequence-learning test was added because the fix changes training dynamics).
+- `Bench_Inference.mq5` did not compile (1 error): `CAttentionLayer(16, 10, 4, "attn")` passed 4 arguments to a 1-argument constructor, `CLayerNorm(4, "norm")` passed `4` as `eps`, and `outputVec` was read before initialisation.
+- `#property version` in `Audit05`, `Audit06`, `Audit07` and `Bench_Inference` produced the MetaEditor warning "incompatible with MQL5 Market". All audit scripts now use `"1.00"` (the `xxx.yyy` form the Market requires); the semantic version of the library lives in README/CHANGELOG.
+
+### Added
+- `Bench_Inference.mq5`: environment header (terminal build, CPU cores, RAM, OpenCL availability) and a training-throughput measurement, so every published number is reproducible and attributed to hardware.
+- `docs/benchmarks.md`: rewritten with measured values instead of placeholders.
+
+### Verified
+- `Audit05_Recurrent`: 9/9 checks, 0 failures (LSTM y GRU `dW` relErr `< 1e-8`, aprendizaje de secuencias con ambos recurrentes, persistencia binaria bit-exact).
+- `Bench_Inference`: 11/11 checks on MT5 build 6230, x64, 16 cores (1.23 µs dense MLP, 10.82 µs LSTM, 11.69 µs GRU, 3.49 µs Conv1D, 2.22 µs LayerNorm+Attention, 28.1 ms for 3 epochs x 2000 samples).
+
+### Changed
+- GRU inference is ~10-30% slower than before the fix (one extra projection per timestep) because the reset gate is now actually applied. Correctness takes precedence over the previous micro-benchmark.
+
+## [0.6.0] — 2026-11-29
+
+### Added
+- `LayerNorm.mqh`: `CLayerNorm` feature-wise normalisation with trainable `gamma`/`beta`.
+- `AttentionLayer.mqh`: `CAttentionLayer` scaled 1D self-attention (`W_Q`, `W_K`, `W_V`, `W_O`).
+- `Schedulers.mqh`: `CCosineAnnealingLR`, `CReduceLROnPlateau`, `CStepLR`.
+- Gradient clipping (`CLIP_BY_VALUE`, `CLIP_BY_NORM`) in `CSequential::Fit`.
+- Class weighting in `CCategoricalCrossEntropy` for imbalanced BUY / SELL / HOLD targets.
+- `Audit08_v060.mq5`: suite for LayerNorm, Attention, schedulers, clipping and class weights.
+
 ## [0.5.0] — 2026-11-29
 ### Added
 - `FinancialMetrics.mqh`: Dedicated Quantitative Financial ML metrics (`CSharpeRatio`, `CSortinoRatio`, `CMaxDrawdown`, `CProfitFactor`, `CExpectancy`, `CRecoveryFactor`).

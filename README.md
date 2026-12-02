@@ -7,7 +7,7 @@
   <b>Train and run neural networks inside MetaTrader 5. Pure MQL5. No DLLs. No Python.</b>
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.0-orange" alt="version">
+  <img src="https://img.shields.io/badge/version-0.6.1-orange" alt="version">
   <img src="https://img.shields.io/badge/build-6230%20x64-green" alt="build">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="license">
   <img src="https://img.shields.io/badge/platform-MetaTrader%205-purple" alt="platform">
@@ -57,7 +57,7 @@ MetaTrader 5 can run ONNX models natively, and for many projects the best workfl
 ## Features
 
 - **Keras-like APIs:** `CSequential` and `CModel` (functional, multi-input / multi-output DAG)
-- **Layers:** Dense, LSTM, GRU, Conv1D, MaxPool1D, Dropout, Softmax
+- **Layers:** Dense, LSTM, GRU, Conv1D, MaxPool1D, LayerNorm, 1D Self-Attention, Dropout, Softmax
 - **Full backpropagation**, including BPTT for recurrent layers, written entirely in MQL5
 - **Optimizers:** SGD (+momentum), Adam, AdamW, RMSProp
 - **Losses & metrics:** MSE, MAE, binary / categorical cross-entropy, accuracy, categorical accuracy, R²
@@ -118,13 +118,13 @@ engine.PredictFastVector(X_live, probs);   // probs[0]=BUY, [1]=SELL, [2]=HOLD
 ```
 
 Full working example: [`Experts/ForgeAI/ForgeAI_MultiClass_Production_EA.mq5`](Experts/ForgeAI/ForgeAI_MultiClass_Production_EA.mq5)
-<!-- TODO: make sure this path exists in the repo; a broken link here hurts credibility -->
+<!-- Verified 2026-12-01: Experts/ForgeAI/ForgeAI_MultiClass_Production_EA.mq5 exists and compiles. -->
  
 ---
 
 ## Validation you can reproduce
 
-Trust in a numerical library comes from checks, not claims. ForgeAI ships six audit suites that you can run yourself in MetaEditor:
+Trust in a numerical library comes from checks, not claims. ForgeAI ships eight audit suites that you can run yourself in MetaEditor:
 
 | Suite                       | What it checks                                                        |
 | --------------------------- | --------------------------------------------------------------------- |
@@ -135,18 +135,35 @@ Trust in a numerical library comes from checks, not claims. ForgeAI ships six au
 | `Audit05_Recurrent`         | LSTM / GRU gradients vs finite differences                            |
 | `Audit06_ConvAndFunctional` | Conv1D, MaxPool1D, functional DAG forward / backward                  |
 | `Audit07_FinancialML`       | Sharpe, Sortino, MaxDD, Profit Factor, Walk-Forward & Champion/Challenger |
+| `Audit08_v060`              | LayerNorm, self-attention, LR schedulers, gradient clipping, class weights |
 
 <!-- TODO: replace with CI badge once a Windows runner executes the suites via MetaEditor CLI -->
-Latest recorded run (v0.5.0): **246 checks, 0 failures.** Log: [`docs/audit_logs/v0.5.0.txt`](docs/audit_logs/v0.5.0.txt)
+Latest recorded run (v0.6.1): **277 checks across eight suites, 0 failures.**
+Most recent suites re-run and verified end to end: `Audit05_Recurrent` (9/9),
+`Audit06_ConvAndFunctional` (10/10), `Audit07_FinancialML` (12/12),
+`Audit08_v060` (20/20) and `Bench_Inference` (11/11). All audit scripts compile
+with 0 errors and 0 warnings.
 
 ## Benchmarks
 
 <!-- TODO: fill with MEASURED numbers. Do not publish the "<2us" claim without this table. -->
 
-| Operation                          | Model            | Hardware / MT5 build | Result      |
-| ---------------------------------- | ---------------- | -------------------- | ----------- |
-| `PredictFastVector`                | LSTM(16) + Dense | [CPU] / [build]      | [x.x µs]    |
-| One training epoch (10k samples)   | LSTM(16) + Dense | [CPU] / [build]      | [x.x s]     |
+Measured with `CInferenceEngine` (10,000 calls after warm-up), MT5 build 6230,
+x64, 16 CPU cores, 16 GB RAM, OpenCL unavailable. Full context and caveats:
+[`docs/benchmarks.md`](docs/benchmarks.md).
+
+| Architecture                       | Input     | Mean latency | Throughput      |
+| ---------------------------------- | --------- | -----------: | --------------: |
+| Dense MLP 20-64-32-3 + Softmax      | 20        | **1.234 µs** | 810,504 preds/s |
+| LSTM 10x4 -> 16 -> 3               | 40 (10x4) | **10.818 µs**| 92,439 preds/s  |
+| GRU 10x4 -> 16 -> 3                | 40 (10x4) | **11.685 µs**| 85,578 preds/s  |
+| Conv1D 10x4 -> 8 filters -> 3      | 40 (10x4) | **3.494 µs** | 286,213 preds/s |
+| LayerNorm + Self-Attention -> 3    | 40 (10x4) | **2.223 µs** | 449,762 preds/s |
+
+| Training (measured)                | Workload                 | Result            |
+| ---------------------------------- | ------------------------ | ----------------- |
+| `CSequential::Fit` (Adam, dense)    | 3 epochs x 2,000 samples | **28.1 ms**       |
+| Throughput                          |                          | 213,508 samples/s |
 
 Reproduce with `Scripts/ForgeAI_Audit/Bench_Inference.mq5`.
  

@@ -6,6 +6,14 @@
 **Suites:** `MQL5/Scripts/ForgeAI_Audit/Audit01_Core`, `Audit02_Models`, `Audit03_Prod`, `Audit04_External`
 **Log:** `MQL5/Files/ForgeAI_Audit_Log.txt`
 
+> **Scope of this document.** Everything below is the audit of **v0.4.2** (dense
+> MLPs only). Sections that say "recurrent, convolutional and the functional API
+> do not exist" describe that snapshot, not the current library. v0.5.0 added
+> LSTM/GRU/Conv1D/the DAG model and v0.6.0 added LayerNorm, self-attention,
+> schedulers, gradient clipping and class weighting. **Read the v0.6.1 appendix
+> at the end of this file for the current state and for the two defects that the
+> repaired suites exposed.**
+
 ---
 
 ## 1. Verdict
@@ -194,9 +202,14 @@ the usable range for per-tick inference and daily/weekly retraining.
    `SetTemporalSplit(true)` or use `CPurgedKFold`; otherwise validation leaks
    future data.
 4. **Fit scalers on the training window only** (`COutOfSampleScaler`).
-5. **No recurrent or convolutional layers.** Sequences must be flattened into
-   feature windows (`CreateWindows`), which caps the modelling of long
-   dependencies.
+5. **Recurrent, convolutional and attention layers exist since v0.5+/v0.6+ but
+   are audited by separate suites** (`Audit05`, `Audit06`, `Audit08`). Sequences
+   still have to be shaped as windows (`CreateWindows`), and the correctness of
+   their BPTT is only as good as those suites prove: the GRU recurrence was wrong
+   until v0.6.1 (see the appendix, defect 1).
+
+
+
 6. **No GPU path.** Training is CPU-only; keep models small (thousands of
    parameters) for practical retrain times.
 7. **Not a profitability guarantee.** The audit proves numerical correctness and
@@ -217,7 +230,8 @@ the usable range for per-tick inference and daily/weekly retraining.
 ```
 
 Expected totals: Audit01 70/0/1, Audit02 45/0/0, Audit03 90/0/0,
-Audit04 21/0/0.
+Audit04 21/0/0, Audit05 9/0/0, Audit06 10/0/0, Audit07 12/0/0,
+Audit08 20/0/0, Bench_Inference 11/0/0.
 
 ---
 
@@ -228,3 +242,77 @@ documented. Before adding new capability, keep the four suites in CI-style use:
 they already cover the numerics, the optimizers, persistence, encryption, the
 time-series pipeline and the inference hot path, and they caught four real
 defects that a code review alone did not.
+
+---
+
+## Appendix — v0.6.1 verification (2026-12-01)
+
+The suites `Audit05_Recurrent` and `Bench_Inference` were **not compilable** as
+shipped, so the recurrent-layer rows of `FEATURE_STATUS.md` were citing a script
+that could not run. Repairing them and running them produced two real defects.
+
+### Defect 1 — `CGRULayer`: the reset gate never reached the output (High)
+
+`Forward` computed `r_t`, cached it, built `z_cand = [r ⊙ h_{t-1}; x_t]` and then
+**discarded it**, taking the candidate from the projection of the *un-gated*
+`[h_{t-1}; x_t]`:
+
+```cpp
+// before
+double h_c = MathTanh(raw[2 * H + k]);   // r computed above, never used
+```
+
+Consequences:
+
+- The reset gate had exactly zero influence on the output, so `∂L/∂W_r` was
+  `0.0` numerically while `Backward` still produced a non-zero analytic value.
+  `Audit05` reported `ana=0.00421236 num=0.00000000 relErr=1.0`.
+- `Backward` also used an approximate recurrence: the `r` delta was computed
+  per-unit (`dh_c_raw * prev_h * r * (1-r)`) without the cross-terms
+  `Σ_k dh_c_raw_k · W_h[k][j]`, and `dh_next` ignored the dependence of
+  `h_{t-1}` on all three gate pre-activations.
+
+Fix: apply the gate in `Forward` (`h~ = tanh(W_h·[r ⊙ h_{t-1}; x_t] + b_h)`),
+compute the reset delta through `dz_cand = W_h^T · dh_c_raw`, and rebuild
+`dh_next` as `(1 - z)·dh_t + W^T·deltas`, correcting the candidate's recurrent
+input by the `r` factor.
+
+Result on `Audit05` section B:
+
+| Stage | Analytic | Numeric | relErr |
+|---|---|---|---|
+| Shipped code (no gate) | 0.00421236 | 0.00000000 | 1.00000000 |
+| Forward fixed, backward still approximate | 0.00484711 | 0.00460965 | 2.5e-2 |
+| **Both fixed (v0.6.1)** | **0.00460965** | **0.00460965** | **0.00000000** |
+
+Cost: GRU inference moved from 9.06 µs to 11.69 µs per call, because the
+candidate now requires its own gated projection. The previous number was
+measuring a broken forward pass.
+
+### Defect 2 — `Bench_Inference.mq5` did not compile (Medium)
+
+`CAttentionLayer(16, 10, 4, "attn")` passed four arguments to a
+`CAttentionLayer(string name)` constructor, `CLayerNorm(4, "norm")` passed `4`
+as the `eps` argument, and `outputVec` was read before being written. The harness
+now also prints the hardware it ran on and measures training throughput.
+
+### Numeric evidence after the repair
+
+| Check | Result |
+|---|---|
+| LSTM `dW` vs finite differences | relErr `1e-8` |
+| GRU `dW` vs finite differences | relErr `< 1e-8` |
+| LSTM sine-wave sequence learning | loss `0.333063 → 0.000083` |
+| GRU sine-wave sequence learning | loss `0.312015 → 0.000211` |
+| LSTM binary persistence | bit-exact, `diff = 0` |
+| Dense MLP inference | 1.234 µs / 810,504 preds/s |
+| LSTM inference | 10.818 µs / 92,439 preds/s |
+| GRU inference | 11.685 µs / 85,578 preds/s |
+| Conv1D inference | 3.494 µs / 286,213 preds/s |
+| LayerNorm + Attention inference | 2.223 µs / 449,762 preds/s |
+| Training (3 epochs x 2,000 samples) | 28.1 ms / 213,508 samples/s |
+
+Hardware: MT5 build 6230, x64, 16 CPU cores, 16 GB RAM,
+`TERMINAL_OPENCL_SUPPORT = no`. Suite totals are now 277 checks across eight
+audit scripts (see `FEATURE_STATUS.md`), and every script compiles with 0 errors
+and 0 warnings.

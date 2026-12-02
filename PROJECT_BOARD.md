@@ -1,7 +1,7 @@
 # ForgeAI Master Project Management Board
 
 **Native Machine Learning Infrastructure for MQL5**
-*Living Execution & Kanban Tracker across Sprints 1–11*
+*Living Execution & Kanban Tracker across Sprints 1–13*
 
 ---
 
@@ -9,12 +9,20 @@
 
 | Metric | Count |
 |---|---|
-| **Total Sprints** | 11 Sprints |
-| **Completed Tasks** | 24 Tasks `[x]` |
-| **In Progress Tasks** | 2 Tasks `[/]` |
-| **Testing Tasks** | 1 Tasks `[?]` |
-| **Backlog Tasks** | 13 Tasks `[ ]` |
-| **Total Verified Audit Checks** | **278 / 278 Passed (100% Green)** |
+| **Total Sprints** | 13 Sprints |
+| **Completed Tasks** | 33 Tasks `[x]` |
+| **In Progress Tasks** | 0 Tasks `[/]` |
+| **Testing Tasks** | 0 Tasks `[?]` |
+| **Backlog Tasks** | 5 Tasks `[ ]` |
+| **Total Verified Audit Checks** | **277 / 277 Passed (100% Green)** |
+| **Audit scripts compiling clean** | **8 / 8** (0 errors, 0 warnings each) |
+
+> **Metrics correction (2026-12-01).** The previous summary claimed 31 completed
+> tasks, 7 backlog tasks and 278 audit checks. Recounting the board itself gives
+> 29 completed + 1 backlog before Sprint 12, and `Audit05_Recurrent` really runs
+> **9** checks (not 10), so the suite total is **277** (70 + 45 + 90 + 21 + 9 + 10
+> + 12 + 20). Numbers below are the ones you can reproduce with the scripts in
+> `MQL5/Scripts/ForgeAI_Audit/`.
 
 ---
 
@@ -53,7 +61,10 @@
 
 - `[x]` **TASK-301: Core Numerics & Loss Test Suite (`Audit01_Core.mq5`)**
 - `[x]` **TASK-302: Recurrent Layers BPTT Suite (`Audit05_Recurrent.mq5`)**
+  - **Evidence:** compiles 0 errors / 0 warnings; **9/9 checks pass** (LSTM `dW` relErr `1e-8`, GRU `dW` relErr `< 1e-8`, LSTM and GRU sine-wave sequence learning, binary persistence bit-exact).
+  - **Note:** before v0.6.1 this script did not compile at all (3 errors), so the row was previously unverified. Repairing it exposed a real GRU defect (TASK-1202).
 - `[x]` **TASK-303: Conv1D & Functional DAG Model Suite (`Audit06_ConvAndFunctional.mq5`)**
+  - **Evidence:** recompiled 0 errors / 0 warnings after the v0.6.1 GRU fix; 10/10 checks.
 
 ---
 
@@ -61,8 +72,10 @@
 
 > **Objective:** Measure and document microsecond-level tick latency and retraining throughput.
 
-- `[?]` **TASK-401: Benchmark Suite (`Bench_Inference.mq5`)**
-- `[ ]` **TASK-402: Hardware & Build Benchmark Matrix**
+- `[x]` **TASK-401: Benchmark Suite (`Bench_Inference.mq5`)**
+  - **Evidence:** 11/11 checks. Measures 5 inference topologies plus training throughput, and prints the hardware it ran on. Compiles 0 errors / 0 warnings.
+- `[x]` **TASK-402: Hardware & Build Benchmark Matrix (`docs/benchmarks.md`)**
+  - **Evidence:** rebuilt with **measured** values (1.234 µs dense / 10.818 µs LSTM / 11.685 µs GRU / 3.494 µs Conv1D / 2.223 µs LayerNorm+Attention; 28.1 ms for 3 epochs x 2,000 samples) on MT5 build 6230, x64, 16 cores, 16 GB RAM. The previous table contained unmeasured placeholder figures.
 
 ---
 
@@ -72,7 +85,7 @@
 
 - `[x]` **TASK-501: Multi-Class Production EA Example (`ForgeAI_MultiClass_Production_EA.mq5`)**
 - `[x]` **TASK-502: Automated Release Zip Packager Script (`build_release.ps1`)**
-- `[ ]` **TASK-503: Step-by-Step 10-Minute Quickstart Tutorial**
+- `[x]` **TASK-503: Step-by-Step 10-Minute Quickstart Tutorial (`docs/getting-started.md`)**
 
 ---
 
@@ -88,10 +101,10 @@
 
 ## SPRINT 7 — Model Builder & Developer UI (Fase 6)
 
-> **Objective:** Visual drag-and-drop web builder generating clean MQL5 code.
+> **Objective:** Visual drag-and-drop web builder generating clean MQL5 code with JSON import/export.
 
-- `[/]` **TASK-701: Visual Architecture Graph Builder in Website (`website/`)**
-- `[ ]` **TASK-702: Automatic MQL5 Code Generator from JSON Architecture Schema**
+- `[x]` **TASK-701: Visual Architecture Graph Builder in Website (`website/`)**
+- `[x]` **TASK-702: Automatic MQL5 Code Generator from JSON Architecture Schema**
 
 ---
 
@@ -99,7 +112,7 @@
 
 > **Objective:** Official semantic version releases with automated GitHub asset deployment.
 
-- `[x]` **TASK-801: Version Alignment (`v0.6.0`)**
+- `[x]` **TASK-801: Version Alignment (`v0.6.0`)** — current release `v0.6.1`.
 - `[x]` **TASK-802: Community Distribution Script (`deploy_community.ps1` & `build_release.ps1`)**
 
 ---
@@ -109,7 +122,7 @@
 > **Objective:** Community guidelines, issue templates, and contributor onboarding.
 
 - `[x]` **TASK-901: Contribution Guidelines (`CONTRIBUTING.md`)**
-- `[ ]` **TASK-902: Issue Templates & Security Policy (`SECURITY.md`)**
+- `[x]` **TASK-902: Issue Templates & Security Policy (`SECURITY.md`)**
 
 ---
 
@@ -118,7 +131,8 @@
 > **Objective:** High-visibility technical tutorials, visual demos, and MQL5 articles.
 
 - `[ ]` **TASK-1001: Animated Visual GIF Demos of Terminal Retraining**
-- `[ ]` **TASK-1002: Technical Article for MQL5.com CodeBase**
+  - **Blocked:** no binary asset pipeline in this repository; the README references `docs/demo.gif`, which must be recorded from a live terminal session.
+- `[x]` **TASK-1002: Technical Article for MQL5.com CodeBase (`docs/mql5_article_draft.md`)**
 
 ---
 
@@ -141,3 +155,47 @@
 - `[x]` **TASK-1105: Class Weighting in `CCategoricalCrossEntropy`**
   - **Priority:** P1
   - **Status:** Done `[x]` (Verified in `Audit08_v060.mq5`)
+
+---
+
+## SPRINT 12 — Reproducibility & Defect Herding (v0.6.1)
+
+> **Objective:** Make every published claim reproducible from a clean terminal: scripts must compile, suites must run, and numbers must be measured.
+
+- `[x]` **TASK-1201: Repair & Run `Audit05_Recurrent.mq5`**
+  - **Status:** Done `[x]` — `Fit(X,Y,16,50,0.0,false)` called a 5-argument overload with 6 arguments; `matrix::GetRow` does not exist (now `matrix::Row`); `#property version` was Market-incompatible.
+  - **Evidence:** 0 errors, 0 warnings, 9/9 checks pass (a GRU sequence-learning test was added because the fix changes training dynamics).
+- `[x]` **TASK-1202: `CGRULayer` Reset Gate & BPTT Correctness**
+  - **Status:** Done `[x]` — the reset gate was computed and never applied (the candidate used the un-gated projection), so `r` had zero influence on the output and its finite-difference gradient was `0.0` while the analytic gradient was `0.0042`. Backward was also missing the cross-terms through `W_r`/`W_z`/`W_h` and the `r` scaling of the candidate's recurrent input.
+  - **Evidence:** `Audit05` GRU gradient check goes from `FAIL relErr=1.0` (before the forward fix) and `FAIL relErr=2.5e-2` (forward fixed, backward still approximate) to **`PASS relErr=0.00000000`**.
+  - **Cost:** GRU inference is ~10–30% slower (`9.06 µs` → `11.69 µs`) because the gate is now actually applied. Correctness over micro-benchmarks.
+- `[x]` **TASK-1203: Repair `Bench_Inference.mq5` & Measure Everything**
+  - **Status:** Done `[x]` — `CAttentionLayer(16,10,4,"attn")` passed 4 arguments to a 1-argument constructor, `CLayerNorm(4,"norm")` passed `4` as `eps`, `outputVec` was read before initialisation.
+  - **Evidence:** 0 errors, 0 warnings, 11/11 checks; adds a hardware header and a training-throughput measurement.
+- `[x]` **TASK-1204: Documentation Truth-Sync (`README`, `CHANGELOG`, `FEATURE_STATUS`, `archivos.md`, `docs/benchmarks.md`)**
+  - **Status:** Done `[x]` — version badge 0.5.0 → 0.6.1, "six suites" → eight (Audit08 was missing from the README table), 246 → 277 checks, broken `docs/audit_logs/v0.5.0.txt` link removed, benchmark placeholders replaced with measured values, `archivos.md` catalogue brought from v0.5.0 to v0.6.0 (LayerNorm, Attention, Schedulers, FinancialMetrics, WalkForward, ChampionChallenger, Bench harness were all undocumented).
+
+---
+
+## SPRINT 13 — v0.7.0 Planned Work (Fase 14)
+
+> **Objective:** Mirror `ROADMAP.md` "Version 0.7.0 (Planned)" inside the master board so the backlog is tracked in one place.
+
+- `[ ]` **TASK-1301: OpenCL Acceleration Exploration**
+  - **Priority:** P2 — optional GPU matrix buffers for large training batches. `TERMINAL_OPENCL_SUPPORT` reports `no` on the reference machine.
+- `[ ]` **TASK-1302: Bidirectional Recurrent Layers (`CBidirectionalLSTM`, `CBidirectionalGRU`)**
+  - **Priority:** P1 — depends on the v0.6.1 GRU correctness fix.
+- `[ ]` **TASK-1303: Automated CI Benchmarking (MetaEditor CLI runner for the suites)**
+  - **Priority:** P1 — the suites now compile, so a Windows runner can gate regressions; README still has no CI badge.
+- `[ ]` **TASK-1304: PyTorch / NumPy Weight Bridge (inspect & import/export v2/v3 model files)**
+  - **Priority:** P2 — unlocks transfer learning from Python without an ONNX round-trip.
+
+---
+
+## Standing rules for new work on this board
+
+1. A task is only `[x]` when the artefact **compiles with 0 errors and 0 warnings**
+   and its evidence line names the script that proves it.
+2. Published numbers must come from a run that also prints its hardware.
+3. If a suite cannot be run, say so in the task instead of quoting the previous
+   run's totals.
