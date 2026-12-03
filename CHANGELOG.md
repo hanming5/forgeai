@@ -5,6 +5,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [0.7.0] — unreleased (in progress)
 
+### Repository completeness
+
+The repository was not self-contained. Its documentation referenced
+`Scripts/ForgeAI_Audit/` in 37 places, but those files lived only in the author
+terminal (`MQL5/Scripts/ForgeAI_Audit/`) and were never committed, and neither
+installer deployed them. Anyone cloning the repo got a framework whose entire
+verification matrix was missing.
+
+- **Added:** `Scripts/ForgeAI_Audit/` - the 11 audit/benchmark programs plus
+  `AuditHarness.mqh`, now part of the repository as the canonical source. All 11
+  compile at 0 errors / 0 warnings from the repository location.
+- **Changed:** `install.ps1` and `install.sh` now deploy that folder to
+  `MQL5/Scripts/ForgeAI_Audit/`. MetaTrader only runs programs from
+  `MQL5/Scripts`, so the repository copy cannot be executed in place; the
+  installer bridges the two. `tests/README.md` states which copy is canonical.
+- **Added:** `.gitattributes`. `install.sh` is fetched with
+  `curl -fsSL ... | bash`, and a CRLF checkout would kill it with
+  `$'\r': command not found`. Shell scripts are pinned to LF; PowerShell and
+  MQL5 sources stay CRLF so the MetaEditor style survives a Linux checkout.
+- **Fixed:** `PROJECT_BOARD.md` still pointed at
+  `ForgeAI_MultiClass_Production_EA.mq5`, which no longer ships. It now points at
+  `examples/MultiClassLSTM_EA.mq5`.
+
+
 ### Publication audit (MQL5 article)
 
 Six claims in the public documentation were false and are corrected here. They

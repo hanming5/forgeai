@@ -1,6 +1,12 @@
 # ForgeAI tests
 
 There is **one** canonical place to run a suite: `MQL5/Scripts/ForgeAI_Audit/`.
+
+The **source** of those suites lives in this repository under
+`Scripts/ForgeAI_Audit/` (that is `Include/ForgeAI/Scripts/ForgeAI_Audit/` in an
+installed terminal). MetaTrader only runs programs from `MQL5/Scripts`, so
+`install.ps1` / `install.sh` copy the files there. Edit the repository copy, never
+the deployed one, or the next install will overwrite your change.
 Everything in this folder is either a reusable body or an isolated unit suite
 that is easier to keep next to the library.
 

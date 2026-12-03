@@ -60,7 +60,7 @@ MetaTrader 5 can run ONNX models natively, and for many projects the best workfl
 | `core/ layers/ models/ optimizers/ losses/ metrics/` | The library itself. |
 | `validation/ inference/ feedback/ rl/ utils/` | Optional layers: leakage-aware validation, hot-path inference, online learning, RL, persistence. |
 | `docs/ARCHITECTURE.md` | The contract: scope, dependency direction, conventions, what must not enter the library. |
-| `Scripts/ForgeAI_Audit/` | Canonical test tree (`Audit01`-`Audit10`, `Bench_Inference`). |
+| `Scripts/ForgeAI_Audit/` | Canonical source of the test tree (`Audit01`-`Audit10`, `Bench_Inference`, `AuditHarness.mqh`). The installer deploys it to `MQL5/Scripts/ForgeAI_Audit/`, because MetaTrader only runs programs from `MQL5/Scripts`. |
 | `examples/` | Official example EAs, including `MultiClassLSTM_EA.mq5` — the full pipeline from the article. |
 | `docs/roadmap/` | Product vision (ForgeAI Studio). Not a library specification. |
 

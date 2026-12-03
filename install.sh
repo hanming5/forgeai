@@ -102,6 +102,18 @@ for mql5 in "${MQL5_DIRS[@]}"; do
     mkdir -p "$mql5/Include"
     rm -rf "$TARGET_INC"
     cp -r "$SOURCE_DIR" "$TARGET_INC"
+
+    # The audit suites are MQL5 programs, not includes: MetaTrader only runs them
+    # from MQL5/Scripts. The repository keeps the canonical sources under
+    # Include/ForgeAI/Scripts/ForgeAI_Audit and this step deploys them.
+    AUDIT_SRC="$SOURCE_DIR/Scripts/ForgeAI_Audit"
+    if [ -d "$AUDIT_SRC" ]; then
+        AUDIT_DST="$mql5/Scripts/ForgeAI_Audit"
+        mkdir -p "$AUDIT_DST"
+        cp -f "$AUDIT_SRC"/*.mq5 "$AUDIT_DST"/ 2>/dev/null
+        cp -f "$AUDIT_SRC"/*.mqh "$AUDIT_DST"/ 2>/dev/null
+        echo -e "${GREEN}    [+] Audit suites deployed to: $AUDIT_DST${RESET}"
+    fi
 done
 
 echo -e "\n${GREEN}${BOLD}==========================================================${RESET}"

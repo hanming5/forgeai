@@ -83,7 +83,7 @@
 
 > **Objective:** Enable new MQL5 developers to deploy their first model in under 10 minutes.
 
-- `[x]` **TASK-501: Multi-Class Production EA Example (`ForgeAI_MultiClass_Production_EA.mq5`)**
+- `[x]` **TASK-501: Multi-Class Production EA Example** — originally `ForgeAI_MultiClass_Production_EA.mq5`, superseded in 0.7.0 by `examples/MultiClassLSTM_EA.mq5` (same pipeline, mandatory SL/TP, one position, model + scaler persistence, and a guard that disables trading when the model does not beat the majority-class baseline).
 - `[x]` **TASK-502: Automated Release Zip Packager Script (`build_release.ps1`)**
 - `[x]` **TASK-503: Step-by-Step 10-Minute Quickstart Tutorial (`docs/getting-started.md`)**
 

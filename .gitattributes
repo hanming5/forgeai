@@ -1,0 +1,22 @@
+# Line-ending policy.
+#
+# The shell installer is fetched and piped into bash:
+#   curl -fsSL .../install.sh | bash
+# If it ever reaches a user with CRLF endings, bash dies on the first line with
+# "$'\r': command not found". Pin it to LF regardless of the checkout platform.
+*.sh    text eol=lf
+
+# PowerShell and MQL5 sources are Windows-native. Keep them CRLF so the
+# MetaEditor style (3 spaces, CRLF) survives a Linux or macOS checkout.
+*.ps1   text eol=crlf
+*.mq5   text eol=crlf
+*.mqh   text eol=crlf
+
+# Everything else: let git decide, but never guess on binary formats.
+*       text=auto
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.zip   binary
+*.ex5   binary
+*.bin   binary

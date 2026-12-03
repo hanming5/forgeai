@@ -62,6 +62,20 @@ foreach ($t in $Terminals) {
     }
 
     Copy-Item -Recurse -Force -Path "$SourceDir\*" -Destination $TargetInclude
+
+    # The audit suites are MQL5 programs, not includes: MetaTrader only runs them
+    # from MQL5\Scripts. The repository keeps the canonical sources under
+    # Include\ForgeAI\Scripts\ForgeAI_Audit and this step deploys them.
+    $AuditSrc = Join-Path $SourceDir 'Scripts\ForgeAI_Audit'
+    if (Test-Path $AuditSrc) {
+        $AuditDst = Join-Path $Mql5Dir 'Scripts\ForgeAI_Audit'
+        if (-not (Test-Path $AuditDst)) {
+            New-Item -ItemType Directory -Path $AuditDst -Force | Out-Null
+        }
+        Copy-Item -Force -Path "$AuditSrc\*.mq5" -Destination $AuditDst
+        Copy-Item -Force -Path "$AuditSrc\*.mqh" -Destination $AuditDst
+        Write-Host "    [+] Audit suites deployed to: $AuditDst" -ForegroundColor Green
+    }
 }
 
 # 4. Optional Windows Scheduled Task Setup (Tarea Programada)
