@@ -32,7 +32,10 @@ Copy-Item (Join-Path $PSScriptRoot "FEATURE_STATUS.md") (Join-Path $BuildDir "do
 
 # Copy Audit Scripts
 Write-Host "[3/4] Copying audit test suite..." -ForegroundColor Yellow
-$AuditSource = Join-Path $PSScriptRoot "../../Scripts/ForgeAI_Audit"
+# The canonical audit sources ship inside the repository. Older checkouts kept
+# them only in the terminal (MQL5/Scripts), so keep that as a fallback.
+$AuditSource = Join-Path $PSScriptRoot "Scripts/ForgeAI_Audit"
+if (-not (Test-Path $AuditSource)) { $AuditSource = Join-Path $PSScriptRoot "../../Scripts/ForgeAI_Audit" }
 if (Test-Path $AuditSource) {
     Copy-Item -Recurse -Path $AuditSource -Destination (Join-Path $BuildDir "Scripts")
 }
