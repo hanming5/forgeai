@@ -6,10 +6,13 @@ The **ForgeAI MCP Server** connects LLMs (Cursor, Claude Desktop, VS Code, Gemin
 
 ## 🛠️ Exposed Tools
 
-1. **`forgeai_validate_fss`**: Validates a strategy specification JSON payload (FSS schema) for dimensional shape compatibility and layer validities.
-2. **`forgeai_generate_ea`**: Generates clean, production-grade MQL5 Expert Advisor code from an FSS JSON spec.
-3. **`mql5_compile`**: Executes MetaEditor CLI (`metaeditor.exe /compile`) and parses compilation errors and warnings.
-4. **`forgeai_inspect_model`**: Reads model weights (`.bin`) or metadata files (`.meta`) and returns header details.
+1. **`forgeai_install_framework`**: Installs or updates the ForgeAI Framework into MetaTrader 5 MQL5 Include directories without user intervention.
+2. **`forgeai_validate_fss`**: Validates a strategy specification JSON payload (FSS schema) for dimensional shape compatibility and layer validities.
+3. **`forgeai_generate_ea`**: Generates clean, production-grade MQL5 Expert Advisor code from an FSS JSON spec.
+4. **`forgeai_get_system_info`**: Returns framework version, latency stats, and supported layer primitives.
+5. **`forgeai_inspect_architecture`**: Analyzes layer stacks for parameter counts, memory footprint, and FLOPs.
+6. **`mql5_compile`**: Executes MetaEditor CLI (`metaeditor.exe /compile`) and parses compilation errors and warnings.
+7. **`forgeai_inspect_model`**: Reads model weights (`.bin`) or metadata files (`.meta`) and returns header details.
 
 ---
 
