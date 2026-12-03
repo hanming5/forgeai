@@ -1,7 +1,7 @@
 # ForgeAI — Feature Status Matrix
 
 **Source of Truth for ForgeAI Capabilities**
-*Last updated: 2026-12-03 — Version 0.6.1 + v0.7.0 bidirectional layers & RL*
+*Last updated: 2026-12-03 — Version 0.7.0 (full matrix re-executed: 450 checks, 0 failures)*
 
 ---
 
@@ -20,7 +20,7 @@
 | `CTensor` (1D & 2D shape tracking) | 🟢 | `Audit01_Core` | Bounds safety, return 0.0 on invalid index |
 | `MathOps` (SafeDiv, SafeSoftmax, GELU, Swish) | 🟢 | `Audit01_Core` | Overflow/underflow protected |
 | `AutoDiff` (Tape & Graph backprop) | 🟢 | `Audit01_Core` | Finite difference validated |
-| `SecureIO` (v3 Persistence) | 🟢 | `Audit03_Prod` | AES-encrypted, authenticated, atomic writes |
+| `SecureIO` (v3 Persistence) | 🟢 | `Audit03_Prod`, `Audit10_Coverage` | SHA-256 counter-mode keystream + HMAC-like authentication tag, atomic writes. **Not AES.** The key derives from a secret compiled into the `.ex5`, so it defends against casual copying/reading of model files, not against someone who decompiles the executable. Stated plainly in `core/SecureIO.mqh`. |
 
 ---
 
@@ -97,17 +97,18 @@
 
 | Component | Status | Evidence / Test Suite | Notes |
 |---|---|---|---|
-| `CInferenceEngine` | 🟢 | `Audit03_Prod` | Allocation-light prediction (< 2.0 µs hot path) |
+| `CInferenceEngine` | 🟢 | `Audit03_Prod`, `Audit10_Coverage`, `Bench_Inference` | Frozen prediction path: no gradient bookkeeping and no dropout. Allocation-light, not provably allocation-free. Measured 1.20–1.58 µs for a dense 20-64-32-3 model and 21.8–27.2 µs for BiGRU on the reference host; see `docs/benchmarks.md` for the three-run range. |
 
 ---
 
-## 8. Continual Learning & Safeguards
+## 8. Continual & Reinforcement Learning
 
 | Component | Status | Evidence / Test Suite | Notes |
 |---|---|---|---|
 | `CReplayBuffer` | 🟢 | `Audit03_Prod` | Stratified sampling, FixMatch & anchor grounding |
 | `CAutoFeedback` | 🟢 | `Audit03_Prod` | Online learning loop with loss degradation rollback |
 | `CChampionChallenger` | 🟢 | `Audit07_FinancialML` | Model promotion manager & atomic rollback |
+| `CKNNQLearning` | 🟢 | `TestKNNQLearning` | Non-parametric continuous Q-Learning engine (KNN kernel interpolation, Bellman TD update, binary persistence) |
 
 ---
 
@@ -115,27 +116,42 @@
 
 | Suite | Status | Total Checks | Results |
 |---|---|---|---|
-| `Audit01_Core` | 🟢 | 70 | 70 Passed, 0 Failed, 1 Warning |
-| `Audit02_Models` | 🟢 | 45 | 45 Passed, 0 Failed |
-| `Audit03_Prod` | 🟢 | 90 | 90 Passed, 0 Failed |
-| `Audit04_External` | 🟢 | 21 | 21 Passed, 0 Failed (OLS/IRLS Newton cross-check) |
-| `Audit05_Recurrent` | 🟢 | 9 | 9 Passed, 0 Failed (LSTM/GRU BPTT gradients, sequence learning, persistence) |
-| `Audit06_ConvAndFunctional`| 🟢 | 10 | 10 Passed, 0 Failed (Conv1D/DAG model) |
-| `Audit07_FinancialML` | 🟢 | 12 | 12 Passed, 0 Failed (Financial metrics, Walk-Forward, Champ/Challenger) |
-| `Audit08_v060` | 🟢 | 20 | 20 Passed, 0 Failed (LayerNorm, Attention, Schedulers, Clip, ClassWeights) |
-| `Audit09_Bidirectional` | 🟢 | 23 | 23 Passed, 0 Failed (BiLSTM/BiGRU shapes, both-direction gradients, dInput, persistence) |
-| **TOTAL** | 🟢 | **300** | **300 Passed, 0 Failed** |
+| `Audit01_Core` | 🟢 | 70 | 70 passed, 0 failed, 1 warning (intentional: documented NaN edge case) |
+| `Audit02_Models` | 🟢 | 45 | 45 passed, 0 failed |
+| `Audit03_Prod` | 🟢 | 90 | 90 passed, 0 failed |
+| `Audit04_External` | 🟢 | 21 | 21 passed, 0 failed (OLS / IRLS / Newton cross-check) |
+| `Audit05_Recurrent` | 🟢 | 9 | 9 passed, 0 failed (LSTM/GRU BPTT gradients, sequence learning, persistence) |
+| `Audit06_ConvAndFunctional` | 🟢 | 8 | 8 passed, 0 failed (Conv1D / DAG model) |
+| `Audit07_FinancialML` | 🟢 | 14 | 14 passed, 0 failed (financial metrics, walk-forward, champion/challenger) |
+| `Audit08_v060` | 🟢 | 14 | 14 passed, 0 failed (LayerNorm, attention, schedulers, clipping, class weights) |
+| `Audit09_Bidirectional` | 🟢 | 23 | 23 passed, 0 failed (BiLSTM/BiGRU shapes, both-direction gradients, dInput, persistence) |
+| `Audit10_Coverage` | 🟢 | 141 | 141 passed, 0 failed (normalizers, OOS scaler, data utils, inference, replay buffer, champion/challenger, SQLite, purged CV, walk-forward, schedulers, checkpoint, metrics, plain + encrypted persistence) |
+| `Bench_Inference` | 🟢 | 15 | 15 passed, 0 failed (latency + throughput assertions) |
+| **TOTAL** | 🟢 | **450** | **450 passed, 0 failed** |
 
-> **v0.7.0 (in progress).** `Audit09_Bidirectional` adds 23 checks (BiLSTM/BiGRU),
-> so the suite total is now **300**. Its numbers come from a real run on
-> MT5 build 6230 (`MQL5/Files/ForgeAI_Audit_Log.txt`, 2026-12-02 01:25).
+> **Every number above comes from one contiguous execution on 2026-12-03**,
+> MetaTrader 5 build 6230 x64, all eleven programs compiled with
+> 0 errors / 0 warnings immediately before the run. The evidence is a single
+> append-only artifact, `MQL5/Files/ForgeAI_Audit_Matrix.txt`, which
+> `AuditHarness.mqh` writes one line per suite (suite name, passed/failed/warn,
+> build, timestamp). A reviewer can re-run any suite and compare its line.
 >
-> **Correction (v0.6.1).** The previous total of 278 counted 10 checks for
-> `Audit05_Recurrent`, but that script did not compile and, once repaired, runs 9
-> checks. Re-verified end to end on 2026-12-01: `Audit05_Recurrent` 9/9,
-> `Bench_Inference` 11/11 (see `docs/benchmarks.md`). Suites `Audit01`–`Audit04`,
-> `Audit06`, `Audit07` and `Audit08` compile with 0 errors and 0 warnings;
-> their per-suite totals above are the last recorded runs.
+> **Corrections made during the 0.7.0 publication audit.** Three claims in this
+> file were wrong and are now fixed rather than quietly deleted:
+>
+> 1. `SecureIO` was described as *AES-encrypted*. It is a SHA-256 counter-mode
+>    keystream with an HMAC-like tag. The implementation was never AES; the
+>    documentation was.
+> 2. The suite total was stated as 300 from partially recorded runs. `Audit06`
+>    actually runs 8 checks (not 10), `Audit07` 14 (not 12), `Audit08` 14 (not
+>    20), and `Audit10` (141 checks) did not exist in the total at all.
+> 3. The inference figure was stated as a single "< 2.0 µs". Dense inference
+>    spans 1.20–1.58 µs across three runs, and recurrent models are far slower.
+>    See `docs/benchmarks.md`.
+>
+> `tests/TestKNNQLearning.mq5` (13 checks) is **not** included in the 450 because
+> it is a `tests/` program rather than an `AuditHarness` suite; it was verified
+> separately at 13/13.
 
 ---
 

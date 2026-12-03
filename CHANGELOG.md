@@ -5,6 +5,97 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [0.7.0] — unreleased (in progress)
 
+### Publication audit (MQL5 article)
+
+Six claims in the public documentation were false and are corrected here. They
+were found by re-running everything instead of trusting the previous notes, which
+is also the reason the evidence artifact below exists.
+
+- **Fixed (documentation):** `FEATURE_STATUS.md` described `SecureIO` v3 as
+  *AES-encrypted*. It is a SHA-256 counter-mode keystream with an HMAC-like
+  authentication tag; the implementation was never AES, only the description.
+  Corrected in `FEATURE_STATUS.md`, `README.md`, `docs/ARCHITECTURE.md` and
+  `SECURITY.md`, each now also stating that the scheme does not resist a
+  decompiled `.ex5`. `SECURITY.md` was rewritten around an explicit threat-model
+  table (what is covered: copying, corruption, tampering; what is not:
+  decompilation, strategy reverse-engineering) and no longer claims that
+  persistence "prevents strategy decompilation".
+- **Fixed (documentation):** `SECURITY.md` and `FEATURE_STATUS.md` described the
+  frozen inference path as "zero allocation". `CInferenceEngine::Freeze()`
+  validates shapes once and reuses a pre-sized output buffer, but the layer
+  forwards may still resize their own scratch vectors. Both documents now say
+  allocation-light and point at `Bench_Inference.mq5` for measurement.
+- **Fixed (documentation):** `AUDIT_REPORT.md` still reported "277 checks across
+  eight audit scripts" and a single-run latency table. The totals are updated and
+  the latency table is marked as historical, superseded by the three-run ranges in
+  `docs/benchmarks.md`.
+- **Fixed (documentation):** the audit total was published as 300 checks, built
+  from partially recorded runs. Re-executed end to end on MT5 build 6230 x64 on
+  2026-12-03, all eleven programs compiled at 0 errors / 0 warnings immediately
+  before the run: `Audit01` 70, `Audit02` 45, `Audit03` 90, `Audit04` 21,
+  `Audit05` 9, `Audit06` 8, `Audit07` 14, `Audit08` 14, `Audit09` 23,
+  `Audit10` 141, `Bench_Inference` 15 = **450 checks, 0 failures**. The old
+  per-suite figures for `Audit06` (10), `Audit07` (12) and `Audit08` (20) were
+  wrong, and `Audit10` was missing from the total entirely.
+- **Fixed (documentation):** `docs/benchmarks.md` quoted a single run per
+  architecture and claimed that differences under ~5% were noise. Three runs of
+  the same binary on the same host spread by 20–32%. The page now publishes the
+  three runs side by side and a min–max range for every architecture; the "5%"
+  claim is deleted, not softened.
+- **Fixed (documentation):** the article draft quoted a 61.4% test accuracy with
+  a 58.2% majority-class baseline. No script, dataset snapshot or log backed it,
+  so it was removed rather than reworded. The article now explains why it is not
+  published and tells the reader to measure their own baseline.
+- **Fixed (article code):** the split snippet called `matrix::GetRow` /
+  `matrix::SetRow`, which do not exist on the native MQL5 `matrix` type (it is
+  `Row(i)` to read and `Row(vector, i)` to write), and the persistence snippet
+  called `SaveToFile`, which is `SaveWeights`. The article also referenced
+  `CDataPipeline::CreateWindows`, which does not exist; it now names the helpers
+  that do (`COutOfSampleScaler`, `CZScoreNormalizer`, `CMinMaxNormalizer`,
+  `CDataPipelineUtils::AssertNoLookAheadTime`, `TestOverfitOneBatch`).
+- **Added:** `tests/ArticleSnippetCheck.mq5` compiles **and runs** every code
+  block from `docs/mql5_article_draft.md` against the real API, so the article
+  cannot silently drift from the library. Verified on 2026-12-03: 0 errors,
+  0 warnings, and a full run producing a trained model, frozen inference whose
+  probabilities sum to 1.0, both persistence paths returning `true`, and
+  `CPurgedKFold::Split` returning 5 folds.
+- **Added:** `AuditHarness.mqh::AuditEnd()` appends one line per suite to
+  `MQL5/Files/ForgeAI_Audit_Matrix.txt` (append-only, never truncated), so the
+  whole matrix can be handed to a reviewer as a single artifact instead of a
+  claim. Documented in `tests/README.md`.
+- **Added:** `docs/mql5_article_draft.md` sections *"What is actually verified
+  here"* (the 450-check table and the bugs the suite caught) and *"How to judge
+  any ML library in MQL5 — including this one"* (nine checkable criteria plus an
+  explicit list of what ForgeAI does not claim).
+- **Added:** `examples/MultiClassLSTM_EA.mq5` — the official example EA and the
+  finished version of the article's pipeline: 4 relative features, 3-class labels
+  with a horizon, chronological split with a purge gap, `COutOfSampleScaler`
+  fitted on the training segment only, LSTM → Dense → Dense → Softmax, early
+  stopping, frozen inference, and model + scaler persisted together so a restart
+  can reload both. Every order carries a stop loss and a take profit, and it holds
+  at most one position — it is not a grid.
+- **Added (behaviour):** the example refuses to trade a model that does not beat
+  the majority-class baseline on unseen bars, and re-validates a loaded model
+  rather than trusting the file. Verified in the Strategy Tester, EURUSD H1,
+  2026.11.01–2026.12.01: accuracy 44.47% vs baseline 45.57% (edge −1.09 pp),
+  warning printed, **0 trades**. The first build printed the warning but traded
+  anyway; that inconsistency was found by running it and is fixed.
+- **Added (API):** `COutOfSampleScaler::Mean()`, `Std()` and `SetMeanStd()` in
+  `utils/DataPipeline.mqh`. Without them a fitted scaler could not be persisted,
+  so an EA could reload weights but not the normalisation they were trained with —
+  a silent way to make live predictions disagree with training. Found while
+  writing the example.
+- **Changed (scope):** the repository no longer ships or references any trading
+  strategy. `Experts/ForgeAI/` (13 EAs, several without a stop loss and with
+  position accumulation up to hundreds of entries) was untracked from the MQL5
+  repository with `git rm -r --cached` — the files stay on the author's disk, they
+  are just no longer versioned — and a `.gitignore` now excludes
+  `Experts/ForgeAI/`, `*.ex5` and `*.log`. `README.md`, `docs/getting-started.md`
+  and the article point at `examples/` instead. Shipping those EAs next to a
+  framework positioned on engineering rigour was a credibility problem: a reviewer
+  reads "no SL, 300 positions per signal" and concludes the framework is
+  grid-martingale tooling.
+
 ### Added
 - `rl/KNNQLearning.mqh`: `CKNNQLearning`, a non-parametric continuous Q-Learning engine. Each state is stored as a prototype in a bounded memory (`max_capacity`, eviction by least-recently-used / least-visited), and the Q-values of an unseen state are interpolated from its `k` nearest neighbours with a selectable kernel (`KNN_KERNEL_INVERSE_DISTANCE`, `KNN_KERNEL_GAUSSIAN`, `KNN_KERNEL_UNIFORM`). `SelectAction` accepts a per-call policy override (`RL_POLICY_EPSILON_GREEDY`, `RL_POLICY_SOFTMAX`, `RL_POLICY_GREEDY`); `Update` applies a weighted Bellman TD step over the neighbours (`alpha`, `gamma`, `is_terminal`) and creates a new prototype when the closest neighbour is farther than the novelty threshold. Includes epsilon decay towards `epsilon_min` and binary `Save`/`Load` (`FAIQ` v1.00 header, dimension-checked on load). Exposed through `ForgeAI.mqh`.
 - `tests/TestKNNQLearning.mq5`: 13 deterministic checks for the RL module — init validation, zero Q-values on empty memory, exact single-node interpolation, K/weight normalisation, greedy and softmax action selection, terminal vs bootstrapped targets, novelty-driven prototype creation, binary round-trip, LRU capacity cap and epsilon decay. No assertion depends on `MathRand()`. The body lives in `RunKNNQLearningSuite()`; define `FORGEAI_TEST_NO_ENTRY` before including the file to drive it from an EA harness.
@@ -15,9 +106,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `.github/workflows/forgeai-ci.yml`: static job (Python syntax, FSS schema, required docs) plus a Windows compile gate that activates when the repository variable `METAEDITOR_PATH` is set.
 - `docs/ci.md`: how to run the gate locally and in CI, and why stage 2 refuses to run when another terminal instance is open.
 
+### Fixed
+- `utils/DatabaseManager.mqh`: the header had **no include guard**. Any program that included it twice, or that included it after `ForgeAI.mqh`, hit a redefinition error. It now uses `FORGEAI_DATABASEMANAGER_MQH`, and the stray `#property copyright` (a program property inside an include) was removed.
+- `feedback/ChampionChallenger.mqh`: with `PROMOTE_BY_WINRATE` the challenger could **never** be promoted - the branch computed the Sharpe ratio, compared nothing, and left `promote = false`, so every evaluation rolled back to the champion. The win-rate criterion now measures the fraction of positive PnL samples, the Sharpe criterion treats an unmeasured champion as "no reference" instead of `0.0` (which made `ratio > 0` the only way to ever promote), and the dead `m_championSharpe = m_championSharpe;` self-assignment is gone. On promotion the champion's loss / win-rate / Sharpe are updated to the challenger's, so the next comparison is against the model that is actually live.
+- `feedback/ReplayBuffer.mqh`: `SaveToFile`/`LoadFromFile` **dropped the anchor experiences** (and forced `isAnchor = false` on load), so anchored ground truth silently disappeared after a restart. Anchors are now written as an optional trailing block: readers ignore it when absent, so files written by older builds still load, and new files keep working with older readers that stop after the online block.
+- `feedback/ReplayBuffer.mqh`, `rl/KNNQLearning.mqh`: removed vestigial `#include "../core/Tensor.mqh"`. Neither module uses `CTensor`; the dependency only existed to pull in legacy code.
+- `feedback/ChampionChallenger.mqh`, `validation/WalkForwardEngine.mqh`, `feedback/AutoFeedback.mqh`: the guards used `CheckPointer(x) != POINTER_DYNAMIC`, which rejects a model declared on the stack (`CSequential model; ... Init(&model, ...)`) even though the caller keeps ownership and the pointer is perfectly valid. `Audit07_FinancialML` failed exactly there (13/14) the first time it was ever executed. Relaxed to `== POINTER_INVALID`, so heap and automatic objects are both accepted; ownership is still the caller's and ForgeAI never deletes a model it did not create.
+
+### Changed
+- `ForgeAI.mqh` is now an explicit module map: numbered sections, `FORGEAI_VERSION_MAJOR/MINOR/PATCH` + `FORGEAI_VERSION_STRING` as the single source of truth for the version, and a clearly separated `LEGACY` block for `CTensor`/`MatrixOps` (still included so old user code compiles, but documented as superseded by `vector`/`matrix`).
+- `docs/ARCHITECTURE.md` added: scope, dependency direction, one-entry-point rule, naming and persistence conventions, and the list of what does **not** belong to the library.
+- `docs/forgeai_studio_architecture.md` moved to `docs/roadmap/` with a scope banner, so the visual-builder product vision is no longer confused with the library contract.
+- `tests/README.md` added: one canonical test tree, how to compile and run a suite, and the inventory of suites.
+
+### Added
+- `Scripts/ForgeAI_Audit/Audit10_Coverage.mq5`: **141 deterministic checks** for the modules that had no suite of their own - `CMinMaxNormalizer`, `CZScoreNormalizer`, `COutOfSampleScaler`, `DataUtils`, `CInferenceEngine`, `CReplayBuffer` (including the anchor round-trip that exposed the bug above), `CChampionChallenger`, `CDatabaseManager` (SQLite trade memory + agent state), `CPurgedKFold` (purge/embargo boundaries and fold partition), `CWalkForwardEngine`, the three LR schedulers, `CModelCheckpoint`, the financial/categorical metrics, and plain + encrypted persistence (right secret, wrong secret, wrong label, architecture mismatch).
+
 ### Verified
-- `TestKNNQLearning` and a temporary EA harness (`Expert Advisor` using `FORGEAI_TEST_NO_ENTRY`) compile with **0 errors, 0 warnings** on MT5 build 6230 (x64). The 13 checks were **not executed** in the authoring session: the terminal program base never refreshed for the freshly compiled harness, so `tester_prepare_config` rejected the `.ex5` as "not a compiled program". Their first real run is the acceptance test for this module.
-- `Bench_Inference` extended to **15/15 checks** with BiLSTM and BiGRU topologies (10x4 -> 2x16 -> 3): dense 1.201 µs, LSTM 10.887 µs, GRU 11.258 µs, Conv1D 3.191 µs, LayerNorm+Attention 2.260 µs, **BiLSTM 21.776 µs**, **BiGRU 22.368 µs**, training 26.7 ms for 3 epochs x 2,000 samples (MT5 build 6230, 16 cores). A bidirectional pass costs ~2x its unidirectional counterpart, as expected from two independent stacks.
+- Suite execution matrix on MT5 build 6230 (x64), 2026-12-03, EURUSD M15, all eleven programs compiled at 0 errors / 0 warnings immediately before the run: `Audit01` 70/70, `Audit02` 45/45, `Audit03` 90/90, `Audit04` 21/21, `Audit05` 9/9, `Audit06` 8/8, `Audit07` 14/14 (13/14 before the `POINTER_DYNAMIC` fix), `Audit08` 14/14, `Audit09` 23/23, `Audit10` 141/141, `Bench_Inference` 15/15. **450 checks, 0 failures.** The per-suite verdicts are appended by `AuditHarness.mqh` to `MQL5/Files/ForgeAI_Audit_Matrix.txt`, an append-only artifact a reviewer can regenerate and diff.
+- `TestKNNQLearning`: **13/13 checks, 0 failures** (first real execution of the RL module).
+- Not re-executed in this pass: `TestTensor` and `TestActivations` (no suite entry in the terminal program base after the swap workaround stopped being honoured; both compile with 0 errors / 0 warnings, and the four native activations are covered by `Audit01` section A3).
+- `Bench_Inference` extended to **15/15 checks** with BiLSTM and BiGRU topologies (10x4 -> 2x16 -> 3). **Latencies are now published as three-run ranges, not single best values**: dense 1.20-1.58 µs, LayerNorm+Attention 2.26-2.76 µs, Conv1D 3.19-4.08 µs, LSTM 10.89-14.16 µs, GRU 11.26-13.54 µs, BiLSTM 21.78-25.30 µs, BiGRU 22.37-27.21 µs, training 27-43 ms for 3 epochs x 2,000 samples (MT5 build 6230, 16 cores). Three consecutive runs of the same binary on the same host spread by 20-32%, so the previous "differences under ~5% are noise" note in `docs/benchmarks.md` was wrong and has been replaced. A bidirectional pass costs ~2x its unidirectional counterpart, as expected from two independent stacks.
 - `Audit09_Bidirectional`: **23/23 checks, 0 failures** on MT5 build 6230 (x64): shapes `2H` / `T*2H`, output finiteness, direction-halves wiring (`maxDiff = 0`), `dW` of both directions vs central differences (`relErr` `0.0`–`2e-7`), `dInput` vs central differences, `returnSequences` BPTT, BiLSTM sine-wave fit (`0.698805 → 0.000472`) and bit-exact binary persistence.
 - Regression: `Audit01`–`Audit04` recompiled with 0 errors / 0 warnings; `Audit05`–`Audit08` syntax-checked clean after the `ForgeAI.mqh` include change.
 

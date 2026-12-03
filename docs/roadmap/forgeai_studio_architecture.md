@@ -1,5 +1,10 @@
 # ForgeAI Studio — Technical Architecture & Master Playground Vision
 
+> **Scope note.** This is a *product roadmap*, not a specification of the MQL5
+> library. Nothing here is a dependency of `ForgeAI.mqh`. The library contract
+> lives in `docs/ARCHITECTURE.md`; this document describes a possible visual
+> builder and hosting product built on top of it.
+
 **The Native MQL5 AI Development Playground**  
 *Design. Train. Generate. Validate.*
 

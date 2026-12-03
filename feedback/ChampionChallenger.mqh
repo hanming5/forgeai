@@ -38,6 +38,15 @@ private:
    int                       m_promotionsCount;
    int                       m_rejectionsCount;
 
+   // Fraccion de operaciones con PnL > 0. Sin muestras devuelve 0 (sin senal).
+   static double WinRate(const vector &pnl) {
+      ulong n = pnl.Size();
+      if(n == 0) return 0.0;
+      ulong wins = 0;
+      for(ulong i = 0; i < n; i++) if(pnl[i] > 0.0) wins++;
+      return (double)wins / (double)n;
+   }
+
 public:
    CChampionChallenger(string championPath = "ForgeAI_Champion.bin",
                        string challengerPath = "ForgeAI_Challenger.bin")
@@ -51,7 +60,7 @@ public:
    ~CChampionChallenger() {}
 
    bool Init(CSequential *model, ENUM_PROMOTION_CRITERIA criteria = PROMOTE_BY_LOSS, double minImprovement = 0.02) {
-      if(CheckPointer(model) != POINTER_DYNAMIC) return false;
+      if(CheckPointer(model) == POINTER_INVALID) return false;
       m_activeModel = model;
       m_criteria = criteria;
       m_minImprovementPct = MathMax(0.0, minImprovement);
@@ -61,17 +70,17 @@ public:
    }
 
    bool SaveChampion() const {
-      if(CheckPointer(m_activeModel) != POINTER_DYNAMIC) return false;
+      if(CheckPointer(m_activeModel) == POINTER_INVALID) return false;
       return m_activeModel.SaveWeights(m_championPath, true);
    }
 
    bool SaveChallenger() const {
-      if(CheckPointer(m_activeModel) != POINTER_DYNAMIC) return false;
+      if(CheckPointer(m_activeModel) == POINTER_INVALID) return false;
       return m_activeModel.SaveWeights(m_challengerPath, true);
    }
 
    bool RollbackToChampion() {
-      if(CheckPointer(m_activeModel) != POINTER_DYNAMIC) return false;
+      if(CheckPointer(m_activeModel) == POINTER_INVALID) return false;
       bool ok = m_activeModel.LoadWeights(m_championPath);
       if(ok) {
          m_rejectionsCount++;
@@ -87,7 +96,7 @@ public:
    }
 
    bool EvaluateAndPromote(const matrix &X_val, const matrix &y_val, const vector &pnlHistory) {
-      if(CheckPointer(m_activeModel) != POINTER_DYNAMIC || X_val.Rows() == 0) return false;
+      if(CheckPointer(m_activeModel) == POINTER_INVALID || X_val.Rows() == 0) return false;
 
       // 1. Guardar pesos del Challenger actual
       SaveChallenger();
@@ -110,14 +119,25 @@ public:
             promote = (m_challengerLoss <= reqLoss);
          }
       }
-      else if(m_criteria == PROMOTE_BY_WINRATE || m_criteria == PROMOTE_BY_SHARPE) {
+      else if(m_criteria == PROMOTE_BY_WINRATE) {
+         // Sin historial de PnL no hay win-rate comparable: se decide por loss.
+         if(pnlHistory.Size() > 0) {
+            m_challengerWinRate = WinRate(pnlHistory);
+            // m_championWinRate <= 0 = champion aun sin medir (primera evaluacion).
+            promote = (m_championWinRate <= 0.0)
+                      ? true
+                      : (m_challengerWinRate > m_championWinRate * (1.0 + m_minImprovementPct));
+         } else {
+            promote = (m_challengerLoss < m_championLoss);
+         }
+      }
+      else if(m_criteria == PROMOTE_BY_SHARPE) {
          if(pnlHistory.Size() > 0) {
             CSharpeRatio sharpeCalc;
             m_challengerSharpe = sharpeCalc.ComputeReturns(pnlHistory);
-            m_championSharpe = m_championSharpe; // mantiene valor previo si no hay comparador
-            if(m_criteria == PROMOTE_BY_SHARPE) {
-               promote = (m_challengerSharpe > m_championSharpe * (1.0 + m_minImprovementPct));
-            }
+            promote = (m_championSharpe <= 0.0)
+                      ? true
+                      : (m_challengerSharpe > m_championSharpe * (1.0 + m_minImprovementPct));
          } else {
             promote = (m_challengerLoss < m_championLoss);
          }
@@ -125,6 +145,10 @@ public:
 
       if(promote) {
          m_promotionsCount++;
+         // El challenger pasa a ser el nuevo Champion: sus metricas son la referencia.
+         m_championLoss    = m_challengerLoss;
+         m_championWinRate = m_challengerWinRate;
+         m_championSharpe  = m_challengerSharpe;
          SaveChampion(); // El Challenger se convierte oficialmente en Champion
          PrintFormat("[ForgeAI ChampionChallenger] PROMOCION APROBADA #%d: Challenger (Loss: %.5f) supero a Champion (Loss: %.5f)",
                      m_promotionsCount, m_challengerLoss, m_championLoss);
@@ -141,6 +165,10 @@ public:
    int GetRejectionsCount() const { return m_rejectionsCount; }
    double GetChampionLoss() const { return m_championLoss; }
    double GetChallengerLoss() const { return m_challengerLoss; }
+   double GetChampionWinRate()   const { return m_championWinRate; }
+   double GetChallengerWinRate() const { return m_challengerWinRate; }
+   double GetChampionSharpe()    const { return m_championSharpe; }
+   double GetChallengerSharpe()  const { return m_challengerSharpe; }
 };
 
 #endif

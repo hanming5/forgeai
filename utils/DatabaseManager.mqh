@@ -1,8 +1,12 @@
 //+------------------------------------------------------------------+
 //|                                              DatabaseManager.mqh |
 //|                         ForgeAI Deep Learning Framework for MQL5 |
+//|                                                                  |
+//|  SQLite persistence: trade memory + key/value agent state.       |
+//|  Optional module: only programs that need a database pay for it. |
 //+------------------------------------------------------------------+
-#property copyright "ForgeAI"
+#ifndef FORGEAI_DATABASEMANAGER_MQH
+#define FORGEAI_DATABASEMANAGER_MQH
 
 //+------------------------------------------------------------------+
 //| CDatabaseManager: Handles SQLite persistence for the framework   |
@@ -233,3 +237,5 @@ bool CDatabaseManager::GetSymbolTimeframeStats(string symbol, string timeframe, 
    DatabaseFinalize(request);
    return (totalTrades > 0);
 }
+
+#endif // FORGEAI_DATABASEMANAGER_MQH

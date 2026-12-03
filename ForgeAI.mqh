@@ -1,27 +1,36 @@
 //+------------------------------------------------------------------+
 //|                                                       ForgeAI.mqh |
 //|                         ForgeAI Deep Learning Framework for MQL5 |
-//|                          https://github.com/ikhode/forgeai           |
+//|                          https://github.com/ikhode/forgeai        |
 //|                                          License: MIT             |
+//+------------------------------------------------------------------+
+//  PUBLIC API: this header is the ONLY supported entry point.
+//  Include it and nothing else:
+//      #include <ForgeAI/ForgeAI.mqh>
+//  The layout of this file is the module map; docs/ARCHITECTURE.md
+//  explains what belongs to the library and what does not.
+//
+//  Scope: small and medium CPU models (dense, 1D conv, LSTM/GRU,
+//  attention) trained or fine-tuned inside MetaTrader 5, with no DLL
+//  and no Python at runtime. It is not a research framework.
 //+------------------------------------------------------------------+
 #ifndef FORGEAI_MAIN_MQH
 #define FORGEAI_MAIN_MQH
-// 0.6.0 — Layer Normalization (CLayerNorm), 1D Self-Attention (CAttentionLayer),
-//         Learning Rate Schedulers (CCosineAnnealingLR, CReduceLROnPlateau, CStepLR),
-//         Gradient Clipping (CLIP_BY_VALUE, CLIP_BY_NORM), Class Weighting in CCategoricalCrossEntropy.
-// 0.5.0 — Recurrent (CLSTMLayer, CGRULayer with BPTT), Conv1D (CConv1DLayer, CMaxPool1DLayer),
-//         Functional API (CModel DAG network), Multi-Class Trading EA.
 
-//--- Core & Math Stability
-#include "core/Tensor.mqh"
-#include "core/MatrixOps.mqh"
+//--- Version: single source of truth (README/CHANGELOG must match)
+#define FORGEAI_VERSION_MAJOR  0
+#define FORGEAI_VERSION_MINOR  7
+#define FORGEAI_VERSION_PATCH  0
+#define FORGEAI_VERSION_STRING "0.7.0"
+
+//--- 1. Core numerics: math guards, activations, tensors, autodiff
 #include "core/MathOps.mqh"
 #include "core/Activations.mqh"
 #include "core/Initializers.mqh"
-#include "core/Serialization.mqh"
+#include "core/Serialization.mqh"      // pulls core/SecureIO.mqh
 #include "core/AutoDiff.mqh"
 
-//--- Layers
+//--- 2. Layers (all implement CBaseLayer)
 #include "layers/BaseLayer.mqh"
 #include "layers/DenseLayer.mqh"
 #include "layers/DropoutLayer.mqh"
@@ -33,11 +42,11 @@
 #include "layers/AttentionLayer.mqh"
 #include "layers/Bidirectional.mqh"
 
-//--- Models
+//--- 3. Models: sequential stack + functional DAG
 #include "models/Sequential.mqh"
 #include "models/Model.mqh"
 
-//--- Optimizers
+//--- 4. Optimizers and learning-rate schedulers
 #include "optimizers/BaseOptimizer.mqh"
 #include "optimizers/SGD.mqh"
 #include "optimizers/Adam.mqh"
@@ -45,43 +54,49 @@
 #include "optimizers/RMSProp.mqh"
 #include "optimizers/Schedulers.mqh"
 
-//--- Losses
+//--- 5. Losses and metrics
 #include "losses/BaseLoss.mqh"
 #include "losses/MSE.mqh"
 #include "losses/MAE.mqh"
 #include "losses/BinaryCrossEntropy.mqh"
 #include "losses/CategoricalCrossEntropy.mqh"
-
-//--- Metrics
 #include "metrics/BaseMetric.mqh"
 #include "metrics/Accuracy.mqh"
 #include "metrics/CategoricalAccuracy.mqh"
 #include "metrics/RSquared.mqh"
 #include "metrics/FinancialMetrics.mqh"
 
-//--- Callbacks
+//--- 6. Training callbacks
 #include "callbacks/BaseCallback.mqh"
 #include "callbacks/EarlyStopping.mqh"
 #include "callbacks/ModelCheckpoint.mqh"
 
-//--- Validation & Pipeline
+//--- 7. Validation and data preparation (leakage-aware)
 #include "validation/PurgedCV.mqh"
 #include "validation/FeatureImportance.mqh"
 #include "validation/WalkForwardEngine.mqh"
 #include "utils/DataUtils.mqh"
 #include "utils/Normalizer.mqh"
 #include "utils/DataPipeline.mqh"
-#include "utils/DatabaseManager.mqh"
 
-//--- Inferencia Ultra-Rapida
+//--- 8. Inference hot path for OnTick()
 #include "inference/InferenceEngine.mqh"
 
-//--- Feedback & Online Learning Anti-Collapse
+//--- 9. Online feedback and anti-collapse (champion/challenger)
 #include "feedback/ReplayBuffer.mqh"
 #include "feedback/AutoFeedback.mqh"
 #include "feedback/ChampionChallenger.mqh"
 
-//--- Reinforcement Learning & Non-Parametric Continuous Q-Learning
+//--- 10. Reinforcement learning (non-parametric continuous Q-learning)
 #include "rl/KNNQLearning.mqh"
 
-#endif
+//--- 11. Optional persistence: SQLite trade memory + agent state
+#include "utils/DatabaseManager.mqh"
+
+//--- 12. LEGACY: kept so existing user code still compiles.
+//        Neither module is used by the framework itself; prefer the
+//        native MQL5 vector/matrix types. See docs/ARCHITECTURE.md.
+#include "core/Tensor.mqh"       // CTensor (superseded by vector/matrix)
+#include "core/MatrixOps.mqh"    // MatVecMul/OuterAdd (superseded by matrix ops)
+
+#endif // FORGEAI_MAIN_MQH

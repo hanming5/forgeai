@@ -121,7 +121,7 @@ public:
    bool EvaluateWalkForward(CSequential *model, const matrix &X_full, const matrix &y_full,
                             int epochsPerSplit, int batchSize,
                             matrix &outOOSPredictions, vector &outSegmentLosses) {
-      if(CheckPointer(model) != POINTER_DYNAMIC) return false;
+      if(CheckPointer(model) == POINTER_INVALID) return false;
       int nSplits = GenerateSplits((int)X_full.Rows());
       if(nSplits == 0) return false;
 

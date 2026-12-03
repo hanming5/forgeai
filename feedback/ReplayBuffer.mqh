@@ -7,7 +7,6 @@
 #ifndef FORGEAI_REPLAYBUFFER_MQH
 #define FORGEAI_REPLAYBUFFER_MQH
 
-#include "../core/Tensor.mqh"
 #include "../core/MathOps.mqh"
 
 //+------------------------------------------------------------------+
@@ -302,6 +301,23 @@ public:
          ok = ok && (FileWriteInteger(fh, (int)featSize) > 0);
          for(ulong j = 0; j < featSize && ok; j++) ok = ok && (FileWriteDouble(fh, m_buffer[idx].features[j]) > 0);
       }
+
+      // Bloque de anclas (v0.7). Es un apendice opcional: un lector anterior
+      // solo consume las m_count experiencias online y cierra, asi que los
+      // archivos siguen siendo legibles en ambos sentidos.
+      ok = ok && (FileWriteInteger(fh, m_anchorCount) > 0);
+      for(int i = 0; i < m_anchorCount && ok; i++) {
+         ok = ok && (FileWriteLong(fh, (long)m_anchorBuffer[i].timestamp) > 0);
+         ok = ok && (FileWriteInteger(fh, m_anchorBuffer[i].direction) > 0);
+         ok = ok && (FileWriteDouble(fh, m_anchorBuffer[i].pnl) > 0);
+         ok = ok && (FileWriteDouble(fh, m_anchorBuffer[i].label) > 0);
+         ok = ok && (FileWriteDouble(fh, m_anchorBuffer[i].maxDrawdown) > 0);
+         ulong featSize = m_anchorBuffer[i].features.Size();
+         ok = ok && (FileWriteInteger(fh, (int)featSize) > 0);
+         for(ulong j = 0; j < featSize && ok; j++)
+            ok = ok && (FileWriteDouble(fh, m_anchorBuffer[i].features[j]) > 0);
+      }
+
       FileClose(fh);
       return ok;
    }
@@ -333,6 +349,32 @@ public:
          exp.isAnchor = false;
          Add(exp);
       }
+
+      // Bloque de anclas opcional. Un archivo escrito antes de v0.7 termina
+      // aqui: FileIsEnding devuelve true y el buffer queda sin anclas.
+      ClearAnchors();
+      if(!FileIsEnding(fh)) {
+         int anchorCount = FileReadInteger(fh);
+         if(anchorCount < 0) anchorCount = 0;
+         if(anchorCount > 100000) anchorCount = 100000;
+         for(int i = 0; i < anchorCount && !FileIsEnding(fh); i++) {
+            SFeedbackExperience exp;
+            exp.ticket = 0;
+            exp.timestamp = (datetime)FileReadLong(fh);
+            exp.direction = FileReadInteger(fh);
+            exp.pnl = FileReadDouble(fh);
+            exp.label = FileReadDouble(fh);
+            exp.maxDrawdown = FileReadDouble(fh);
+            int featSize = FileReadInteger(fh);
+            if(featSize < 0 || featSize > 65536) { FileClose(fh); return false; }
+            exp.features.Init((ulong)featSize);
+            for(int j = 0; j < featSize; j++) exp.features[j] = FileReadDouble(fh);
+            exp.isAnchor = true;
+            ArrayResize(m_anchorBuffer, m_anchorCount + 1);
+            m_anchorBuffer[m_anchorCount++] = exp;
+         }
+      }
+
       FileClose(fh);
       return true;
    }

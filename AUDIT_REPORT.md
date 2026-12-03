@@ -313,6 +313,18 @@ now also prints the hardware it ran on and measures training throughput.
 | Training (3 epochs x 2,000 samples) | 28.1 ms / 213,508 samples/s |
 
 Hardware: MT5 build 6230, x64, 16 CPU cores, 16 GB RAM,
-`TERMINAL_OPENCL_SUPPORT = no`. Suite totals are now 277 checks across eight
-audit scripts (see `FEATURE_STATUS.md`), and every script compiles with 0 errors
-and 0 warnings.
+`TERMINAL_OPENCL_SUPPORT = no`.
+
+> **Latency figures above are one historical run, kept for provenance.** They are
+> superseded by `docs/benchmarks.md`, which publishes three runs side by side and
+> a min–max range per architecture, because three runs of the same binary on the
+> same host spread by 20–32%. Quote the range, not these point values.
+
+**Current totals (2026-12-03 re-execution):** 450 checks across ten audit suites
+plus `Bench_Inference`, 0 failures — `Audit01` 70, `Audit02` 45, `Audit03` 90,
+`Audit04` 21, `Audit05` 9, `Audit06` 8, `Audit07` 14, `Audit08` 14, `Audit09` 23,
+`Audit10` 141, `Bench_Inference` 15. Every program compiled with 0 errors and
+0 warnings immediately before the run. The earlier "277 checks across eight
+scripts" figure in this report was incomplete: `Audit09` and `Audit10` did not
+exist when it was written. See `FEATURE_STATUS.md` and
+`MQL5/Files/ForgeAI_Audit_Matrix.txt`.

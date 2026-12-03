@@ -7,8 +7,10 @@
 #ifndef FORGEAI_KNNQLEARNING_MQH
 #define FORGEAI_KNNQLEARNING_MQH
 
-#include "../core/Tensor.mqh"
 #include "../core/MathOps.mqh"
+
+
+
 
 //+------------------------------------------------------------------+
 //| Políticas de Exploración para Reinforcement Learning             |

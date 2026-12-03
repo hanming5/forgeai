@@ -316,7 +316,7 @@ public:
 
    bool ApplyFeedbackExplicit(const ulong ticket, const int direction, const double pnl,
                               const double entryProb, const vector &feat, const double maxDrawdown = 0.0) {
-      if(!m_enabled || feat.Size() == 0 || CheckPointer(m_model) != POINTER_DYNAMIC) return false;
+      if(!m_enabled || feat.Size() == 0 || CheckPointer(m_model) == POINTER_INVALID) return false;
       // Dimension distinta a la del modelo: ni EvaluateLoss ni Fit tienen sentido
       if((int)feat.Size() != m_model.InputSize()) {
          PrintFormat("[ForgeAI AutoFeedback] Trade #%I64u descartado: %d features, el modelo espera %d.",

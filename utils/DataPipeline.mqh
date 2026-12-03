@@ -76,6 +76,20 @@ public:
    }
 
    bool IsFitted() const { return m_isFitted; }
+
+   //--- Accessors so the fitted statistics can be persisted next to the model.
+   //--- Without them an EA cannot reload a trained model and keep predicting
+   //--- consistently: the same mean/std must be applied to live features.
+   vector Mean() const { return m_mean; }
+   vector Std()  const { return m_std; }
+
+   bool SetMeanStd(const vector &mean, const vector &std) {
+      if(mean.Size() == 0 || mean.Size() != std.Size()) return false;
+      m_mean = mean;
+      m_std  = std;
+      m_isFitted = true;
+      return true;
+   }
 };
 
 //+------------------------------------------------------------------+

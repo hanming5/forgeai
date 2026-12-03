@@ -578,7 +578,41 @@ def process_request(req):
     method = req.get("method")
     params = req.get("params", {})
 
-    if method == "tools/list":
+def process_request(req):
+    req_id = req.get("id")
+    method = req.get("method")
+    params = req.get("params", {})
+
+    if method == "initialize":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "protocolVersion": params.get("protocolVersion", "2024-11-05"),
+                "capabilities": {
+                    "tools": {}
+                },
+                "serverInfo": {
+                    "name": "ForgeAI-MetaEditor-CLI",
+                    "version": "0.7.0"
+                }
+            }
+        }
+    elif method == "notifications/initialized" or method == "initialized":
+        if req_id is not None:
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {}
+            }
+        return None
+    elif method == "ping":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {}
+        }
+    elif method == "tools/list":
         return {
             "jsonrpc": "2.0",
             "id": req_id,
@@ -639,8 +673,9 @@ def main():
                 continue
             req = json.loads(line)
             resp = process_request(req)
-            sys.stdout.write(json.dumps(resp) + "\n")
-            sys.stdout.flush()
+            if resp is not None:
+                sys.stdout.write(json.dumps(resp) + "\n")
+                sys.stdout.flush()
         except Exception as e:
             err_resp = {
                 "jsonrpc": "2.0",

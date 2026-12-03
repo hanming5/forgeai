@@ -7,7 +7,7 @@
   <b>Train and run neural networks inside MetaTrader 5. Pure MQL5. No DLLs. No Python.</b>
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.6.1-orange" alt="version">
+  <img src="https://img.shields.io/badge/version-0.7.0-orange" alt="version">
   <img src="https://img.shields.io/badge/build-6230%20x64-green" alt="build">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="license">
   <img src="https://img.shields.io/badge/platform-MetaTrader%205-purple" alt="platform">
@@ -51,6 +51,24 @@ MetaTrader 5 can run ONNX models natively, and for many projects the best workfl
 **In short:** ForgeAI is for traders and developers who want a small, transparent, dependency-free learning stack that lives entirely inside MetaTrader, including the training loop.
 
 > **Honest scope:** ForgeAI targets small to medium models (dense, LSTM/GRU, 1D conv) on CPU. It will not replace PyTorch for large-scale research, and no framework makes a strategy profitable by itself.
+
+## Where things live
+
+| Path | Purpose |
+|---|---|
+| `ForgeAI.mqh` | The only supported entry point; its include order is the module map. |
+| `core/ layers/ models/ optimizers/ losses/ metrics/` | The library itself. |
+| `validation/ inference/ feedback/ rl/ utils/` | Optional layers: leakage-aware validation, hot-path inference, online learning, RL, persistence. |
+| `docs/ARCHITECTURE.md` | The contract: scope, dependency direction, conventions, what must not enter the library. |
+| `Scripts/ForgeAI_Audit/` | Canonical test tree (`Audit01`-`Audit10`, `Bench_Inference`). |
+| `examples/` | Official example EAs, including `MultiClassLSTM_EA.mq5` — the full pipeline from the article. |
+| `docs/roadmap/` | Product vision (ForgeAI Studio). Not a library specification. |
+
+Every module ships with a suite, and every change must keep
+`Scripts/ForgeAI_Audit/`, `tests/` and `examples/` at **0 errors, 0 warnings**.
+The framework is `ForgeAI.mqh` plus the module folders plus `examples/` and
+`tests/`. No trading strategy is distributed with it.
+
  
 ---
 
@@ -64,7 +82,7 @@ MetaTrader 5 can run ONNX models natively, and for many projects the best workfl
 - **Financial Quantitative Metrics:** Sharpe Ratio, Sortino Ratio, Max Drawdown (Pct/Abs), Profit Factor, Expectancy, Recovery Factor
 - **Numerical guards** for live trading (NaN/Inf containment)
 - **Validation for time series:** `CPurgedKFold` (purge + embargo), `CWalkForwardEngine` (expanding & sliding OOS splits), permutation feature importance, out-of-sample scalers
-- **Persistence:** binary v2, plus authenticated and encrypted v3, with atomic writes
+- **Persistence:** binary v2 (plain), plus authenticated v3 (SHA-256 counter-mode keystream + tag, atomic writes). Protects model files from casual copying; not a defence against a decompiled `.ex5`.
 - **`CInferenceEngine`:** frozen, allocation-light hot path for tick-by-tick prediction
 - **Replay buffer & Continual Learning:** `CAutoFeedback` with FixMatch confidence filtering, anchor grounding, and `CChampionChallenger` rollback safeguards against degradation
   Roadmap items (OpenCL acceleration, AutoML, more layers) are tracked in [ROADMAP.md](ROADMAP.md).
@@ -78,9 +96,9 @@ MetaTrader 5 can run ONNX models natively, and for many projects the best workfl
 Download or clone ForgeAI into your terminal's data folder:
 
 ```
-MQL5/Include/ForgeAI/        <- library
-MQL5/Scripts/ForgeAI_Audit/  <- audit suites
-MQL5/Experts/ForgeAI/        <- example EAs
+MQL5/Include/ForgeAI/        <- the library
+MQL5/Scripts/ForgeAI_Audit/  <- the audit suites
+MQL5/Include/ForgeAI/examples/  <- example EAs (copy to MQL5/Experts/ to compile as an EA)
 ```
 
 (In MetaEditor: *File → Open Data Folder*.)
@@ -116,14 +134,16 @@ vector probs;
 engine.PredictFastVector(X_live, probs);   // probs[0]=BUY, [1]=SELL, [2]=HOLD
 ```
 
-Full working example: [`Experts/ForgeAI/ForgeAI_MultiClass_Production_EA.mq5`](Experts/ForgeAI/ForgeAI_MultiClass_Production_EA.mq5)
-<!-- Verified 2026-12-01: Experts/ForgeAI/ForgeAI_MultiClass_Production_EA.mq5 exists and compiles. -->
+Full working example: [`examples/MultiClassLSTM_EA.mq5`](examples/MultiClassLSTM_EA.mq5) — the complete pipeline from the article (features, purge-gap split, out-of-sample scaling, LSTM, frozen inference, model + scaler persistence) as a runnable EA with a mandatory stop loss and take profit.
+
+That example also demonstrates the discipline the library is built around: it evaluates the trained model against the majority-class baseline on unseen bars and **refuses to trade** if it does not beat it. With default settings on EURUSD H1 it does not beat the baseline, and it takes zero trades. That is the intended behaviour, not a bug.
+<!-- Verified 2026-12-03: examples/MultiClassLSTM_EA.mq5 compiles 0 errors / 0 warnings; Strategy Tester run EURUSD H1 2026.11.01-2026.12.01 => accuracy 44.47% vs baseline 45.57% (edge -1.09 pp), 0 trades. -->
  
 ---
 
 ## Validation you can reproduce
 
-Trust in a numerical library comes from checks, not claims. ForgeAI ships nine audit suites that you can run yourself in MetaEditor:
+Trust in a numerical library comes from checks, not claims. ForgeAI ships ten audit suites plus a benchmark harness that you can run yourself in MetaEditor:
 
 | Suite                       | What it checks                                                        |
 | --------------------------- | --------------------------------------------------------------------- |
@@ -136,13 +156,15 @@ Trust in a numerical library comes from checks, not claims. ForgeAI ships nine a
 | `Audit07_FinancialML`       | Sharpe, Sortino, MaxDD, Profit Factor, Walk-Forward & Champion/Challenger |
 | `Audit08_v060`              | LayerNorm, self-attention, LR schedulers, gradient clipping, class weights |
 | `Audit09_Bidirectional`     | BiLSTM / BiGRU shapes, both-direction gradients, `returnSequences` BPTT    |
+| `Audit10_Coverage`          | normalizers, OOS scaler, data utils, inference, replay buffer, SQLite, purged CV, walk-forward, schedulers, checkpoints, encrypted persistence |
+| `Bench_Inference`           | frozen inference latency / throughput assertions                        |
 
 <!-- CI: .github/workflows/forgeai-ci.yml runs the MetaEditor compile gate on a Windows runner when the repository variable METAEDITOR_PATH is set. Local usage: tools/ci/run_audits.ps1 (see docs/ci.md). -->
-Latest recorded run (v0.6.1 + v0.7.0 bidirectional layers): **300 checks across nine suites, 0 failures.**
-Most recent suites re-run and verified end to end: `Audit05_Recurrent` (9/9),
-`Audit06_ConvAndFunctional` (10/10), `Audit07_FinancialML` (12/12),
-`Audit08_v060` (20/20), `Audit09_Bidirectional` (23/23) and `Bench_Inference` (11/11). All audit scripts compile
-with 0 errors and 0 warnings.
+Latest recorded run (v0.7.0, MT5 build 6230 x64, 2026-12-03): **450 checks across ten suites plus the benchmark harness, 0 failures.** Every program compiled at 0 errors / 0 warnings immediately before the run, and each suite appends its verdict to the append-only artifact `MQL5/Files/ForgeAI_Audit_Matrix.txt`, so you can regenerate and diff the whole matrix yourself.
+
+Per-suite: `Audit01` 70, `Audit02` 45, `Audit03` 90, `Audit04` 21, `Audit05` 9, `Audit06` 8, `Audit07` 14, `Audit08` 14, `Audit09` 23, `Audit10` 141, `Bench_Inference` 15. `tests/TestKNNQLearning` adds 13 more (verified separately, 13/13) but is not an `AuditHarness` suite, so it is not counted in the 450.
+
+Benchmarks are published as three-run ranges, not best cases: see [docs/benchmarks.md](docs/benchmarks.md).
 
 Reproduce the compile gate yourself (fails unless every program is clean):
 
