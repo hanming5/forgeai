@@ -62,7 +62,7 @@ function updateHeroCodeComments(lang) {
       c2: "// 2. Compile with Adam, Categorical Cross Entropy & Accuracy",
       c3: "// 10 timesteps x 4 features",
       c4: "// 3. Train without temporal look-ahead leakage",
-      c5: "// Freeze model for ultra-fast tick prediction (~1.8 µs latency)",
+      c5: "// Freeze model for ultra-fast tick prediction (1.2–1.6 µs latency)",
       c6: "// Functional Multi-Input DAG Model"
     },
     es: {
@@ -70,7 +70,7 @@ function updateHeroCodeComments(lang) {
       c2: "// 2. Compilar con Adam, Categorical Cross Entropy y Accuracy",
       c3: "// 10 pasos de tiempo x 4 características",
       c4: "// 3. Entrenar sin fugas temporales de anticipación",
-      c5: "// Congelar modelo para predicción de tick ultrarrápida (~1.8 µs de latencia)",
+      c5: "// Congelar modelo para predicción de tick ultrarrápida (1.2–1.6 µs de latencia)",
       c6: "// Modelo Funcional DAG de Múltiples Entradas"
     },
     pt: {
@@ -78,7 +78,7 @@ function updateHeroCodeComments(lang) {
       c2: "// 2. Compilar com Adam, Categorical Cross Entropy e Acurácia",
       c3: "// 10 passos de tempo x 4 recursos",
       c4: "// 3. Treinar sem vazamentos temporais de antecipação",
-      c5: "// Congelar modelo para predição ultrarrápida por tick (~1.8 µs de latência)",
+      c5: "// Congelar modelo para predição ultrarrápida por tick (1.2–1.6 µs de latência)",
       c6: "// Modelo Funcional DAG de Múltiples Entradas"
     },
     ru: {
@@ -86,7 +86,7 @@ function updateHeroCodeComments(lang) {
       c2: "// 2. Компиляция с Adam, Categorical Cross Entropy и Accuracy",
       c3: "// 10 шагов во времени x 4 фактора",
       c4: "// 3. Обучение без заглядывания в будущее",
-      c5: "// Заморозка модели для сверхбыстрого инференса (~1.8 мкс задержка)",
+      c5: "// Заморозка модели для сверхбыстрого инференса (1.2–1.6 мкс задержка)",
       c6: "// Функциональная модель DAG с несколькими входами"
     },
     zh: {
@@ -94,7 +94,7 @@ function updateHeroCodeComments(lang) {
       c2: "// 2. 配置 Adam 优化器、交叉熵损失函数与准确率评估",
       c3: "// 10 个时间步长 x 4 特征维度",
       c4: "// 3. 无时间序列前瞻泄露训练",
-      c5: "// 冻结模型图以在 OnTick 中实现极速 Tick 预测 (~1.8 µs 延迟)",
+      c5: "// 冻结模型图以在 OnTick 中实现极速 Tick 预测 (1.2–1.6 µs 延迟)",
       c6: "// 函数式多输入 DAG 图结构模型"
     },
     de: {
@@ -102,7 +102,7 @@ function updateHeroCodeComments(lang) {
       c2: "// 2. Mit Adam, Categorical Cross Entropy & Accuracy kompilieren",
       c3: "// 10 Zeitschritte x 4 Features",
       c4: "// 3. Trainieren ohne temporale Look-Ahead-Lecks",
-      c5: "// Modell einfrieren für ultraschnelle Tick-Vorhersage (~1.8 µs Latenz)",
+      c5: "// Modell einfrieren für ultraschnelle Tick-Vorhersage (1.2–1.6 µs Latenz)",
       c6: "// Funktionales Multi-Input DAG-Modell"
     }
   };
@@ -662,7 +662,7 @@ function generateFullEAMQL5Code() {
   code += `   model.Compile(new ${optName}(${lr}), new ${lossName}(), new CCategoricalAccuracy());\n`;
   code += `   model.Build(${totalInputDim}); // ${timesteps} timesteps x ${featuresPerStep} features\n\n`;
 
-  code += `   // 3. Freeze Model Graph for Zero-Latency OnTick Inference (~1.8 µs)\n`;
+  code += `   // 3. Freeze Model Graph for Microsecond OnTick Inference (1.2–1.6 µs)\n`;
   code += `   if(!g_engine.Freeze(model)) {\n`;
   code += `      Print("Error freezing ${eaName} inference engine!");\n`;
   code += `      return INIT_FAILED;\n`;
@@ -927,7 +927,7 @@ if (addSoftmaxBtn) {
 if (exportJsonBtn) {
   exportJsonBtn.addEventListener('click', () => {
     const modelConfig = {
-      version: '0.6.0',
+      version: '0.7.0',
       eaName: document.getElementById('ea-name-input')?.value || 'ForgeAI_Custom_EA',
       timeframe: document.getElementById('ea-tf-select')?.value || 'PERIOD_M5',
       lotSize: parseFloat(document.getElementById('ea-lot-input')?.value || '0.01'),

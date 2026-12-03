@@ -10,7 +10,7 @@
  *   - All 4 Loss Functions (MSE, MAE, BinaryCrossEntropy, CategoricalCrossEntropy)
  *   - All 9 Metrics (Accuracy, CategoricalAccuracy, RSquared, Sharpe, Sortino, MaxDD, ProfitFactor, Expectancy, RecoveryFactor)
  *   - All 3 Time-Series Validators (CPurgedKFold, CWalkForwardEngine, Permutation FeatureImportance)
- *   - Ultra-Fast Inference Engine (CInferenceEngine ~1.2µs)
+ *   - Ultra-Fast Inference Engine (CInferenceEngine 1.2-1.6 us)
  *   - Continual Learning & Feedback (CAutoFeedback, CReplayBuffer, CChampionChallenger)
  *   - Encryption & Persistence (CSecureIO v3, CDatabaseManager)
  * - Full MCP Protocol Spec (2024-11-05): Tools, Prompts, Resources
@@ -1471,10 +1471,10 @@ function handleSystemInfo() {
     framework: "ForgeAI Deep Learning Framework (Pure MQL5)",
     model_engines: ["CSequential (linear stack)", "CModel (functional DAG)"],
     inference_latency: {
-      dense_mlp: "~1.201 µs (832,501 preds/s)",
-      conv1d: "~3.191 µs (313,411 preds/s)",
-      attention: "~2.260 µs (442,576 preds/s)",
-      bilstm: "~21.776 µs (45,922 preds/s)"
+      dense_mlp: "1.20-1.58 us (632k-833k preds/s)",
+      conv1d: "3.19-4.08 us (245k-313k preds/s)",
+      attention: "2.26-2.76 us (362k-443k preds/s)",
+      bilstm: "21.78-25.30 us (39.5k-45.9k preds/s)"
     },
     supported_layers: [
       "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM",
@@ -1488,7 +1488,7 @@ function handleSystemInfo() {
     metrics: ["CAccuracy", "CCategoricalAccuracy", "CRSquared", "CSharpeRatio", "CSortinoRatio", "CMaxDrawdown", "CProfitFactor", "CExpectancy", "CRecoveryFactor"],
     validation_engines: ["CPurgedKFold (purge + embargo)", "CWalkForwardEngine (expanding/sliding OOS)", "Permutation FeatureImportance"],
     continual_learning: ["CAutoFeedback (FixMatch confidence filtering + anchors)", "CChampionChallenger (Sharpe rollback protection)", "CReplayBuffer"],
-    persistence: ["CSecureIO (v3 encrypted/authenticated binary storage)", "CDatabaseManager (SQLite agent logging)"]
+    persistence: ["CSecureIO (v3 authenticated binary storage: SHA-256 counter-mode + tag)", "CDatabaseManager (SQLite agent logging)"]
   };
 }
 
@@ -1866,7 +1866,7 @@ function handleGetModuleReference(moduleName) {
     },
     inference: {
       headers: ["inference/InferenceEngine.mqh"],
-      description: "Frozen, allocation-light hotpath inference engine (~1.2µs) designed specifically for OnTick() execution without dynamic memory allocation.",
+      description: "Frozen, allocation-light hotpath inference engine (1.2-1.6 us) designed specifically for OnTick() execution without dynamic memory allocation.",
       sample: "CInferenceEngine engine; engine.Freeze(&model); engine.PredictFastVector(features, probs);"
     },
     feedback: {
@@ -1876,7 +1876,7 @@ function handleGetModuleReference(moduleName) {
     },
     persistence: {
       headers: ["core/Serialization.mqh", "core/SecureIO.mqh", "utils/DatabaseManager.mqh"],
-      description: "Persistence engine v3 with atomic binary write guards, AES-like XOR encryption, SHA256/checksum authentication, and SQLite CDatabaseManager agent logging.",
+      description: "Persistence engine v3 with atomic binary write guards, SHA-256 counter-mode keystream (not AES) plus an authentication tag, and SQLite CDatabaseManager agent logging.",
       sample: "model.SaveWeightsSecure(filename, key, label); model.LoadWeightsSecure(filename, key, label);"
     },
     utils: {
@@ -2116,7 +2116,7 @@ async function processJsonRpcRequest(rpcReq) {
               {
                 uri,
                 mimeType: "text/markdown",
-                text: "# ForgeAI v0.7.0 Architecture Overview\n\n- **Zero-Latency CInferenceEngine**: ~1.2µs execution hotpath.\n- **Temporal Self-Attention**: `CAttentionLayer` for multi-candle context.\n- **Bidirectional Recurrent Layers**: `CBidirectionalLSTM` and `CBidirectionalGRU`.\n- **Time-Series Validation**: `CPurgedKFold` (purge + embargo) and `CWalkForwardEngine`.\n- **Continual Learning**: `CAutoFeedback` with FixMatch confidence filtering & `CChampionChallenger` rollback.\n"
+                text: "# ForgeAI v0.7.0 Architecture Overview\n\n- **Frozen CInferenceEngine**: 1.2-1.6 us measured hot path (three-run range, see docs/benchmarks.md).\n- **Temporal Self-Attention**: `CAttentionLayer` for multi-candle context.\n- **Bidirectional Recurrent Layers**: `CBidirectionalLSTM` and `CBidirectionalGRU`.\n- **Time-Series Validation**: `CPurgedKFold` (purge + embargo) and `CWalkForwardEngine`.\n- **Continual Learning**: `CAutoFeedback` with FixMatch confidence filtering & `CChampionChallenger` rollback.\n"
               }
             ]
           }
@@ -2131,7 +2131,7 @@ async function processJsonRpcRequest(rpcReq) {
               {
                 uri,
                 mimeType: "text/markdown",
-                text: "# ForgeAI CInferenceEngine Latency Benchmarks (MT5 x64 CPU)\n\n| Architecture | Latency (µs) | Throughput (preds/s) |\n|---|---|---|\n| Dense MLP 20-64-32-3 | 1.201 µs | 832,501 |\n| Self-Attention + LN | 2.260 µs | 442,576 |\n| Conv1D 10x4 | 3.191 µs | 313,411 |\n| BiLSTM 10x4 | 21.776 µs | 45,922 |\n"
+                text: "# ForgeAI CInferenceEngine Latency Benchmarks (MT5 x64 CPU, three runs, min-max)\n\n| Architecture | Latency (µs) | Throughput (preds/s) |\n|---|---|---|\n| Dense MLP 20-64-32-3 | 1.20-1.58 µs | 632k-833k |\n| Self-Attention + LN | 2.26-2.76 µs | 362k-443k |\n| Conv1D 10x4 | 3.19-4.08 µs | 245k-313k |\n| BiLSTM 10x4 | 21.78-25.30 µs | 39.5k-45.9k |\n"
               }
             ]
           }
@@ -2146,7 +2146,7 @@ async function processJsonRpcRequest(rpcReq) {
               {
                 uri,
                 mimeType: "text/markdown",
-                text: "# ForgeAI Complete 10-Module Catalog\n\n1. **Core & Math**: Tensor, MatrixOps, MathOps, Activations, Initializers, AutoDiff\n2. **Layers**: Dense, LSTM, GRU, BiLSTM, BiGRU, Conv1D, MaxPool1D, LayerNorm, Attention, Softmax, Dropout\n3. **Models**: CSequential, CModel (Functional DAG)\n4. **Optimizers**: SGD, Adam, AdamW, RMSProp, CosineAnnealing, ReduceLROnPlateau, StepLR\n5. **Losses & Metrics**: MSE, MAE, Binary/Categorical CrossEntropy, Accuracy, Sharpe, Sortino, MaxDD, ProfitFactor\n6. **Validation**: PurgedKFold, WalkForwardEngine, FeatureImportance, Normalizer\n7. **Inference**: CInferenceEngine (frozen hotpath ~1.2µs)\n8. **Feedback**: ReplayBuffer, AutoFeedback, ChampionChallenger\n9. **Persistence**: CSecureIO (v3 encrypted/authenticated binary storage), CDatabaseManager\n10. **Utils**: CMinMaxNormalizer, CStandardScaler, CRobustScaler, CDataPipeline\n"
+                text: "# ForgeAI Complete 10-Module Catalog\n\n1. **Core & Math**: Tensor, MatrixOps, MathOps, Activations, Initializers, AutoDiff\n2. **Layers**: Dense, LSTM, GRU, BiLSTM, BiGRU, Conv1D, MaxPool1D, LayerNorm, Attention, Softmax, Dropout\n3. **Models**: CSequential, CModel (Functional DAG)\n4. **Optimizers**: SGD, Adam, AdamW, RMSProp, CosineAnnealing, ReduceLROnPlateau, StepLR\n5. **Losses & Metrics**: MSE, MAE, Binary/Categorical CrossEntropy, Accuracy, Sharpe, Sortino, MaxDD, ProfitFactor\n6. **Validation**: PurgedKFold, WalkForwardEngine, FeatureImportance, Normalizer\n7. **Inference**: CInferenceEngine (frozen hotpath 1.2-1.6 us)\n8. **Feedback**: ReplayBuffer, AutoFeedback, ChampionChallenger\n9. **Persistence**: CSecureIO (v3 authenticated binary storage: SHA-256 counter-mode + tag), CDatabaseManager\n10. **Utils**: CMinMaxNormalizer, CStandardScaler, CRobustScaler, CDataPipeline\n"
               }
             ]
           }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="ForgeAI v0.7.0 - Native, high-performance deep learning framework for MetaTrader 5 (MQL5). Build LSTM, GRU, Bidirectional, Conv1D, and Functional DAG neural networks directly inside MT5 with zero latency." />
+  <meta name="description" content="ForgeAI v0.7.0 - Native, high-performance deep learning framework for MetaTrader 5 (MQL5). Build LSTM, GRU, Bidirectional, Conv1D, and Functional DAG neural networks directly inside MT5 with microsecond latency." />
   <meta name="keywords" content="MQL5, MetaTrader 5, Neural Networks, Deep Learning, LSTM, GRU, Conv1D, Bidirectional, Quantitative Trading, Algorithmic Trading, AI Trading, Expert Advisors" />
   <meta name="author" content="ForgeAI Contributors" />
   <title>ForgeAI v0.7.0 | Native MQL5 Deep Learning Framework</title>
@@ -66,7 +66,7 @@
         <div class="nav-cta">
           <a href="https://github.com/ikhode/forgeai" target="_blank" rel="noopener" class="btn btn-nav">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.2–1.632.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.2–1.655 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
             </svg>
             GitHub
           </a>
@@ -80,10 +80,10 @@
     <header class="hero reveal">
       <div class="hero-badge">
         <span class="badge-dot"></span>
-        <span data-i18n="hero_badge">Audit Verified v0.6.0: 278/278 Automated Checks Passed (0 Failures)</span>
+        <span data-i18n="hero_badge">Audit Verified v0.7.0: 450/450 Automated Checks Passed (0 Failures)</span>
       </div>
 
-      <h1><span data-i18n="hero_title_1">Forge Intelligent Strategies</span> <br/><span class="text-gradient" data-i18n="hero_title_2">With Zero Latency.</span></h1>
+      <h1><span data-i18n="hero_title_1">Forge Intelligent Strategies</span> <br/><span class="text-gradient" data-i18n="hero_title_2">With Microsecond Latency.</span></h1>
 
       <p class="subtitle" data-i18n="hero_subtitle">
         Build, train, and deploy LSTM, GRU, Conv1D, and Multi-Class neural networks directly inside MetaTrader 5.
@@ -141,7 +141,7 @@
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
             </svg>
           </div>
-          <span class="highlight-val">1.8 µs</span>
+          <span class="highlight-val">1.2–1.6 µs</span>
           <span class="highlight-lbl" data-i18n="stat_latency_lbl">CInferenceEngine Tick Latency</span>
         </div>
         <div class="highlight-item">
@@ -189,7 +189,7 @@
           </div>
           <div class="code-tabs">
             <button class="code-tab active" data-tab="tab-train" data-i18n="tab_build">1. Build LSTM & Softmax</button>
-            <button class="code-tab" data-tab="tab-inference" data-i18n="tab_ontick">2. Zero-Latency OnTick</button>
+            <button class="code-tab" data-tab="tab-inference" data-i18n="tab_ontick">2. Microsecond OnTick</button>
             <button class="code-tab" data-tab="tab-functional" data-i18n="tab_dag">3. Functional DAG API</button>
           </div>
           <button class="btn-icon" id="copy-btn" title="Copy code snippet" data-i18n="copy_btn">Copy</button>
@@ -224,7 +224,7 @@ model.<span class="code-fn">Fit</span>(X_train, Y_train, <span class="code-num">
    <span class="code-class">CSequential</span> *model = <span class="code-keyword">new</span> <span class="code-class">CSequential</span>();
    model.<span class="code-fn">LoadFromFile</span>(<span class="code-string">"ForgeAI_LSTM_Gold.bin"</span>);
 
-   <span class="code-comment" id="hero-code-cmt-5">// Freeze model for ultra-fast tick prediction (~1.8 µs latency)</span>
+   <span class="code-comment" id="hero-code-cmt-5">// Freeze model for ultra-fast tick prediction (1.2–1.6 µs latency)</span>
    g_engine.<span class="code-fn">Freeze</span>(model);
    <span class="code-keyword">return</span> <span class="code-type">INIT_SUCCEEDED</span>;
 }
@@ -327,9 +327,9 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
                 <path d="M12 6v6l4 2"></path>
               </svg>
             </div>
-            <span class="feature-tag tag-green" data-i18n="f4_tag">~1.8 µs Latency</span>
+            <span class="feature-tag tag-green" data-i18n="f4_tag">1.2–1.6 µs Latency</span>
           </div>
-          <h3 data-i18n="f4_title">Inference Engine (~1.8 µs)</h3>
+          <h3 data-i18n="f4_title">Inference Engine (1.2–1.6 µs)</h3>
           <p data-i18n="f4_desc">Dedicated <code>CInferenceEngine</code> freezes model weight graphs for zero-overhead tick processing inside <code>OnTick()</code> without memory allocation lag.</p>
         </div>
 
@@ -456,7 +456,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
           <div class="step-num">4</div>
           <div class="step-content">
             <h3 data-i18n="step4_title">Execute Live In OnTick()</h3>
-            <p data-i18n="step4_desc">Freeze your model into <code>CInferenceEngine</code> for real-time tick signals with ~1.8 µs latency during live execution.</p>
+            <p data-i18n="step4_desc">Freeze your model into <code>CInferenceEngine</code> for real-time tick signals with 1.2–1.6 µs latency during live execution.</p>
             <div class="step-code">
               <code>vector probs;<br/>g_engine.PredictFastVector(liveInputVector, probs);<br/>if(probs[0] &gt; 0.55) OpenBuyOrder();</code>
             </div>
@@ -652,7 +652,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
     <section id="api" class="section reveal">
       <div class="section-header">
         <h2 class="section-title" data-i18n="api_title">API Documentation</h2>
-        <p class="section-subtitle" data-i18n="api_subtitle">Complete reference manual for all core classes and modules in ForgeAI v0.5.0.</p>
+        <p class="section-subtitle" data-i18n="api_subtitle">Complete reference manual for all core classes and modules in ForgeAI v0.7.0.</p>
       </div>
 
       <!-- Search & Filters -->
@@ -773,7 +773,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="api-tag tag-inf" data-i18n="cat_inference">Inference</span>
             <h3>CInferenceEngine</h3>
           </div>
-          <p class="api-desc" data-i18n="api_inf_desc">Ultra-fast frozen forward pass execution engine designed for tick-level latency performance (~1.8 µs) inside OnTick().</p>
+          <p class="api-desc" data-i18n="api_inf_desc">Ultra-fast frozen forward pass execution engine designed for tick-level latency performance (1.2–1.6 µs) inside OnTick().</p>
           <div class="api-methods">
             <div class="method-item">
               <code>bool Freeze(CSequential *model)</code>
@@ -856,7 +856,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
       <div class="examples-grid">
         <div class="example-card">
           <div class="example-header">
-            <span class="example-badge" style="background:#00e676; color:#000;">Multi-Class v0.5.0</span>
+            <span class="example-badge" style="background:#00e676; color:#000;">Multi-Class v0.7.0</span>
             <h3>ForgeAI_MultiClass_Production_EA.mq5</h3>
           </div>
           <p data-i18n="ea1_desc">Production Multi-Class (BUY / SELL / HOLD) Expert Advisor combining <code>CLSTMLayer</code>, <code>CSoftmaxLayer</code>, <code>CCategoricalCrossEntropy</code>, and <code>CInferenceEngine</code>.</p>
@@ -919,7 +919,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-answer">
-            <p data-i18n="a2">Yes! In v0.5.0, ForgeAI provides native <code>CLSTMLayer</code> and <code>CGRULayer</code> with complete Backpropagation Through Time (BPTT), as well as 1D temporal convolution (<code>CConv1DLayer</code>) and max pooling.</p>
+            <p data-i18n="a2">Yes! In v0.7.0, ForgeAI provides native <code>CLSTMLayer</code> and <code>CGRULayer</code> with complete Backpropagation Through Time (BPTT), as well as 1D temporal convolution (<code>CConv1DLayer</code>) and max pooling.</p>
           </div>
         </div>
 
@@ -929,7 +929,7 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-answer">
-            <p data-i18n="a3">With <code>CInferenceEngine</code>, the model weight graph is frozen and memory buffers are pre-allocated. Forward predictions run in ~1.8 microseconds per tick (0.0ms delay), making it ideal for high-frequency tick processing.</p>
+            <p data-i18n="a3">With <code>CInferenceEngine</code>, the model weight graph is frozen and memory buffers are pre-allocated. Forward predictions run in 1.2–1.6 microseconds per tick (0.0ms delay), making it ideal for high-frequency tick processing.</p>
           </div>
         </div>
       </div>

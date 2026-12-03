@@ -9,9 +9,9 @@ export const translations = {
     nav_faq: "FAQ",
 
     // Hero Section
-    hero_badge: "Audit Verified v0.7.0: 300/300 Automated Checks Passed (0 Failures)",
+    hero_badge: "Audit Verified v0.7.0: 450/450 Automated Checks Passed (0 Failures)",
     hero_title_1: "Forge Intelligent Strategies",
-    hero_title_2: "With Zero Latency.",
+    hero_title_2: "With Microsecond Latency.",
     hero_subtitle: "Build, train, and deploy LSTM, GRU, Bidirectional, Conv1D, LayerNorm, Self-Attention, and Multi-Class neural networks directly inside MetaTrader 5. No external Python scripts, no DLLs, no inter-process communication overhead — pure native MQL5 performance.",
     btn_get_started: "Get Started",
     btn_model_builder: "EA Studio Generator",
@@ -31,7 +31,7 @@ export const translations = {
 
     // Hero Code Tabs
     tab_build: "1. Build LSTM & Softmax",
-    tab_ontick: "2. Zero-Latency OnTick",
+    tab_ontick: "2. Microsecond OnTick",
     tab_dag: "3. Functional DAG API",
     copy_btn: "Copy",
     copied_btn: "Copied!",
@@ -48,9 +48,9 @@ export const translations = {
     f3_title: "1D Temporal Convolution (Conv1D)",
     f3_desc: "Extract feature patterns over sliding temporal windows using 1D convolutional kernels and max-pooling layers.",
     f3_tag: "1D Convolution",
-    f4_title: "Inference Engine (~1.8 µs)",
+    f4_title: "Inference Engine (1.2–1.6 µs)",
     f4_desc: "Dedicated <code>CInferenceEngine</code> freezes model weight graphs for zero-overhead tick processing inside <code>OnTick()</code> without memory allocation lag.",
-    f4_tag: "~1.8 µs Latency",
+    f4_tag: "1.2–1.6 µs Latency",
     f5_title: "Multi-Class & Softmax Jacobian",
     f5_desc: "Full Jacobian <code>CSoftmaxLayer</code> and <code>CCategoricalCrossEntropy</code> for reliable 3-state (BUY / SELL / HOLD) classification models.",
     f5_tag: "Multi-Class 3-State",
@@ -74,7 +74,7 @@ export const translations = {
     step3_title: "Define & Train Architecture",
     step3_desc: "Construct a sequential model with LSTM, GRU, Conv1D, LayerNorm, Attention, or Dense layers, compile with Adam or AdamW, and fit using MQL5 matrices.",
     step4_title: "Execute Live In OnTick()",
-    step4_desc: "Freeze your model into <code>CInferenceEngine</code> for real-time tick signals with ~1.8 µs latency during live execution.",
+    step4_desc: "Freeze your model into <code>CInferenceEngine</code> for real-time tick signals with 1.2–1.6 µs latency during live execution.",
 
     // Interactive Model Builder & EA Studio Generator
     builder_title: "ForgeAI EA Studio Generator",
@@ -140,7 +140,7 @@ export const translations = {
     api_opt_desc: "Gradient descent optimization algorithms tuned for MQL5 matrix calculations.",
     api_opt_m1: "Adaptive moment estimation and decoupled weight decay Adam.",
     api_opt_m2: "Stochastic gradient descent with momentum and RMSProp.",
-    api_inf_desc: "Ultra-fast frozen forward pass execution engine designed for tick-level latency performance (~1.8 µs) inside OnTick().",
+    api_inf_desc: "Ultra-fast frozen forward pass execution engine designed for tick-level latency performance (1.2–1.6 µs) inside OnTick().",
     api_inf_m1: "Freezes source model graph, pre-allocating output memory buffers and validating input dimensions.",
     api_inf_m2: "Executes pure forward inference pass with zero memory allocation lag.",
     api_fb_desc: "Closed-loop adaptive online learning and experience replay for continuous model updates in live trading.",
@@ -177,7 +177,7 @@ export const translations = {
     q2: "Does ForgeAI support Recurrent (LSTM/GRU), Conv1D, LayerNorm & Attention layers?",
     a2: "Yes! In v0.7.0, ForgeAI provides native <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CBidirectionalLSTM</code>, <code>CBidirectionalGRU</code>, <code>CConv1DLayer</code>, <code>CLayerNorm</code>, and <code>CAttentionLayer</code>.",
     q3: "How fast is inference execution during OnTick()?",
-    a3: "With <code>CInferenceEngine</code>, the model weight graph is frozen and memory buffers are pre-allocated. Forward predictions run in ~1.8 microseconds per tick (0.0ms delay), making it ideal for high-frequency tick processing.",
+    a3: "With <code>CInferenceEngine</code>, the model weight graph is frozen and memory buffers are pre-allocated. Forward predictions run in 1.2–1.6 microseconds per tick (0.0ms delay), making it ideal for high-frequency tick processing.",
 
     // Footer
     footer_desc: "Native, high-performance deep learning framework for MQL5 & MetaTrader 5.",
@@ -201,9 +201,9 @@ export const translations = {
     nav_faq: "Preguntas Frecuentes",
 
     // Hero Section
-    hero_badge: "Auditoría Verificada v0.7.0: 300/300 Pruebas Superadas (0 Fallos)",
+    hero_badge: "Auditoría Verificada v0.7.0: 450/450 Pruebas Superadas (0 Fallos)",
     hero_title_1: "Forja Estrategias Inteligentes",
-    hero_title_2: "Con Latencia Cero.",
+    hero_title_2: "Con Latencia de Microsegundos.",
     hero_subtitle: "Crea, entrena y despliega redes neuronales LSTM, GRU, Conv1D, LayerNorm, Atención y Multiclase directamente dentro de MetaTrader 5. Sin scripts de Python externos, sin DLLs, sin sobrecarga de comunicación entre procesos — rendimiento MQL5 puramente nativo.",
     btn_get_started: "Comenzar Ahora",
     btn_model_builder: "Generador de EAs Studio",
@@ -240,9 +240,9 @@ export const translations = {
     f3_title: "Convolución Temporal 1D (Conv1D)",
     f3_desc: "Extrae patrones de características en ventanas temporales deslizantes utilizando núcleos de convolución 1D y capas de max-pooling.",
     f3_tag: "Convolución 1D",
-    f4_title: "Motor de Inferencia (~1.8 µs)",
+    f4_title: "Motor de Inferencia (1.2–1.6 µs)",
     f4_desc: "El <code>CInferenceEngine</code> dedicado congela el grafo de pesos del modelo para un procesamiento de ticks sin sobrecarga dentro de <code>OnTick()</code> sin retrasos de asignación de memoria.",
-    f4_tag: "Latencia ~1.8 µs",
+    f4_tag: "Latencia 1.2–1.6 µs",
     f5_title: "Jacobiano Multiclase y Softmax",
     f5_desc: "<code>CSoftmaxLayer</code> con matriz jacobiana exacta y <code>CCategoricalCrossEntropy</code> para modelos de clasificación confiables de 3 estados (COMPRA / VENTA / ESPERA).",
     f5_tag: "Multiclase 3 Estados",
@@ -266,7 +266,7 @@ export const translations = {
     step3_title: "Definir y Entrenar la Arquitectura",
     step3_desc: "Construye un modelo secuencial con capas LSTM, GRU, Conv1D, LayerNorm, Atención o Dense, compílalo con Adam o AdamW y entrénalo con matrices MQL5.",
     step4_title: "Ejecutar en Vivo en OnTick()",
-    step4_desc: "Congela tu modelo en <code>CInferenceEngine</code> para señales de tick en tiempo real con una latencia de ~1.8 µs durante la ejecución en vivo.",
+    step4_desc: "Congela tu modelo en <code>CInferenceEngine</code> para señales de tick en tiempo real con una latencia de 1.2–1.6 µs durante la ejecución en vivo.",
 
     // Interactive Model Builder & EA Studio Generator
     builder_title: "Generador de Expert Advisors ForgeAI Studio",
@@ -332,7 +332,7 @@ export const translations = {
     api_opt_desc: "Algoritmos de optimización por descenso de gradiente sintonizados para cálculos matriciales en MQL5.",
     api_opt_m1: "Estimación adaptativa de momentos y Adam con decaimiento de pesos desacoplado.",
     api_opt_m2: "Descenso de gradiente estocástico con momento y RMSProp.",
-    api_inf_desc: "Motor de ejecución congelado ultrarrápido diseñado para un rendimiento por tick de ~1.8 µs dentro de OnTick().",
+    api_inf_desc: "Motor de ejecución congelado ultrarrápido diseñado para un rendimiento por tick de 1.2–1.6 µs dentro de OnTick().",
     api_inf_m1: "Congela el grafo del modelo origen, preasignando búferes de memoria de salida y validando dimensiones.",
     api_inf_m2: "Ejecuta pasadas de inferencia pura hacia adelante sin retrasos por asignación de memoria.",
     api_fb_desc: "Aprendizaje en línea adaptativo en bucle cerrado y experiencia replay para actualizaciones continuas en trading en vivo.",
@@ -369,7 +369,7 @@ export const translations = {
     q2: "¿ForgeAI admite capas Recurrentes (LSTM/GRU), Conv1D, LayerNorm y Atención?",
     a2: "¡Sí! En la versión v0.7.0, ForgeAI proporciona <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CBidirectionalLSTM</code>, <code>CBidirectionalGRU</code>, <code>CConv1DLayer</code>, <code>CLayerNorm</code> y <code>CAttentionLayer</code>.",
     q3: "¿Qué tan rápida es la inferencia durante OnTick()?",
-    a3: "Con <code>CInferenceEngine</code>, el grafo de pesos del modelo se congela y los búferes de memoria se preasignan. Las predicciones avanzadas se ejecutan en ~1.8 microsegundos por tick (0.0 ms de retraso), ideal para trading de alta frecuencia.",
+    a3: "Con <code>CInferenceEngine</code>, el grafo de pesos del modelo se congela y los búferes de memoria se preasignan. Las predicciones avanzadas se ejecutan en 1.2–1.6 microsegundos por tick (0.0 ms de retraso), ideal para trading de alta frecuencia.",
 
     // Footer
     footer_desc: "Framework nativo de aprendizaje profundo de alto rendimiento para MQL5 y MetaTrader 5.",
@@ -393,9 +393,9 @@ export const translations = {
     nav_faq: "Perguntas Frequentes",
 
     // Hero Section
-    hero_badge: "Auditoria Verificada v0.7.0: 300/300 Testes Concluídos (0 Falhas)",
+    hero_badge: "Auditoria Verificada v0.7.0: 450/450 Testes Concluídos (0 Falhas)",
     hero_title_1: "Forje Estratégias Inteligentes",
-    hero_title_2: "Com Latência Zero.",
+    hero_title_2: "Com Latência de Microssegundos.",
     hero_subtitle: "Crie, treine e implante redes neurais LSTM, GRU, Conv1D, LayerNorm, Atenção e Multiclasse diretamente no MetaTrader 5. Sem scripts externos em Python, sem DLLs, sem sobrecarga de comunicação entre processos — puro desempenho nativo MQL5.",
     btn_get_started: "Começar Agora",
     btn_model_builder: "Gerador de EAs Studio",
@@ -432,9 +432,9 @@ export const translations = {
     f3_title: "Convolução Temporal 1D (Conv1D)",
     f3_desc: "Extraia padrões de recursos em janelas temporais deslizantes usando núcleos de convolução 1D e camadas de max-pooling.",
     f3_tag: "Convolução 1D",
-    f4_title: "Motor de Inferência (~1.8 µs)",
+    f4_title: "Motor de Inferência (1.2–1.6 µs)",
     f4_desc: "O <code>CInferenceEngine</code> dedicado congela o grafo de pesos do modelo para processamento de ticks sem latência dentro do <code>OnTick()</code>.",
-    f4_tag: "Latência ~1.8 µs",
+    f4_tag: "Latência 1.2–1.6 µs",
     f5_title: "Jacobiano Multiclasse e Softmax",
     f5_desc: "<code>CSoftmaxLayer</code> com matriz jacobiana exata e <code>CCategoricalCrossEntropy</code> para modelos de classificação confiáveis de 3 estados.",
     f5_tag: "Multiclasse 3 Estados",
@@ -458,7 +458,7 @@ export const translations = {
     step3_title: "Definir e Treinar a Arquitetura",
     step3_desc: "Construa um modelo sequencial com camadas LSTM, GRU, Conv1D, LayerNorm, Atenção ou Dense, compile com Adam ou AdamW e treine com matrizes MQL5.",
     step4_title: "Executar em Tempo Real no OnTick()",
-    step4_desc: "Congele seu modelo no <code>CInferenceEngine</code> para sinais em tempo real com latência de ~1.8 µs durante a execução ao vivo.",
+    step4_desc: "Congele seu modelo no <code>CInferenceEngine</code> para sinais em tempo real com latência de 1.2–1.6 µs durante a execução ao vivo.",
 
     // Interactive Model Builder & EA Studio Generator
     builder_title: "Gerador de Expert Advisors ForgeAI Studio",
@@ -524,7 +524,7 @@ export const translations = {
     api_opt_desc: "Algoritmos de otimização por gradiente otimizados para cálculos matriciais em MQL5.",
     api_opt_m1: "Estimativa adaptativa de momentos e Adam com decaimento de peso desacoplado.",
     api_opt_m2: "Descida de gradiente estocástica com momento e RMSProp.",
-    api_inf_desc: "Motor de inferência ultrarrápido projetado para desempenho por tick de ~1.8 µs dentro do OnTick().",
+    api_inf_desc: "Motor de inferência ultrarrápido projetado para desempenho por tick de 1.2–1.6 µs dentro do OnTick().",
     api_inf_m1: "Congela o grafo do modelo pré-alocando búferes de memória.",
     api_inf_m2: "Executa inferência direta sem atrasos de alocação de memória.",
     api_fb_desc: "Aprendizado em linha adaptativo em loop fechado para atualizações contínuas em tempo real.",
@@ -561,7 +561,7 @@ export const translations = {
     q2: "O ForgeAI suporta camadas Recorrentes (LSTM/GRU), Conv1D, LayerNorm e Atenção?",
     a2: "Sim! Na versão v0.7.0, o ForgeAI oferece <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CBidirectionalLSTM</code>, <code>CBidirectionalGRU</code>, <code>CConv1DLayer</code>, <code>CLayerNorm</code> e <code>CAttentionLayer</code>.",
     q3: "Qual a velocidade da inferência no OnTick()?",
-    a3: "Com o CInferenceEngine, o grafo do modelo é congelado e os búferes pré-alocados. A predição é executada em ~1.8 microssegundos por tick.",
+    a3: "Com o CInferenceEngine, o grafo do modelo é congelado e os búferes pré-alocados. A predição é executada em 1.2–1.6 microssegundos por tick.",
 
     // Footer
     footer_desc: "Framework nativo de aprendizado profundo de alto desempenho para MQL5 e MetaTrader 5.",
@@ -585,7 +585,7 @@ export const translations = {
     nav_faq: "Частые Вопросы",
 
     // Hero Section
-    hero_badge: "Проверено аудитом v0.7.0: 300/300 автотестов пройдено (0 ошибок)",
+    hero_badge: "Проверено аудитом v0.7.0: 450/450 автотестов пройдено (0 ошибок)",
     hero_title_1: "Интеллектуальные Стратегии",
     hero_title_2: "С Нулевой Задержкой.",
     hero_subtitle: "Создавайте, обучайте и развертывайте нейросети LSTM, GRU, Conv1D, LayerNorm, Attention и Multi-Class непосредственно внутри MetaTrader 5. Без сторонних Python-скриптов, DLL и задержек связи — чистая нативная производительность MQL5.",
@@ -624,9 +624,9 @@ export const translations = {
     f3_title: "1D Временная конволюция (Conv1D)",
     f3_desc: "Извлечение паттернов факторов по скользящим временным окнам с помощью 1D сверточных ядер и слоев max-pooling.",
     f3_tag: "1D Свертка",
-    f4_title: "Движок инференса (~1.8 мкс)",
+    f4_title: "Движок инференса (1.2–1.6 мкс)",
     f4_desc: "Специализированный <code>CInferenceEngine</code> замораживает граф весов модели для обработки тиков без задержек в <code>OnTick()</code>.",
-    f4_tag: "Задержка ~1.8 мкс",
+    f4_tag: "Задержка 1.2–1.6 мкс",
     f5_title: "Мультикласс и якобиан Softmax",
     f5_desc: "<code>CSoftmaxLayer</code> с точной матрицей Якоби и <code>CCategoricalCrossEntropy</code> для классификации на 3 состояния (ПОКУПКА / ПРОДАЖА / УДЕРЖАНИЕ).",
     f5_tag: "Мультикласс 3 Состояния",
@@ -650,7 +650,7 @@ export const translations = {
     step3_title: "Определите и обучите архитектуру",
     step3_desc: "Соберите последовательную модель с LSTM, GRU, Conv1D, LayerNorm, Attention или Dense слоями, скомпилируйте с Adam и обучите на матрицах MQL5.",
     step4_title: "Запустите в реальном времени в OnTick()",
-    step4_desc: "Заморозьте модель в <code>CInferenceEngine</code> для получения сигналов в реальном времени с задержкой ~1.8 мкс.",
+    step4_desc: "Заморозьте модель в <code>CInferenceEngine</code> для получения сигналов в реальном времени с задержкой 1.2–1.6 мкс.",
 
     // Interactive Model Builder & EA Studio Generator
     builder_title: "Генератор Expert Advisors ForgeAI Studio",
@@ -716,7 +716,7 @@ export const translations = {
     api_opt_desc: "Алгоритмы градиентного спуска, оптимизированные для матриц MQL5.",
     api_opt_m1: "Адаптивная оценка моментов и Adam с разделенным затуханием весов.",
     api_opt_m2: "Стохастический градиентный спуск с моментом и RMSProp.",
-    api_inf_desc: "Сверхбыстрый замороженный движок инференса для производительности ~1.8 мкс в OnTick().",
+    api_inf_desc: "Сверхбыстрый замороженный движок инференса для производительности 1.2–1.6 мкс в OnTick().",
     api_inf_m1: "Замораживает граф модели с предвыделением буферов памяти.",
     api_inf_m2: "Выполняет прямой проход без задержек выделения памяти.",
     api_fb_desc: "Адаптивное онлайн-обучение замкнутого цикла для непрерывных обновлений модели.",
@@ -753,7 +753,7 @@ export const translations = {
     q2: "Поддерживает ли ForgeAI рекуррентные (LSTM/GRU), Conv1D, LayerNorm и Attention слои?",
     a2: "Да! В версии v0.7.0 доступны нативные слои <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CBidirectionalLSTM</code>, <code>CBidirectionalGRU</code>, <code>CConv1DLayer</code>, <code>CLayerNorm</code> и <code>CAttentionLayer</code>.",
     q3: "Насколько быстро происходит инференс в OnTick()?",
-    a3: "Благодаря <code>CInferenceEngine</code> граф весов заморожен, а буферы памяти выделены заранее. Прямой проход выполняется всего за ~1.8 микросекунд за тик.",
+    a3: "Благодаря <code>CInferenceEngine</code> граф весов заморожен, а буферы памяти выделены заранее. Прямой проход выполняется всего за 1.2–1.6 микросекунд за тик.",
 
     // Footer
     footer_desc: "Нативный высокопроизводительный фреймворк глубокого обучения для MQL5 и MetaTrader 5.",
@@ -777,7 +777,7 @@ export const translations = {
     nav_faq: "常见问题",
 
     // Hero Section
-    hero_badge: "审计验证 v0.7.0: 300/300 自动化测试全部通过 (0 失败)",
+    hero_badge: "审计验证 v0.7.0: 450/450 自动化测试全部通过 (0 失败)",
     hero_title_1: "构建智能量化交易策略",
     hero_title_2: "实现零延迟执行。",
     hero_subtitle: "直接在 MetaTrader 5 内部构建、训练和部署 LSTM、GRU、Conv1D、LayerNorm、Attention 及多分类神经网络。无需外部 Python 脚本、无需 DLL、无进程间通信开销 — 纯原生 MQL5 高能表现。",
@@ -816,9 +816,9 @@ export const translations = {
     f3_title: "一维时间序列卷积 (Conv1D)",
     f3_desc: "利用一维卷积核与最大池化层，在滑动时间窗口上自动提取高阶特征模式。",
     f3_tag: "一维卷积",
-    f4_title: "推理引擎 (~1.8 微秒)",
+    f4_title: "推理引擎 (1.2–1.6 微秒)",
     f4_desc: "专属 <code>CInferenceEngine</code> 冻结模型权重图，预分配内存，在 <code>OnTick()</code> 内部实现无垃圾回收延迟的极速预测。",
-    f4_tag: "~1.8 微秒延迟",
+    f4_tag: "1.2–1.6 微秒延迟",
     f5_title: "多分类与精确雅可比 Softmax",
     f5_desc: "提供精确雅可比矩阵 <code>CSoftmaxLayer</code> 和 <code>CCategoricalCrossEntropy</code>，实现稳定可靠的 Buy/Sell/Hold 三态分类。",
     f5_tag: "多分类三态",
@@ -842,7 +842,7 @@ export const translations = {
     step3_title: "定义并训练网络架构",
     step3_desc: "自由组合 LSTM、GRU、Conv1D、LayerNorm、Attention 或 Dense 层，使用 Adam/AdamW 编译器，并在 MQL5 矩阵上直接拟合训练。",
     step4_title: "在 OnTick() 中实时推理",
-    step4_desc: "将训练好的模型冻结至 <code>CInferenceEngine</code>，实现在线交易中约 1.8 微秒级别的实时 Tick 信号预测。",
+    step4_desc: "将训练好的模型冻结至 <code>CInferenceEngine</code>，实现在线交易中约 1.2–1.6 微秒级别的实时 Tick 信号预测。",
 
     // Interactive Model Builder & EA Studio Generator
     builder_title: "ForgeAI EA 工作站生成器",
@@ -908,7 +908,7 @@ export const translations = {
     api_opt_desc: "专为 MQL5 矩阵运算优化的梯度下降算法。",
     api_opt_m1: "自适应矩估计与解耦权重衰减的 Adam/AdamW 优化器。",
     api_opt_m2: "带动量的随机梯度下降 (SGD) 与 RMSProp 优化器。",
-    api_inf_desc: "超高速冻结前向推理引擎，在 OnTick() 内部提供 ~1.8 µs 的 Tick 极速性能。",
+    api_inf_desc: "超高速冻结前向推理引擎，在 OnTick() 内部提供 1.2–1.6 µs 的 Tick 极速性能。",
     api_inf_m1: "冻结源模型图，预分配输出内存缓冲区并验证输入维度。",
     api_inf_m2: "纯前向推理预测，无任何内存分配延迟。",
     api_fb_desc: "闭环自适应在线学习与经验回放，用于实时交易中的模型持续更新。",
@@ -945,7 +945,7 @@ export const translations = {
     q2: "ForgeAI 支持循环层 (LSTM/GRU)、Conv1D、LayerNorm 及 Attention 吗？",
     a2: "支持！在 v0.7.0 版本中，ForgeAI 提供原生 <code>CLSTMLayer</code>、<code>CGRULayer</code>、<code>CBidirectionalLSTM</code>、<code>CBidirectionalGRU</code>、<code>CConv1DLayer</code>、<code>CLayerNorm</code> 和 <code>CAttentionLayer</code>。",
     q3: "OnTick() 内部的推理速度有多快？",
-    a3: "通过 <code>CInferenceEngine</code>，模型权重图会被冻结且内存预先分配，前向预测仅需约 1.8 微秒 (0.0ms 延迟)，非常适合高频 Tick 交易。",
+    a3: "通过 <code>CInferenceEngine</code>，模型权重图会被冻结且内存预先分配，前向预测仅需约 1.2–1.6 微秒 (0.0ms 延迟)，非常适合高频 Tick 交易。",
 
     // Footer
     footer_desc: "专为 MQL5 与 MetaTrader 5 打造的原生高性能深度学习框架。",
@@ -969,9 +969,9 @@ export const translations = {
     nav_faq: "FAQ",
 
     // Hero Section
-    hero_badge: "Audit Verifiziert v0.7.0: 300/300 Automatisierte Tests bestanden (0 Fehler)",
+    hero_badge: "Audit Verifiziert v0.7.0: 450/450 Automatisierte Tests bestanden (0 Fehler)",
     hero_title_1: "Schmiede Intelligente Strategien",
-    hero_title_2: "Mit Null Latenz.",
+    hero_title_2: "Mit Mikrosekunden-Latenz.",
     hero_subtitle: "Bauen, trainieren und deployen Sie LSTM-, GRU-, Conv1D-, LayerNorm-, Attention- und Multi-Class-Neuronale Netze direkt in MetaTrader 5. Keine externen Python-Skripte, keine DLLs, kein Prozesskommunikations-Overhead — reine native MQL5-Performance.",
     btn_get_started: "Jetzt Starten",
     btn_model_builder: "EA Studio Generator",
@@ -991,7 +991,7 @@ export const translations = {
 
     // Hero Code Tabs
     tab_build: "1. LSTM & Softmax erstellen",
-    tab_ontick: "2. Null-Latenz OnTick",
+    tab_ontick: "2. Mikrosekunden-OnTick",
     tab_dag: "3. Funktionale DAG API",
     copy_btn: "Kopieren",
     copied_btn: "Kopiert!",
@@ -1008,9 +1008,9 @@ export const translations = {
     f3_title: "1D Temporale Faltung (Conv1D)",
     f3_desc: "Extrahieren Sie Merkmalstmuster über gleitende Zeitfenster mit 1D-Faltungskernen und Max-Pooling-Schichten.",
     f3_tag: "1D Faltung",
-    f4_title: "Inferenz-Engine (~1.8 µs)",
+    f4_title: "Inferenz-Engine (1.2–1.6 µs)",
     f4_desc: "Die dedizierte <code>CInferenceEngine</code> friert Modellgewichte für latenzfreie Tick-Verarbeitung in <code>OnTick()</code> ein.",
-    f4_tag: "Latenz ~1.8 µs",
+    f4_tag: "Latenz 1.2–1.6 µs",
     f5_title: "Multi-Class & Softmax Jacobi",
     f5_desc: "Exakte Jacobi-Matrix <code>CSoftmaxLayer</code> und <code>CCategoricalCrossEntropy</code> für zuverlässige 3-Zustands-Klassifikation.",
     f5_tag: "Multi-Class 3-Zustand",
@@ -1034,7 +1034,7 @@ export const translations = {
     step3_title: "Architektur Definieren & Trainieren",
     step3_desc: "Bauen Sie ein sequentielles Modell mit LSTM-, GRU-, Conv1D-, LayerNorm-, Attention- oder Dense-Schichten und trainieren Sie mit MQL5-Matrizen.",
     step4_title: "Live in OnTick() Ausführen",
-    step4_desc: "Frieren Sie Ihr Modell in der <code>CInferenceEngine</code> für Echtzeit-Signals mit ~1.8 µs Latenz ein.",
+    step4_desc: "Frieren Sie Ihr Modell in der <code>CInferenceEngine</code> für Echtzeit-Signals mit 1.2–1.6 µs Latenz ein.",
 
     // Interactive Model Builder & EA Studio Generator
     builder_title: "ForgeAI EA Studio Generator",
@@ -1100,7 +1100,7 @@ export const translations = {
     api_opt_desc: "Gradientenabstiegsverfahren optimiert für MQL5-Matrizen.",
     api_opt_m1: "Adam/AdamW mit entkoppelter Gewichtsanpassung.",
     api_opt_m2: "Stochastischer Gradientenabstieg mit Impuls und RMSProp.",
-    api_inf_desc: "Extrem schnelle gefrorene Inferenz-Engine (~1.8 µs Latenz) in OnTick().",
+    api_inf_desc: "Extrem schnelle gefrorene Inferenz-Engine (1.2–1.6 µs Latenz) in OnTick().",
     api_inf_m1: "Friert den Modellgraphen ein und verifiziert Dimensionen.",
     api_inf_m2: "Führt Vorwärtsinferenz ohne Speicherverzögerung aus.",
     api_fb_desc: "Adaptives Online-Lernen für kontinuierliche Modellaktualisierungen.",
@@ -1137,7 +1137,7 @@ export const translations = {
     q2: "Unterstützt ForgeAI rekurrente Schichten (LSTM/GRU), Conv1D, LayerNorm & Attention?",
     a2: "Ja! In v0.7.0 bietet ForgeAI native <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CBidirectionalLSTM</code>, <code>CBidirectionalGRU</code>, <code>CConv1DLayer</code>, <code>CLayerNorm</code> und <code>CAttentionLayer</code>.",
     q3: "Wie schnell ist die Inferenz in OnTick()?",
-    a3: "Mit CInferenceEngine läuft die Vorwärtsprediktion in ~1.8 Mikrosekunden pro Tick (0.0ms Verzögerung).",
+    a3: "Mit CInferenceEngine läuft die Vorwärtsprediktion in 1.2–1.6 Mikrosekunden pro Tick (0.0ms Verzögerung).",
 
     // Footer
     footer_desc: "Natives High-Performance Deep Learning Framework für MQL5 & MetaTrader 5.",
