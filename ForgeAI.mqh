@@ -81,4 +81,7 @@
 #include "feedback/AutoFeedback.mqh"
 #include "feedback/ChampionChallenger.mqh"
 
+//--- Reinforcement Learning & Non-Parametric Continuous Q-Learning
+#include "rl/KNNQLearning.mqh"
+
 #endif

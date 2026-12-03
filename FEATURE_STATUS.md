@@ -1,7 +1,7 @@
 # ForgeAI — Feature Status Matrix
 
 **Source of Truth for ForgeAI Capabilities**
-*Last updated: 2026-12-02 — Version 0.6.1 + v0.7.0 bidirectional layers*
+*Last updated: 2026-12-03 — Version 0.6.1 + v0.7.0 bidirectional layers & RL*
 
 ---
 
@@ -158,3 +158,12 @@
 | Compile gate (0 errors / 0 warnings) | 🟢 | `tools/ci/run_audits.ps1` | Auto-discovers `Scripts/ForgeAI_Audit`, `tests/`, `examples/`; writes `artifacts/ci/summary.json`; non-zero exit on any failure |
 | GitHub Actions workflow | 🟡 | `.github/workflows/forgeai-ci.yml` | Static job runs on Ubuntu; the Windows compile gate activates only when the repository variable `METAEDITOR_PATH` is set. Authored, not yet executed on GitHub |
 | Suite execution in CI (stage 2) | 🟡 | `tools/ci/run_audits.ps1 -SkipRun:$false` | Drives each suite through `[StartUp] Script=` and parses the harness summary; requires a dedicated terminal instance (single-instance limitation documented in `docs/ci.md`) |
+
+---
+
+## 12. Reinforcement Learning
+
+| Component | Status | Evidence / Test Suite | Notes |
+|---|---|---|---|
+| `CKNNQLearning` | 🟡 | `tests/TestKNNQLearning.mq5` | Non-parametric continuous Q-Learning: prototype memory with LRU / least-visited eviction, KNN kernel interpolation (inverse distance, Gaussian, uniform), ε-greedy / softmax / greedy policies, weighted Bellman TD update with novelty threshold, binary `Save`/`Load`. Compiles with 0 errors / 0 warnings; the 13-check suite is authored but its **first run is still pending** (the terminal program base did not refresh for the harness in the authoring session) |
+| `CDatabaseManager` per-symbol / per-timeframe statistics | 🟡 | — | `TradeMemory.Timeframe` column, idempotent `ALTER TABLE` migration, `LogTrade(..., timeframe, ...)` overload, `GetAvgConfidence(symbol, timeframe, winners_only)` and `GetSymbolTimeframeStats(...)`. No dedicated suite yet |

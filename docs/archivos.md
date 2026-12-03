@@ -127,7 +127,15 @@ Para consultar la versión principal en el directorio raíz de la librería, ver
 | `Normalizer.mqh` | `CMinMaxNormalizer`<br/>`CZScoreNormalizer`<br/>`COutOfSampleScaler` | Normalización MinMax, estandarización Z-Score y escalado fuera de muestra |
 | `DataPipeline.mqh` | `CDataPipeline` | Procesamiento de datos y creación de ventanas de secuencias temporales `CreateWindows` |
 | `DataUtils.mqh` | `CDataUtils` | `ShuffleIndices`, `TrainValSplit`, conversiones matriz/vector |
-| `DatabaseManager.mqh` | `CDatabaseManager` | Integración con bases de datos SQLite nativas de MT5 para almacenamiento de indicadores y ticks |
+| `DatabaseManager.mqh` | `CDatabaseManager` | Integración con bases de datos SQLite nativas de MT5. Registra operaciones en `TradeMemory` (Ticket, Symbol, **Timeframe**, EntryConf, EntryPrice, Profit, ExitConf, Status) con migración idempotente para bases legacy y expone `GetAvgConfidence(symbol, timeframe, winners_only)` y `GetSymbolTimeframeStats(symbol, timeframe, ...)` |
+
+---
+
+## 🎯 11. Aprendizaje por Refuerzo (`rl/`)
+
+| Archivo | Clase Principal | Descripción |
+|---|---|---|
+| `KNNQLearning.mqh` | `CKNNQLearning` | Q-Learning continuo no paramétrico: guarda prototipos de estado en memoria acotada (desalojo LRU / menor frecuencia) e interpola los Q-values de un estado nuevo a partir de sus `K` vecinos con kernel configurable (`KNN_KERNEL_INVERSE_DISTANCE`, `KNN_KERNEL_GAUSSIAN`, `KNN_KERNEL_UNIFORM`). Políticas `RL_POLICY_EPSILON_GREEDY`, `RL_POLICY_SOFTMAX` y `RL_POLICY_GREEDY`; actualización Bellman TD ponderada con umbral de novedad, decaimiento de epsilon y persistencia binaria `Save` / `Load` |
 
 ---
 
