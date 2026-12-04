@@ -1149,4 +1149,5 @@ export const translations = {
     footer_eas: "Produktions-EAs",
     footer_mit: "MIT-Lizenz",
     copyright: "© 2026 ForgeAI Entwickler. Veröffentlicht unter der MIT-Lizenz."
-       
+  }
+};
