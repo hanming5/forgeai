@@ -342,6 +342,25 @@ method - an independent algorithm that knows nothing about neural networks. If
 the gradients were wrong, that suite would say so. `Audit05` and `Audit09` compare
 recurrent gradients against finite differences to `relErr < 1e-8` and `1e-6`.
 
+### Why not just use ONNX?
+
+MetaTrader 5 runs ONNX models natively, and for a frozen model trained elsewhere
+it is the right tool. ForgeAI exists because three things are impossible with a
+frozen ONNX graph inside the terminal:
+
+1. **Training in place.** No Python pipeline, no export step, no version drift
+   between the model you validated and the model you shipped. The EA retrains on
+   a VPS where nothing but MetaTrader is installed.
+2. **Online learning.** `CAutoFeedback` and `CReplayBuffer` update the weights
+   from live outcomes. An ONNX graph is immutable by design; continual learning
+   needs the backward pass, and the backward pass is the part ONNX inference
+   does not give you.
+3. **Iterating inside the Strategy Tester.** You can change a layer and see the
+   effect on a walk-forward run without leaving the terminal.
+
+If your model is already trained, static, and large, use ONNX. ForgeAI is for
+models you want to train, retrain and adapt where they run.
+
 **What ForgeAI deliberately does not claim.** It does not make a strategy
 profitable. It does not beat PyTorch on large models. It does not have a GPU
 path. Its authenticated persistence protects model files from casual copying, not

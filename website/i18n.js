@@ -9,7 +9,7 @@ export const translations = {
     nav_faq: "FAQ",
 
     // Hero Section
-    hero_badge: "Audit Verified v0.7.0: 450/450 Automated Checks Passed (0 Failures)",
+    hero_badge: "450 automated checks, 11 suites - run them yourself",
     hero_title_1: "Forge Intelligent Strategies",
     hero_title_2: "With Microsecond Latency.",
     hero_subtitle: "Build, train, and deploy LSTM, GRU, Bidirectional, Conv1D, LayerNorm, Self-Attention, and Multi-Class neural networks directly inside MetaTrader 5. No external Python scripts, no DLLs, no inter-process communication overhead — pure native MQL5 performance.",
@@ -777,7 +777,7 @@ export const translations = {
     nav_faq: "常见问题",
 
     // Hero Section
-    hero_badge: "审计验证 v0.7.0: 450/450 自动化测试全部通过 (0 失败)",
+    hero_badge: "450 项自动化测试，11 个套件 - 可自行运行",
     hero_title_1: "构建智能量化交易策略",
     hero_title_2: "实现零延迟执行。",
     hero_subtitle: "直接在 MetaTrader 5 内部构建、训练和部署 LSTM、GRU、Conv1D、LayerNorm、Attention 及多分类神经网络。无需外部 Python 脚本、无需 DLL、无进程间通信开销 — 纯原生 MQL5 高能表现。",
@@ -1149,5 +1149,4 @@ export const translations = {
     footer_eas: "Produktions-EAs",
     footer_mit: "MIT-Lizenz",
     copyright: "© 2026 ForgeAI Entwickler. Veröffentlicht unter der MIT-Lizenz."
-  }
-};
+       

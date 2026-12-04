@@ -3,6 +3,14 @@
 </p>
 <h1 align="center">ForgeAI</h1>
 
+> **Not the only project called ForgeAI.** Several unrelated projects on GitHub
+> share this name (an AI gateway, a code agent, a CLI). This repository is the
+> **MQL5 / MetaTrader 5** one: a deep learning library that runs entirely inside
+> the terminal. If you arrived here looking for a Python or web tool, you are in
+> the wrong place. The canonical URL is https://github.com/ikhode/forgeai and the
+> only supported entry point is `#include <ForgeAI/ForgeAI.mqh>`.
+
+
 <p align="center">
   <b>Train and run neural networks inside MetaTrader 5. Pure MQL5. No DLLs. No Python.</b>
 </p>

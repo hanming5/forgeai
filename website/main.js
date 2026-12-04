@@ -595,6 +595,7 @@ function generateFullEAMQL5Code() {
   code += `//--- Global Systems & Inference Objects\n`;
   code += `CTrade            g_trade;\n`;
   code += `CInferenceEngine  g_engine;\n`;
+  code += `CSequential         *g_model = NULL;\n`;
   code += `${normClass} g_normalizer;\n`;
   if (onlineMl) {
     code += `CReplayBuffer     g_replayBuffer(500);\n`;
@@ -617,6 +618,7 @@ function generateFullEAMQL5Code() {
   code += `int OnInit() {\n`;
   code += `   // 1. Construct Neural Network Model\n`;
   code += `   CSequential *model = new CSequential();\n\n`;
+  code += `   g_model = model;   // kept for OnDeinit cleanup\n`;
 
   let isSequence = true;
   layersState.forEach((layer, idx) => {
@@ -775,6 +777,9 @@ function generateFullEAMQL5Code() {
   code += `}\n\n`;
 
   code += `void OnDeinit(const int reason) {\n`;
+  code += `   // The model is heap-allocated in OnInit; release it here or every`;
+  code += `   // recompile / parameter change leaks the whole weight graph.`;
+  code += `   if(CheckPointer(g_model) == POINTER_DYNAMIC) { delete g_model; g_model = NULL; }`;
   code += `   Print("${eaName} Unloaded. Reason: ", reason);\n`;
   code += `}\n`;
 
