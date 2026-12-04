@@ -2,7 +2,7 @@
 # Usage: powershell -ExecutionPolicy Bypass -File build_release.ps1
 
 $Version = "v0.6.0"
-$BuildDir = Join-Path $PSScriptRoot "build_release_tmp"
+$BuildDir = Join-Path ([System.IO.Path]::GetTempPath()) "ForgeAI_build_release_tmp"
 $ZipName = "ForgeAI-$Version.zip"
 $ZipPath = Join-Path $PSScriptRoot $ZipName
 
@@ -16,12 +16,23 @@ if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
 
 # Create temporary structure
 New-Item -ItemType Directory -Path (Join-Path $BuildDir "Include/ForgeAI") | Out-Null
-New-Item -ItemType Directory -Path (Join-Path $BuildDir "Scripts/ForgeAI_Audit") | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $BuildDir "Scripts") | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $BuildDir "docs") | Out-Null
 
-# Copy Include/ForgeAI headers
+# Copy Include/ForgeAI headers preserving directory structure
 Write-Host "[1/4] Copying framework headers..." -ForegroundColor Yellow
-Copy-Item -Recurse -Filter "*.mqh" -Path $PSScriptRoot -Destination (Join-Path $BuildDir "Include/ForgeAI")
+$TargetIncludeDir = Join-Path $BuildDir "Include/ForgeAI"
+Get-ChildItem -Path $PSScriptRoot -Recurse -Filter "*.mqh" | ForEach-Object {
+    $RelPath = $_.FullName.Substring($PSScriptRoot.Length).TrimStart("\", "/")
+    if ($RelPath -notlike "website*" -and $RelPath -notlike "build_release_tmp*" -and $RelPath -notlike "Scripts*") {
+        $DestFile = Join-Path $TargetIncludeDir $RelPath
+        $DestFolder = Split-Path -Path $DestFile -Parent
+        if (-not (Test-Path $DestFolder)) {
+            New-Item -ItemType Directory -Path $DestFolder -Force | Out-Null
+        }
+        Copy-Item -Path $_.FullName -Destination $DestFile -Force
+    }
+}
 
 # Copy Documentation
 Write-Host "[2/4] Copying documentation & license..." -ForegroundColor Yellow

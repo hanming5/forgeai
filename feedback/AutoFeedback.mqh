@@ -19,7 +19,8 @@
 enum ENUM_FEEDBACK_LABEL_SCHEME {
    FEEDBACK_LABEL_WINLOSS = 0,         // Binario Win/Loss (1.0 = Precio subio, 0.0 = Precio bajo)
    FEEDBACK_LABEL_SMOOTH  = 1,         // Etiquetas suaves graduadas por el PnL
-   FEEDBACK_LABEL_RISK_REWARD_DPO = 2  // Alineacion DPO graduada por Ratio Riesgo/Beneficio y Drawdown
+   FEEDBACK_LABEL_RISK_REWARD_DPO = 2, // Alineacion DPO graduada por Ratio Riesgo/Beneficio y Drawdown
+   FEEDBACK_LABEL_FAVOR_DPO = 3        // DPO en contexto de direccion (1.0 = a favor de la operacion)
 };
 
 //+------------------------------------------------------------------+
@@ -179,6 +180,13 @@ private:
          double k = 0.01; // Sensibilidad de escalado
          double s = 1.0 / (1.0 + MathExp(-k * pnl));
          return (direction > 0) ? s : (1.0 - s);
+      }
+      else if(m_labelScheme == FEEDBACK_LABEL_FAVOR_DPO) {
+         // Etiqueta "a favor de la operacion": el signo del PnL ya incorpora la direccion,
+         // por lo que no se invierte para las ventas (el modelo recibe dirCtx como feature).
+         double riskAdjPnL = SafeDiv(pnl, MathMax(0.01, MathAbs(maxDrawdown)));
+         double k = 0.5;
+         return 1.0 / (1.0 + MathExp(-k * riskAdjPnL));
       }
       else { // FEEDBACK_LABEL_RISK_REWARD_DPO
          // Sharpe trade ratio: PnL / (Drawdown + Epsilon)
