@@ -63,6 +63,7 @@ struct SParamSet
 
    void CopyFrom(const SParamSet &src)
    {
+      ArrayResize(values, ArraySize(src.values));
       ArrayCopy(values, src.values);
       fitness       = src.fitness;
       sharpe        = src.sharpe;
