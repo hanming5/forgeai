@@ -234,7 +234,17 @@ if (-not $SkipRun) {
     if ($Terminal -eq "") {
         Write-Host "terminal64.exe no encontrado: se omite Stage 2." -ForegroundColor Yellow
     } else {
-        $suites = Get-ChildItem -Path $AuditDir -Filter "Audit*.mq5" -File -ErrorAction SilentlyContinue | Sort-Object Name
+        $terminalBusy = ($null -ne (Get-Process -Name "terminal64" -ErrorAction SilentlyContinue))
+        $suites = @()
+        if (-not $terminalBusy) {
+            $suites = Get-ChildItem -Path $AuditDir -Filter "Audit*.mq5" -File -ErrorAction SilentlyContinue | Sort-Object Name
+        } else {
+            # Una sola vez, no una por suite: el problema es del entorno, no de cada programa.
+            Write-Host "  terminal64.exe ya esta en ejecucion: Stage 2 necesita un terminal exclusivo." -ForegroundColor Yellow
+            Write-Host "  Cierra MetaTrader 5 o usa -SkipRun. Las suites tambien pueden ejecutarse desde el propio terminal y quedan registradas en ForgeAI_Audit_Matrix.txt." -ForegroundColor Yellow
+            $results += [pscustomobject]@{ program = "stage2"; stage = "run"; errors = 0; warnings = 0; passed = 0; failed = 1; verdict = "BLOCKED" }
+            $failed++
+        }
         foreach ($s in $suites) {
             $r = Invoke-Suite $s.FullName
             if ($r.failed -gt 0 -or $r.verdict -eq "NO-LOG" -or $r.verdict -eq "BLOCKED") { $failed++ }
