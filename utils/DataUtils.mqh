@@ -1,55 +1,70 @@
 //+------------------------------------------------------------------+
 //|                                                    DataUtils.mqh |
 //|                         ForgeAI Deep Learning Framework for MQL5 |
-//|                          https://github.com/ikhode/forgeai           |
+//|                          https://github.com/ikhode/forgeai       |
 //|                                          License: MIT             |
 //+------------------------------------------------------------------+
 #ifndef FORGEAI_DATAUTILS_MQH
 #define FORGEAI_DATAUTILS_MQH
 
 //+------------------------------------------------------------------+
+//| Versionado de artefactos persistidos                             |
+//| El programa fija aqui su etiqueta (por ejemplo "v2.40_f2") para  |
+//| que los archivos de una version no se reutilicen silenciosamente |
+//| por otra version incompatible: pesos, replay buffer, estado de   |
+//| operaciones abiertas y backups. Vacio por defecto, de modo que   |
+//| los programas que no la fijen mantienen el comportamiento previo.|
+//+------------------------------------------------------------------+
+string g_forgeAIArtifactVersion = "";
+
+//--- Fija la etiqueta de version saneando caracteres no validos en nombres
+inline void ForgeAI_SetArtifactVersion(const string version) {
+   string v = version;
+   StringReplace(v, " ", "_");
+   StringReplace(v, "\\", "_");
+   StringReplace(v, "/", "_");
+   StringReplace(v, ":", "_");
+   StringReplace(v, "*", "_");
+   StringReplace(v, "?", "_");
+   StringReplace(v, "\"", "_");
+   StringReplace(v, "<", "_");
+   StringReplace(v, ">", "_");
+   StringReplace(v, "|", "_");
+   g_forgeAIArtifactVersion = v;
+}
+
+inline string ForgeAI_GetArtifactVersion() { return g_forgeAIArtifactVersion; }
+
+//+------------------------------------------------------------------+
+//| Nombre versionado generico (util para bases de datos u otros)    |
+//+------------------------------------------------------------------+
+inline string ForgeAI_GetVersionedName(const string base, const string ext = "") {
+   string result = (base == "" || base == NULL) ? "ForgeAI_Artifact" : base;
+   if(g_forgeAIArtifactVersion != "" && g_forgeAIArtifactVersion != NULL) {
+      string tag = "_" + g_forgeAIArtifactVersion;
+      if(StringFind(result, tag) < 0) result += tag;
+   }
+   if(ext != "" && ext != NULL && StringFind(result, ext) < 0) result += ext;
+   return result;
+}
+
+//+------------------------------------------------------------------+
 //| Generador estandarizado y adaptable de nombres de archivo .bin  |
 //| Si _Symbol o Period() están disponibles, se incluyen para evitar |
 //| corrupción de contexto; si no están disponibles, se excluyen.    |
+//| La etiqueta de version se añade antes de la extension.           |
 //+------------------------------------------------------------------+
 inline string ForgeAI_GetBinaryFilename(const string prefix, const string symbol = "",
                                         ENUM_TIMEFRAMES tf = PERIOD_CURRENT, const ulong magic = 0) {
-   string result = (prefix == "" || prefix == NULL) ? "ForgeAI_Model" : prefix;
-
-   // 1. Determinar Simbolo (usar symbol si se paso, o _Symbol si esta disponible)
-   string sym = symbol;
-   if(sym == "" || sym == NULL) {
-      sym = _Symbol;
-   }
-
-   if(sym != "" && sym != NULL) {
-      result += "_" + sym;
-   }
-
-   // 2. Determinar Timeframe (usar tf si se paso, o Period() si esta disponible)
-   ENUM_TIMEFRAMES period = tf;
-   if(period == PERIOD_CURRENT) {
-      period = (ENUM_TIMEFRAMES)Period();
-   }
-
-   if(period > 0) {
-      string tfStr = EnumToString(period);
-      if(tfStr != "" && tfStr != "PERIOD_CURRENT") {
-         result += "_" + tfStr;
-      }
-   }
-
-   // 3. Determinar Magic Number si aplica (> 0)
-   if(magic > 0) {
-      result += "_" + IntegerToString(magic);
-   }
-
-   // 4. Agregar extension .bin si no existe
-   if(StringFind(result, ".bin") < 0) {
-      result += ".bin";
-   }
-
-   return result;
+   // Delegado al kernel: una sola implementacion del esquema de nombres.
+   SForgeAIIdentity id;
+   id.symbol    = (symbol == "" || symbol == NULL) ? _Symbol : symbol;
+   id.timeframe = (tf == PERIOD_CURRENT) ? (ENUM_TIMEFRAMES)Period() : tf;
+   id.magic     = magic;
+   id.schema    = "";
+   id.version   = g_forgeAIArtifactVersion;
+   id.tag       = "";
+   return ForgeAI_BuildArtifactName(prefix, id, ".bin");
 }
 
 void ShuffleIndices(int &idx[], int n) {

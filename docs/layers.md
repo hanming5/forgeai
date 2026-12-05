@@ -1,4 +1,4 @@
-# Capas (Layers) en ForgeAI (v0.7.0)
+# Capas (Layers) en ForgeAI (v0.8.0)
 
 ForgeAI ofrece capas neuronales nativas en MQL5 para construir arquitecturas secuenciales y grafos funcionales DAG.
 

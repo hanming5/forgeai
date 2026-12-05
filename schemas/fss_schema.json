@@ -85,6 +85,8 @@
                   "CDenseLayer",
                   "CLSTMLayer",
                   "CGRULayer",
+                  "CBidirectionalLSTM",
+                  "CBidirectionalGRU",
                   "CConv1DLayer",
                   "CMaxPool1DLayer",
                   "CLayerNorm",

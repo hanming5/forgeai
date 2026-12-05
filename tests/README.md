@@ -31,6 +31,24 @@ that is easier to keep next to the library.
 `tools/ci/run_audits.ps1` performs the compile gate and the optional execution
 stage for every suite.
 
+## Running the `tests/` programs
+
+The `tests/*.mq5` programs are self-contained (`OnStart` + `PASS/FAIL` line) but
+they live under `Include/`, where MetaTrader cannot execute scripts. To run one:
+
+1. Compile it (the CI gate already does).
+2. Copy the resulting `.ex5` to `MQL5/Scripts/` (or a subfolder such as
+   `MQL5/Scripts/ForgeAI_Tests/`).
+3. Drag it onto a chart, or drive it with a `[StartUp] Script=...` config as
+   described in `docs/ci.md`.
+
+They assert through `Print`, not through `AuditHarness`, so the CI summary grep
+(`AUDIT SUMMARY`) does not apply to them: read the `== <name>: PASS|FAIL ==` line
+in the `Experts` journal.
+
+> The compile gate covers every program in this folder. Runtime execution of
+> `tests/` is still manual — see the roadmap item in `PROJECT_BOARD.md`.
+
 ## Inventory
 
 | Program | Location | Covers |
@@ -46,6 +64,10 @@ stage for every suite.
 | `Audit09_Bidirectional` | Scripts/ForgeAI_Audit | BiLSTM/BiGRU shapes, wiring, gradient checks |
 | **`Audit10_Coverage`** | Scripts/ForgeAI_Audit | normalizers, OOS scaler, DataUtils, inference engine, replay buffer, champion/challenger, SQLite, purged CV, walk-forward, schedulers, checkpoint, metrics, plain + encrypted persistence |
 | `Bench_Inference` | Scripts/ForgeAI_Audit | latency and training throughput |
+| `TestKernel` | Include/ForgeAI/tests | identity/seed/artifact naming, diagnostics throttling, plugin registry lifecycle, champion/challenger v2, hardened optimizer |
+| `TestFeedback` | Include/ForgeAI/tests | `RegisterTrade` validation, `GetPnLHistory`, champion persisted → restart → resumed (bit-exact weights), `InitOverride`, invalid holdout, `RollbackToChampion` |
+| `TestReplayBuffer` | Include/ForgeAI/tests | orden cronológico de `GetMatrices`, recencia del bloque balanceado, anclas más recientes en la mezcla, `SetCapacity` conservando lo nuevo, round-trip de persistencia y descarte de features de otra dimensión |
+| `PluginFeatureDemo` | Include/ForgeAI/examples | end-to-end plugin consumer: register, attach, schema validation against `InputSize()`, ordered detach. Script: never trades |
 | `TestKNNQLearning` | Include/ForgeAI/tests | 13 deterministic checks for the RL module |
 | `TestActivations` | Include/ForgeAI/tests | native vector activation mappings |
 | `TestTensor` | Include/ForgeAI/tests | legacy `CTensor` behaviour (kept while the class exists) |

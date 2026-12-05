@@ -1,7 +1,16 @@
 # ForgeAI Automated Release Zip Packager Script
 # Usage: powershell -ExecutionPolicy Bypass -File build_release.ps1
 
-$Version = "v0.6.0"
+# Version: single source of truth is ForgeAI.mqh (FORGEAI_VERSION_STRING).
+$HeaderPath = Join-Path $PSScriptRoot "ForgeAI.mqh"
+$Version = ""
+if (Test-Path -LiteralPath $HeaderPath) {
+    $m = Select-String -LiteralPath $HeaderPath -Pattern '#define\s+FORGEAI_VERSION_STRING\s+"([^"]+)"'
+    if ($m) { $Version = "v" + $m.Matches[0].Groups[1].Value }
+}
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    throw "No se pudo leer FORGEAI_VERSION_STRING de $HeaderPath. Abortando el empaquetado."
+}
 $BuildDir = Join-Path ([System.IO.Path]::GetTempPath()) "ForgeAI_build_release_tmp"
 $ZipName = "ForgeAI-$Version.zip"
 $ZipPath = Join-Path $PSScriptRoot $ZipName

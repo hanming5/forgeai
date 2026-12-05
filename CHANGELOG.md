@@ -3,7 +3,205 @@
 All notable changes to ForgeAI are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.7.0] — unreleased (in progress)
+## [0.8.1] — 2026-12-05
+
+Hardening design fixes & CI runner improvements.
+
+### Fixed & Improved
+
+- **Fixed CI Test Execution (TASK-1314):** Created `tools/ci/run_tests.ps1` with incremental journal log reading (`$startLineCount` offset) to prevent false positives from historical log files. Added `test-gate` job in `.github/workflows/forgeai-ci.yml`.
+- **Added SecureIO Runtime Notice (v3 format):** Added `FAI_SecureIO_RuntimeNotice()` in `core/SecureIO.mqh` triggered during `LoadWeightsSecure()` to explicitly inform users in runtime that SHA-256 keystream obfuscation protects model files against casual file sharing/copying, not executable binary decompilation.
+- **Fixed Plugin Registry Detach (`core/Kernel.mqh`):** Added `DetachAll()` call in `~CForgeAIPluginRegistry()` destructor to automatically detach plugins on destruction, preventing dangling pointers to `ctx.diagnostics`, `ctx.host`, or `ctx.model`.
+- **Fixed Memory Leak in CSequential (`models/Sequential.mqh`):** Added `Clear()` method and updated `~CSequential()` and `Add(layer)` to delete dynamic `layer` pointers when `FORGEAI_MAX_LAYERS` capacity is reached or when the model is destroyed.
+- **Fixed Multi-Instance State in ChampionChallenger (`feedback/ChampionChallenger.mqh`):** Replaced `static int lastEvaluatedSize` in `EvaluateFromAutoFeedback()` with instance member variable `m_lastEvaluatedSize`, resolving inter-EA instance state collision in the same terminal process.
+- **Audited DatabaseManager Ticket-Position Correlation (`utils/DatabaseManager.mqh`):** Added `PositionID` column and automatic database migration (`ALTER TABLE`). Updated `LogTrade()` overloads and `UpdateTradeResult()` SQL (`WHERE Ticket = ticket OR PositionID = ticket`) to correctly correlate order tickets and position identifiers.
+- **Fixed ReplayBuffer Clear Semantics (`feedback/ReplayBuffer.mqh`):** Updated `Clear(bool clearAnchors = true)` to clear both online and anchor buffers by default (and added `ClearOnline()` for online-only resets), eliminating misleading state retention.
+- **Configured CI Stage 2 Pipeline (`.github/workflows/forgeai-ci.yml` & `docs/ci.md`):** Configured automated execution pipeline in GitHub Actions with `TERMINAL_PATH` / `METAEDITOR_PATH` variables and updated `docs/ci.md`.
+
+## [0.8.0] — 2026-12-04
+
+Cross-cutting layer, plugin contracts and hardened promotion logic. This release
+does not change the numerical pipeline: weights, buffers and `.bin` artifacts
+produced by 0.7.0 remain valid (no version bump inside the artifact schema), so
+existing champions and replay buffers keep loading.
+
+### Added — Kernel layer (`core/Kernel.mqh`, layer 0)
+
+A dependency-free layer above `core/MathOps.mqh` that centralises the contracts
+every other module needs. It includes nothing from the framework, so it cannot
+create include cycles.
+
+- **Added:** `CForgeAIDiagnostics` — structured log bus with levels
+  (`FORGEAI_LOG_TRACE|INFO|WARN|ERROR|FATAL`), per-code throttling
+  (`Throttled(key, level, code, source, message, cooldownSeconds)`), a circular
+  history buffer, counters (`Total`, `Count(level)`, `ErrorCount`, `LastCode`,
+  `LastMessage`, `ResetCounters`) and a one-line `Summary()`. Modules take a
+  `CForgeAIDiagnostics*` and stay silent when it is `NULL`, so the layer is
+  optional for existing code.
+- **Added:** `SForgeAIIdentity` — single description of the artifact space
+  (`symbol`, `timeframe`, `magic`, `schema`, `version`, `tag`) with `TimeframeName()`,
+  `Key()` and a deterministic FNV-1a `Seed()`.
+  `ForgeAI_BuildArtifactName()` and `ForgeAI_ApplySeed()` derive file names and
+  RNG seeds from that identity, and `ForgeAI_SameSpace()` compares two spaces
+  field by field. `utils/DataUtils.mqh` now delegates to it, so the naming scheme
+  has exactly one implementation.
+- **Added:** `SForgeAICheck` / `ForgeAI_Check()` — accumulate-and-report
+  validation used by `OnInit` blocks instead of loose `if` chains.
+  `ForgeAI_InRange()`, `ForgeAI_Finite()` and `ForgeAI_SanitizeToken()` complete
+  the validation helpers.
+- **Added:** plugin API — `IForgeAIPlugin`, `IForgeAIFeatureProvider`,
+  `SForgeAIPluginContext` and `CForgeAIPluginRegistry`. Plugins are registered by
+  pointer, attached in `Priority()` then `Name()` order, and detached in reverse.
+  The context carries borrowed pointers (`diagnostics`, `model`, `feedback`,
+  `host`) plus the identity, so the host keeps ownership and the registry never
+  destroys anything it did not create. Capacity is `FORGEAI_KERNEL_MAX_PLUGINS`
+  (32), and duplicate registration is rejected.
+
+### Changed — Champion/Challenger v2 (`feedback/ChampionChallenger.mqh`)
+
+- **Changed (breaking):** `Init()` now *resumes* the persisted champion instead of
+  overwriting it. The previous behaviour is available as `InitOverride()`, so a
+  caller that must start from a clean slate has to say so explicitly. This makes
+  the rollback path real: after a restart the champion on disk is the model that
+  actually won, not the freshly trained network.
+- **Fixed:** `PROMOTE_BY_WINRATE` compared the PnL win-rate of two histories,
+  which says nothing about the model being promoted. It now uses
+  `ModelAccuracy()` over the validation holdout (0..1) and reports
+  `"accuracy"` as the criteria name.
+- **Fixed:** metric presence is now explicit (`m_hasChampion`, `m_hasChampionLoss`,
+  `m_hasChampionWinRate`, `m_hasChampionSharpe`). A champion whose stored metric
+  was never computed no longer wins by default over a measured challenger.
+- **Added:** verified loads (`RestoreChampion`, `RestoreChallenger`,
+  `SaveChampion`, `SaveChallenger`), `RollbackToChampion()`,
+  `GetEvaluationsCount()`, `HasChampion()`, `LastPromoted()`, `LastImprovementPct()`,
+  `BindDiagnostics()` and `Summary()`. Invalid holdouts are rejected before the
+  challenger replaces the active model.
+- **Removed:** dead `WinRate(const vector &pnl)` helper left over from the
+  win-rate criterion.
+
+### Changed — Runtime optimizer (`optimization/RuntimeOptimizer.mqh`)
+
+- **Fixed:** the promotion threshold multiplied a non-positive champion fitness by
+  `(1 + improvement)`. With a negative Sharpe that *lowered* the bar, so a worse
+  challenger could be promoted. The rule is now an absolute margin:
+  `required = champion + max(FORGEAI_EPSILON, |champion|) * improvement`.
+- **Fixed:** `optimize` dereferenced an unmeasured champion. `m_championValid`
+  tracks whether the champion fitness was ever measured, and an unmeasured
+  champion is replaced unconditionally.
+- **Added:** `ValidateDefinition()`, `IsChampionMeasured()`, `GetChampionParams()`,
+  `GetChallengerParams()`, `Reset()`.
+- **Added:** `AddParam()` validation — non-empty unique name, finite bounds,
+  `min < max`, `step > 0`. A rejected parameter does not mutate the definition.
+
+### Changed — Continual feedback (`feedback/AutoFeedback.mqh`)
+
+- **Added:** `GetPnLHistory(vector&)` so risk-based promotion criteria
+  (Sharpe, Sortino, drawdown) can be fed from the live trade stream.
+- **Fixed:** `RegisterTrade()` accepted any vector. It now requires a built model,
+  `features.Size() == model.InputSize()` and `entryProb` inside `[0, 1]`, and
+  reports the mismatch instead of silently training on a misaligned row.
+
+### Fixed — Replay buffer (`feedback/ReplayBuffer.mqh`)
+
+- **Fixed (silent learning freeze):** `GetBalancedMatrices()` built the training
+  block from the **oldest** `minCategory` samples of each stratum
+  (`buyWin[i]`, `i = 0..min-1`). With the ring buffer saturated (the normal state
+  after 300 trades) the newest trades could never enter `Fit()`, so online
+  learning stopped following the current regime while still reporting updates.
+  The block now takes the **most recent** `minCategory` per stratum.
+- **Fixed (anchor staleness):** `GetMixedMatrices()` always copied anchors from
+  index 0, so the same early anchors were reused forever. It now walks anchors
+  newest-first, consistent with the online block and with the holdout rule.
+- **Fixed (capacity shrink):** `SetCapacity()` copied the **first** `keep` rows of the
+  chronological snapshot, so shrinking the buffer threw away the newest trades and
+  kept the oldest. Found by running `TestReplayBuffer` (the check "sigue terminando
+  en 29" failed). It now copies the last `keep` rows.
+- **Added:** `tests/TestReplayBuffer.mq5` — pins the contract that the rest of
+  the feedback stack assumes: `GetMatrices()` is chronological (oldest first),
+  the balanced block contains the newest sample, `SetCapacity()` keeps the most
+  recent rows, a save/load round-trip preserves order and anchors, and rows with
+  a different feature dimension are dropped instead of corrupting the matrix.
+
+### Added — Tests
+
+- **Added:** `tests/TestKernel.mq5` — smoke coverage for identity/seed/artifact
+  naming, diagnostic throttling, plugin register/attach/detach, ChampionChallenger
+  v2 (including rejection of an invalid holdout) and the hardened optimizer
+  (duplicate parameter rejection, `Reset()` semantics). Compiles at
+  0 errors / 0 warnings.
+- **Added:** `tests/TestFeedback.mq5` — the champion lifecycle that the smoke test
+  cannot cover: the champion is persisted, the live weights are moved, a **new**
+  model instance is created and `Init()` must resume the *persisted* champion
+  (bit-exact predictions), `InitOverride()` must replace it, an invalid holdout
+  must be rejected without counting as an evaluation, and `RollbackToChampion()`
+  must restore the file. Also covers `CAutoFeedback::RegisterTrade` validation
+  (wrong feature count, probability outside `[0,1]`), ticket idempotency and
+  `GetPnLHistory`.
+- **Added:** `examples/PluginFeatureDemo.mq5` — the plugin API with a real
+  consumer: a stateful `IForgeAIFeatureProvider` (5-bar return + Z-Score), a
+  duplicated `Register` that must be rejected, `AttachAll` with a real context,
+  a schema check against `CSequential::InputSize()`, and an ordered `DetachAll`.
+  It is a script and never places an order.
+
+### Added — Tooling
+
+- **Added:** `tools/ci/check_version.py` — version consistency gate. `ForgeAI.mqh`
+  is the single source of truth; the README badge, the newest `CHANGELOG.md`
+  heading, `SECURITY.md` and the MCP server constant are compared against it and
+  any drift exits non-zero. Wired into `run_audits.ps1` as **Stage 0**, and
+  skipped with a warning when no `python` is available.
+- **Added:** `docs/plugins.md` — the plugin contract (interfaces, lifecycle,
+  ownership, schema safety, limits, PR checklist), with
+  `examples/PluginFeatureDemo.mq5` as the reference consumer.
+
+### Changed — MCP server (`tools/mcp/forgeai_mcp_server.py`)
+
+- **Fixed:** the server advertised `0.7.0`, a `CBidirectional` class that does not
+  exist, omitted `CMaxPool1DLayer`, and named `CRSparser`/`CFinancialMetrics`,
+  which are not classes. The layer, optimizer and metric lists now match the real
+  modules, and the version lives in one constant (`FORGEAI_FRAMEWORK_VERSION`)
+  that also feeds the JSON-RPC `initialize` handshake.
+- **Fixed:** `handle_validate_fss()` had a missing comma followed by a duplicated
+  line, so Python concatenated two literals and every `CSoftmaxLayer` model was
+  rejected with an "invalid layer type" error. The dead line is gone and the list
+  now includes the bidirectional wrappers.
+- **Added:** `kernel`, `capabilities` and `champion_challenger` blocks in
+  `forgeai_get_system_info`, describing the identity/diagnostics/plugin contracts
+  and the v2 promotion semantics.
+
+### Added — Framework modules promoted out of the EAs
+
+Three responsibilities that every consumer EA was re-implementing moved into the
+library, so they can be tested once instead of copied per strategy:
+
+- **Added:** `CChampionChallenger::EvaluateFromAutoFeedback(CAutoFeedback&, holdoutRatio, minSamples)`
+  in `feedback/ChampionChallenger.mqh` — takes the newest slice of the replay
+  buffer, rebuilds the feature/label matrices and the PnL vector inside the
+  framework. The EA no longer copies rows by hand.
+- **Added:** `CMultiZScoreNormalizer` in `utils/Normalizer.mqh` — a type-safe
+  container that fits and transforms a whole feature vector, replacing the
+  `CZScoreNormalizer g_featNorm[N]` arrays with per-feature bookkeeping in EA code.
+- **Added:** `CForgeHUDDashboard` in `utils/HUDDashboard.mqh` — chart panel with
+  its own 400 ms throttle, so an EA stops calling `ObjectCreate`/`ObjectSetString`
+  on every tick. It only touches objects behind its own prefix.
+
+### Changed — MomentumFlipEA_ForgeAI (v2.41 → v2.50)
+
+- **Added:** the EA owns a `CForgeAIDiagnostics` instance, binds it to the
+  champion/challenger (`BindDiagnostics`), shows `DiagErr` in the HUD footer and
+  prints `g_diag.Summary()` / `g_champChall.Summary()` in `OnDeinit`.
+- **Changed:** the holdout reconstruction, the multi-feature normaliser and the
+  chart panel are now framework calls (`EvaluateFromAutoFeedback`,
+  `CMultiZScoreNormalizer`, `CForgeHUDDashboard`), which removed the manual matrix
+  copy, the `g_featNorm[]` array bookkeeping and more than 200 lines of
+  `ObjectCreate`/`ObjectSet*` code from the EA.
+- **Fixed:** auto-optimization parameter definitions are validated
+  (`AddParam()` result), and `OnInit` returns `INIT_PARAMETERS_INCORRECT` when the
+  definition is unusable.
+- **Fixed:** feature normalisation is refitted after each runtime optimization, so
+  live features and training features share the same scale.
+
+## [0.7.0] — 2026-12-03
 
 ### Repository completeness
 

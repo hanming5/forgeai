@@ -1,6 +1,6 @@
 # ForgeAI — Performance & Hardware Benchmark Matrix
 
-**Version:** 0.7.0
+**Version:** 0.7.0 numerics (unchanged in 0.8.0: same layers, same kernels)
 **Harness script:** `MQL5/Scripts/ForgeAI_Audit/Bench_Inference.mq5`
 **Platform:** MetaTrader 5 build 6230, x64 native build
 

@@ -20,6 +20,10 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+# --- Identidad del servidor (fuente unica de la version) ---
+SERVER_NAME = "ForgeAI-MetaEditor-CLI"
+FORGEAI_FRAMEWORK_VERSION = "0.8.1"
+
 # --- Tools Definitions ---
 
 TOOLS = [
@@ -70,7 +74,7 @@ TOOLS = [
     },
     {
         "name": "forgeai_get_system_info",
-        "description": "Returns complete ForgeAI Framework v0.7.0 specs, zero-latency CInferenceEngine latency stats, supported layers, optimizers, losses, and continual learning features.",
+        "description": f"Returns complete ForgeAI Framework v{FORGEAI_FRAMEWORK_VERSION} specs, kernel/plugin capabilities, allocation-light CInferenceEngine latency stats, supported layers, optimizers, losses, metrics and continual learning features.",
         "inputSchema": {
             "type": "object",
             "properties": {}
@@ -273,7 +277,7 @@ def handle_install_framework(target_path=None, force_download=False):
         "success": len(installed_targets) > 0,
         "installed_targets": installed_targets,
         "source_type": source_type,
-        "version": "0.7.0",
+        "version": FORGEAI_FRAMEWORK_VERSION,
         "files_copied": files_copied_total,
         "errors": errors
     }
@@ -281,21 +285,33 @@ def handle_install_framework(target_path=None, force_download=False):
 def handle_get_system_info():
     return {
         "framework": "ForgeAI Framework",
-        "version": "0.7.0",
+        "version": FORGEAI_FRAMEWORK_VERSION,
         "description": "Enterprise Deep Learning & Financial ML Framework for MetaTrader 5 (MQL5)",
         "latency_stats": {
             "CInferenceEngine_hotpath_micros": "< 1.5 µs",
-            "zero_allocation_hotpath": True
+            "allocation_light_hotpath": True,
         },
         "supported_layers": [
-            "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM",
-            "CBidirectionalGRU", "CConv1DLayer", "CMaxPool1DLayer",
-            "CLayerNorm", "CAttentionLayer", "CDropoutLayer", "CSoftmaxLayer"
+            "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM", "CBidirectionalGRU",
+            "CConv1DLayer", "CMaxPool1DLayer", "CAttentionLayer", "CLayerNorm", "CDropoutLayer", "CSoftmaxLayer",
         ],
         "supported_optimizers": ["CAdam", "CAdamW", "CRMSProp", "CSGD"],
         "supported_losses": ["CMSE", "CMAE", "CBinaryCrossEntropy", "CCategoricalCrossEntropy"],
-        "supported_metrics": ["CAccuracy", "CCategoricalAccuracy", "CRSparser", "CFinancialMetrics"],
-        "continual_learning": ["CAutoFeedback", "CReplayBuffer", "CChampionChallenger"]
+        "supported_metrics": ["CAccuracy", "CCategoricalAccuracy", "CRSquared", "CSharpeRatio", "CSortinoRatio", "CMaxDrawdown", "CProfitFactor", "CExpectancy", "CRecoveryFactor"],
+        "continual_learning": ["CAutoFeedback", "CReplayBuffer", "CChampionChallenger"],
+        "kernel": {
+            "module": "core/Kernel.mqh",
+            "identity": "SForgeAIIdentity: claves de artefacto y semillas deterministas",
+            "diagnostics": "CForgeAIDiagnostics: deduplicacion y throttle de errores",
+            "plugins": "IForgeAIPlugin + CForgeAIPluginRegistry (attach/detach por prioridad)",
+            "feature_extension": "IForgeAIFeatureProvider"
+        },
+        "capabilities": ["kernel", "plugins", "diagnostics", "identity", "champion_v2"],
+        "champion_challenger": {
+            "criteria": ["loss", "accuracy", "sharpe"],
+            "resume_persisted_champion": True,
+            "verified_loads": True
+        }
     }
 
 def handle_inspect_architecture(layers, input_dim=8):
@@ -396,9 +412,8 @@ def handle_validate_fss(fss_json):
             if not ltype:
                 errors.append(f"Layer at index {idx} missing 'type'.")
             elif ltype not in [
-                "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM",
-                "CBidirectionalGRU", "CConv1DLayer", "CMaxPool1DLayer",
-                "CLayerNorm", "CAttentionLayer", "CDropoutLayer", "CSoftmaxLayer"
+                "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM", "CBidirectionalGRU",
+                "CConv1DLayer", "CMaxPool1DLayer", "CAttentionLayer", "CLayerNorm", "CDropoutLayer", "CSoftmaxLayer",
             ]:
                 errors.append(f"Invalid layer type '{ltype}' at index {idx}.")
 
@@ -593,8 +608,8 @@ def process_request(req):
                     "tools": {}
                 },
                 "serverInfo": {
-                    "name": "ForgeAI-MetaEditor-CLI",
-                    "version": "0.7.0"
+                    "name": SERVER_NAME,
+                    "version": FORGEAI_FRAMEWORK_VERSION
                 }
             }
         }

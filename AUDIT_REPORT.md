@@ -13,6 +13,16 @@
 > schedulers, gradient clipping and class weighting. **Read the v0.6.1 appendix
 > at the end of this file for the current state and for the two defects that the
 > repaired suites exposed.**
+>
+> **0.7.0 / 0.8.0 status (2026-12-04).** The verification matrix now covers 21
+> programs: the eleven audit/benchmark suites under `Scripts/ForgeAI_Audit/`,
+> `ArticleSnippetCheck`, and every program under `tests/` and `examples/`. The last
+> full compile gate (`tools/ci/run_audits.ps1 -SkipRun`) reported **0 errors and
+> 0 warnings in all 21**, and the 0.7.0 run recorded **450 checks, 0 failures**.
+> 0.8.0 does not change the numerical pipeline: it adds `core/Kernel.mqh`
+> (identity, diagnostics, plugins) and rewrites the champion/challenger promotion
+> rules, which `tests/TestKernel.mq5` covers. The numbers in the body of this file
+> are historical and are not rewritten in place.
 
 ---
 

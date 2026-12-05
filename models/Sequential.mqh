@@ -49,9 +49,21 @@ public:
                    m_verbose(true), m_warnedInput(false), m_common(false), m_temporalSplit(false),
                    m_clipMode(CLIP_NONE), m_clipVal(0.0) {}
 
+   void Clear() {
+      for(int i=0; i<m_numLayers; i++) {
+         if(CheckPointer(m_layers[i]) == POINTER_DYNAMIC) {
+            delete m_layers[i];
+            m_layers[i] = NULL;
+         }
+      }
+      m_numLayers = 0;
+      m_built = false;
+   }
+
    ~CSequential() {
-      for(int i=0; i<m_numLayers; i++)
-         if(CheckPointer(m_layers[i]) == POINTER_DYNAMIC) delete m_layers[i];
+      Clear();
+
+      Clear();
       if(CheckPointer(m_optimizer) == POINTER_DYNAMIC) delete m_optimizer;
       if(CheckPointer(m_loss) == POINTER_DYNAMIC) delete m_loss;
       if(CheckPointer(m_metric) == POINTER_DYNAMIC) delete m_metric;
@@ -60,7 +72,12 @@ public:
    }
 
    void Add(CBaseLayer *layer) {
-      if(m_numLayers >= FORGEAI_MAX_LAYERS) { if(m_verbose) Print("[ForgeAI] Max layers reached."); return; }
+      if(layer == NULL) return;
+      if(m_numLayers >= FORGEAI_MAX_LAYERS) {
+         if(m_verbose) Print("[ForgeAI] Max layers reached.");
+         if(CheckPointer(layer) == POINTER_DYNAMIC) delete layer;
+         return;
+      }
       m_layers[m_numLayers++] = layer;
    }
 

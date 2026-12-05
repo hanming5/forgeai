@@ -1,7 +1,7 @@
 # ForgeAI — Feature Status Matrix
 
 **Source of Truth for ForgeAI Capabilities**
-*Last updated: 2026-12-03 — Version 0.7.0 (full matrix re-executed: 450 checks, 0 failures)*
+*Last updated: 2026-12-04 — Version 0.8.0 (kernel layer + plugin contracts; promotion logic hardened)*
 
 ---
 
@@ -21,6 +21,10 @@
 | `MathOps` (SafeDiv, SafeSoftmax, GELU, Swish) | 🟢 | `Audit01_Core` | Overflow/underflow protected |
 | `AutoDiff` (Tape & Graph backprop) | 🟢 | `Audit01_Core` | Finite difference validated |
 | `SecureIO` (v3 Persistence) | 🟢 | `Audit03_Prod`, `Audit10_Coverage` | SHA-256 counter-mode keystream + HMAC-like authentication tag, atomic writes. **Not AES.** The key derives from a secret compiled into the `.ex5`, so it defends against casual copying/reading of model files, not against someone who decompiles the executable. Stated plainly in `core/SecureIO.mqh`. |
+| `Kernel` — `SForgeAIIdentity` (artifact naming + deterministic seeds) | 🟢 | `tests/TestKernel` | `Key()`, `TimeframeName()`, FNV-1a `Seed()`, `ForgeAI_BuildArtifactName()`, `ForgeAI_ApplySeed()`, `ForgeAI_SameSpace()` |
+| `Kernel` — `CForgeAIDiagnostics` | 🟢 | `tests/TestKernel` | Levels TRACE→FATAL, per-code throttling, circular history, counters, `Summary()`. Optional: modules stay silent with a `NULL` bus |
+| `Kernel` — plugin API (`IForgeAIPlugin`, `IForgeAIFeatureProvider`, `CForgeAIPluginRegistry`) | 🟢 | `tests/TestKernel`, `examples/PluginFeatureDemo` | Register → attach by `Priority()`/`Name()` → detach in reverse; borrowed pointers only, bounded capacity (32). Exercised end-to-end by a stateful feature provider that validates its `FeatureCount()` against `CSequential::InputSize()`. Contract: `docs/plugins.md` |
+| `Kernel` — validation helpers (`SForgeAICheck`, `ForgeAI_InRange`, `ForgeAI_Finite`, `ForgeAI_SanitizeToken`) | 🟢 | `tests/TestKernel` | Used by `OnInit` blocks of the shipped EAs |
 
 ---
 

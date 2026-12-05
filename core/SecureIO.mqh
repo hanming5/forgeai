@@ -332,10 +332,23 @@ bool FAI_WriteSecure(const string name, const int flags, const string secret, co
    return true;
 }
 
+// Aviso de runtime para formato SecureIO v3
+inline void FAI_SecureIO_RuntimeNotice(const string filename = "")
+{
+   static bool warned = false;
+   if(!warned)
+   {
+      PrintFormat("[ForgeAI Notice] SecureIO v3 loaded%s: SHA-256 keystream obfuscation protects model files against casual copying/sharing, not binary decompilation.",
+                  (filename != "" ? " (" + filename + ")" : ""));
+      warned = true;
+   }
+}
+
 // false = no existe, clave incorrecta, archivo manipulado o truncado
 bool FAI_ReadSecure(const string name, const int flags, const string secret, const string label,
                     uchar &plain[], int &n)
 {
+   FAI_SecureIO_RuntimeNotice(name);
    n = 0;
    int fh = FileOpen(name, FILE_READ | FILE_BIN | flags);
    if(fh == INVALID_HANDLE) return false;

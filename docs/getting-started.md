@@ -1,4 +1,4 @@
-# Guía de Inicio Rápido — ForgeAI (v0.7.0)
+# Guía de Inicio Rápido — ForgeAI (v0.8.0)
 
 **Native Machine Learning Infrastructure for MQL5**
 *De Cero a tu Primer Expert Advisor con Red Neuronal en menos de 10 minutos.*
@@ -104,7 +104,7 @@ int OnInit()
       return INIT_FAILED;
    }
    
-   Print("ForgeAI v0.6.0 Inicializado Correctamente.");
+   PrintFormat("ForgeAI %s inicializado correctamente.", FORGEAI_VERSION_STRING);
    return INIT_SUCCEEDED;
 }
 ```

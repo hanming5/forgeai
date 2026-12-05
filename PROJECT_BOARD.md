@@ -177,9 +177,9 @@
 
 ---
 
-## SPRINT 13 — v0.7.0 Planned Work (Fase 14)
+## SPRINT 13 — v0.9.0 Planned Work (Fase 14)
 
-> **Objective:** Mirror `ROADMAP.md` "Version 0.7.0 (Planned)" inside the master board so the backlog is tracked in one place.
+> **Objective:** Mirror `ROADMAP.md` "Version 0.9.0 (Planned)" inside the master board so the backlog is tracked in one place.
 
 - `[ ]` **TASK-1301: OpenCL Acceleration Exploration**
   - **Priority:** P2 — optional GPU matrix buffers for large training batches. `TERMINAL_OPENCL_SUPPORT` reports `no` on the reference machine.
@@ -201,14 +201,54 @@
 
 ---
 
-## SPRINT 14 — LLM & Agent Developer Ecosystem (Fase 15)
+## SPRINT 14 — v0.8.0 Kernel, Plugins & Promotion Integrity
+
+> **Objective:** Give the framework a cross-cutting layer so modules stop duplicating
+> identity, logging and validation, expose a stable extension surface for community
+> plugins, and fix the promotion logic that could promote a worse model.
+
+- `[x]` **TASK-1306: `core/Kernel.mqh` (layer 0)**
+  - **Status:** Done `[x]` — `CForgeAIDiagnostics` (levels, per-code throttle, circular history, counters), `SForgeAIIdentity` (`Key()`, FNV-1a `Seed()`, `TimeframeName()`), `ForgeAI_BuildArtifactName`/`ForgeAI_ApplySeed`/`ForgeAI_SameSpace`, `SForgeAICheck`/`ForgeAI_Check`, `ForgeAI_InRange`/`ForgeAI_Finite`/`ForgeAI_SanitizeToken`. Depends only on `core/MathOps.mqh`, so it cannot create include cycles.
+  - **Evidence:** `tests/TestKernel.mq5` compiles 0 errors / 0 warnings and covers identity, seed stability, artifact naming, throttle behaviour and validation helpers.
+- `[x]` **TASK-1307: Community plugin API**
+  - **Status:** Done `[x]` — `IForgeAIPlugin`, `IForgeAIFeatureProvider`, `SForgeAIPluginContext` and `CForgeAIPluginRegistry` (register by pointer, attach by `Priority()`/`Name()`, detach in reverse, capacity `FORGEAI_KERNEL_MAX_PLUGINS`, duplicate registration rejected). The registry never owns or deletes plugins; the context carries borrowed pointers only.
+  - **Evidence:** `tests/TestKernel.mq5` (register/attach/detach, duplicate rejection, `CountByKind`, `Summary`).
+- `[x]` **TASK-1308: `CChampionChallenger` v2**
+  - **Status:** Done `[x]` — `Init()` resumes the persisted champion (real rollback after a restart) and `InitOverride()` keeps the v1 behaviour; verified loads; explicit metric presence (`m_hasChampion*`); `PROMOTE_BY_WINRATE` redefined as `ModelAccuracy()` on the holdout instead of PnL win-rate; dead `WinRate()` helper removed.
+  - **Evidence:** `tests/TestKernel.mq5` (promotion/rejection, invalid-holdout rejection, champion resume) and `Audit07_FinancialML` still green.
+- `[x]` **TASK-1309: `CRuntimeOptimizer` hardening**
+  - **Status:** Done `[x]` — `ValidateDefinition()`, `AddParam()` validation (unique non-empty name, finite bounds, `min < max`, `step > 0`), `m_championValid` so an unmeasured champion is replaced deterministically, promotion threshold fixed for fitness ≤ 0 (absolute margin instead of a multiplier that lowered the bar), new accessors and `Reset()`, duplicated legacy accessors removed.
+  - **Evidence:** `tests/TestKernel.mq5` (duplicate parameter rejected, `Reset()` keeps the definition and clears the champion).
+- `[x]` **TASK-1310: MCP server aligned with the tree**
+  - **Status:** Done `[x]` — version `0.8.0` from a single constant, layer/optimizer/metric lists corrected against the real classes (including `CMaxPool1DLayer` and `CBidirectionalLSTM`/`CBidirectionalGRU`), a missing comma and a duplicated list line in `handle_validate_fss` fixed, `kernel`/`capabilities`/`champion_challenger` blocks added, and the "zero allocation" claim replaced with "allocation-light".
+  - **Evidence:** `python -m py_compile` clean.
+
+- `[x]` **TASK-1311: Plugin documentation and reference consumer**
+  - **Status:** Done `[x]` — `docs/plugins.md` states the contract (interfaces, attach order, ownership, schema safety, limits, PR checklist) and `examples/PluginFeatureDemo.mq5` proves it with a stateful `IForgeAIFeatureProvider`: duplicate registration rejected, `AttachAll` with a real context, `baseFeatures + FeatureCount()` validated against `CSequential::InputSize()`, ordered `DetachAll`.
+  - **Evidence:** both compile at 0 errors / 0 warnings in the Stage 1 gate.
+- `[x]` **TASK-1312: `tests/TestFeedback.mq5`**
+  - **Status:** Done `[x]` — champion persisted → live weights moved → new model instance → `Init()` resumes the persisted champion (bit-exact), `InitOverride()` replaces it, invalid holdout rejected without counting, `RollbackToChampion()` restores. Plus `RegisterTrade` validation and `GetPnLHistory`.
+  - **Evidence:** compiles 0/0 in Stage 1. Runtime execution of `tests/` is still manual (see TASK-1314).
+- `[x]` **TASK-1313: Version consistency gate**
+  - **Status:** Done `[x]` — `tools/ci/check_version.py` compares `ForgeAI.mqh` against the README badge, newest CHANGELOG heading, `SECURITY.md` and the MCP constant; wired as Stage 0 of `run_audits.ps1`.
+  - **Evidence:** `VERSION GATE: OK (0.8.0 coherente en 4 declaraciones)` inside the full gate run.
+- `[x]` **TASK-1315: `CReplayBuffer` audit + `tests/TestReplayBuffer.mq5`**
+  - **Status:** Done `[x]` — found and fixed a silent learning freeze: `GetBalancedMatrices()` trained on the **oldest** `minCategory` samples per stratum, so once the ring buffer saturated the newest trades never reached `Fit()`. It now takes the most recent per stratum, and `GetMixedMatrices()` walks anchors newest-first instead of always reusing index 0.
+  - **Evidence:** ejecutado de verdad (terminal cerrado, `.ex5` desplegado en `MQL5\Scripts\ForgeAI_Tests\`, `[StartUp] Script=...`): `== TestReplayBuffer: PASS (0 fallos) ==`, `== TestFeedback: PASS (0 fallos) ==`, `== TestKernel: PASS (0 fallos) ==`, `== PluginFeatureDemo: PASS (0 fallos) ==`. La primera ejecución destapó un segundo defecto real: `SetCapacity()` conservaba las filas **antiguas** al reducir la capacidad; corregido. Gate completo 24/24 OK.
+- `[ ]` **TASK-1314: Run `tests/` in CI, not only compile them**
+  - **Priority:** P2 — the gate compiles every program under `tests/`, but the `== PASS/FAIL ==` line is only produced when the script runs, and MetaTrader cannot start a second instance. Deploy the `.ex5` to `MQL5/Scripts/ForgeAI_Tests/`, drive them with `[StartUp] Script=...` and grep the journal, reusing the Stage 2 machinery and its `BLOCKED` detection.
+  - **Blocking:** needs a dedicated/portable terminal (or the user's terminal closed), same limitation as Stage 2.
+
+---
+
+## SPRINT 15 — LLM & Agent Developer Ecosystem (Fase 15)
 
 > **Objective:** Empower LLMs (Cursor, Claude, Gemini, AutoGen) with MCP tools, FSS JSON schema validation, and Agent Skills to autonomously design and compile ForgeAI EAs.
 
 - `[x]` **TASK-1401: ForgeAI Strategy Specification (FSS) JSON Schema (`schemas/fss_schema.json`)**
   - **Status:** Done `[x]` — Declarative schema for strategy metadata, indicators, neural layer shapes, loss/optimizer functions, and risk guards.
 - `[x]` **TASK-1402: Agent Skill Package for MQL5 & ForgeAI (`skills/forgeai_mql5_skill.md`)**
-  - **Status:** Done `[x]` — Pre-packaged rules, layer specifications, memory management practices, and `CInferenceEngine` zero-allocation patterns for AI agents.
+  - **Status:** Done `[x]` — Pre-packaged rules, layer specifications, memory management practices, and `CInferenceEngine` allocation-light patterns for AI agents.
 - `[x]` **TASK-1403: Production-Ready MCP Server (`tools/mcp/forgeai_mcp_server.py`)**
   - **Status:** Done `[x]` — Native JSON-RPC stdio MCP server exposing `forgeai_validate_fss`, `forgeai_generate_ea`, `mql5_compile`, and `forgeai_inspect_model`.
 - `[x]` **TASK-1404: Architecture Documentation & MCP Setup Guide (`docs/llm_agent_integration.md` & `tools/mcp/README.md`)**

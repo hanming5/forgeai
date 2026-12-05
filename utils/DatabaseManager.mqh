@@ -28,6 +28,7 @@ public:
    void              Close();
 
    //--- Trade Memory & Intelligence
+   bool              LogTrade(ulong ticket, ulong positionId, string symbol, string timeframe, double entry_conf, double price);
    bool              LogTrade(ulong ticket, string symbol, string timeframe, double entry_conf, double price);
    bool              LogTrade(ulong ticket, string symbol, double entry_conf, double price);
    bool              UpdateTradeResult(ulong ticket, double profit, double exit_conf);
@@ -87,9 +88,10 @@ bool CDatabaseManager::Init(string filename) {
       return false;
    }
 
-   // Tabla: Trade Memory con columnas de Símbolo y Temporalidad
+   // Tabla: Trade Memory con columnas de PositionID, Símbolo y Temporalidad
    Execute("CREATE TABLE IF NOT EXISTS TradeMemory ("
            "Ticket INTEGER PRIMARY KEY,"
+           "PositionID INTEGER DEFAULT 0,"
            "Symbol TEXT,"
            "Timeframe TEXT,"
            "EntryTime DATETIME DEFAULT CURRENT_TIMESTAMP,"
@@ -99,9 +101,12 @@ bool CDatabaseManager::Init(string filename) {
            "ExitConf REAL DEFAULT 0,"
            "Status INTEGER DEFAULT 0);"); // 0: Open, 1: Closed
 
-   // Asegurar existencia de la columna Timeframe solo si no existe en tablas legacy
+   // Asegurar existencia de las columnas en tablas legacy
    if(!HasColumn("TradeMemory", "Timeframe")) {
       Execute("ALTER TABLE TradeMemory ADD COLUMN Timeframe TEXT;");
+   }
+   if(!HasColumn("TradeMemory", "PositionID")) {
+      Execute("ALTER TABLE TradeMemory ADD COLUMN PositionID INTEGER DEFAULT 0;");
    }
 
    // Tabla: Generic State
@@ -136,26 +141,32 @@ bool CDatabaseManager::Execute(string sql) {
 }
 
 //+------------------------------------------------------------------+
-//| Log Trade Entry con Símbolo y Temporalidad                        |
+//| Log Trade Entry con Símbolo, Temporalidad y PositionID          |
 //+------------------------------------------------------------------+
-bool CDatabaseManager::LogTrade(ulong ticket, string symbol, string timeframe, double entry_conf, double price) {
-   string sql = StringFormat("INSERT OR REPLACE INTO TradeMemory (Ticket, Symbol, Timeframe, EntryConf, EntryPrice, Status) "
-                             "VALUES (%I64u, '%s', '%s', %.4f, %.5f, 0);",
-                             ticket, Esc(symbol), Esc(timeframe), entry_conf, price);
+bool CDatabaseManager::LogTrade(ulong ticket, ulong positionId, string symbol, string timeframe, double entry_conf, double price) {
+   ulong posId = (positionId > 0) ? positionId : ticket;
+   string sql = StringFormat("INSERT OR REPLACE INTO TradeMemory (Ticket, PositionID, Symbol, Timeframe, EntryConf, EntryPrice, Status) "
+                             "VALUES (%I64u, %I64u, '%s', '%s', %.4f, %.5f, 0);",
+                             ticket, posId, Esc(symbol), Esc(timeframe), entry_conf, price);
    return Execute(sql);
 }
 
 // Overload para compatibilidad con código existente
+bool CDatabaseManager::LogTrade(ulong ticket, string symbol, string timeframe, double entry_conf, double price) {
+   return LogTrade(ticket, ticket, symbol, timeframe, entry_conf, price);
+}
+
+// Overload para compatibilidad con código existente
 bool CDatabaseManager::LogTrade(ulong ticket, string symbol, double entry_conf, double price) {
-   return LogTrade(ticket, symbol, "", entry_conf, price);
+   return LogTrade(ticket, ticket, symbol, "", entry_conf, price);
 }
 
 //+------------------------------------------------------------------+
-//| Update Trade Result                                              |
+//| Update Trade Result (Correlación Ticket ↔ Posición)              |
 //+------------------------------------------------------------------+
 bool CDatabaseManager::UpdateTradeResult(ulong ticket, double profit, double exit_conf) {
    string sql = StringFormat("UPDATE TradeMemory SET Profit = %.2f, ExitConf = %.4f, Status = 1 "
-                             "WHERE Ticket = %I64u;", profit, exit_conf, ticket);
+                             "WHERE Ticket = %I64u OR PositionID = %I64u;", profit, exit_conf, ticket, ticket);
    return Execute(sql);
 }
 

@@ -4,7 +4,7 @@ This document outlines the development roadmap, feature additions, and platform 
 
 ---
 
-## 🎯 Current Version: v0.6.1 (Audited Deep Architecture Core — GRU correctness fix)
+## 🎯 Current Version: v0.8.0 (Cross-cutting kernel and plugin contracts)
 
 - [x] **Dense MLPs**: Glorot/He init, 8 activations (`AF_RELU`, `AF_SIGMOID`, `AF_TANH`, `AF_LEAKY_RELU`, `AF_ELU`, `AF_SELU`, `AF_SWISH`, `AF_LINEAR`).
 - [x] **Recurrent Layers**: `CLSTMLayer` and `CGRULayer` with full Backpropagation Through Time (BPTT). *(v0.6.1: the GRU reset gate was not applied in `Forward` and its BPTT omitted the cross-terms through the gate weights; both fixed and now verified against finite differences.)*
@@ -12,17 +12,20 @@ This document outlines the development roadmap, feature additions, and platform 
 - [x] **Layer Normalization**: `CLayerNorm` feature-wise normalization for deep recurrent and dense networks.
 - [x] **Self-Attention Mechanism**: `CAttentionLayer` 1D Temporal Self-Attention layer with scaled dot-product scores.
 - [x] **Functional API**: Multi-input / multi-output DAG computation graph (`CModel`).
-- [x] **Inference Engine**: `CInferenceEngine` for zero-overhead ~1.8 µs tick predictions in `OnTick()`.
+- [x] **Inference Engine**: `CInferenceEngine` for allocation-light tick predictions in `OnTick()` (measured 1.2 µs dense, 10.9-11.3 µs LSTM/GRU, 21.8-22.4 µs bidirectional; see `docs/benchmarks.md`).
 - [x] **Learning Rate Schedulers**: `CCosineAnnealingLR`, `CReduceLROnPlateau`, and `CStepLR`.
 - [x] **Gradient Clipping**: `CLIP_BY_VALUE` and `CLIP_BY_NORM` gradient clipping bounds in `CSequential::Fit`.
 - [x] **Class Weighting**: Weighted loss in `CCategoricalCrossEntropy` for handling class imbalances (BUY / SELL / HOLD).
 - [x] **Leak-Free Validation**: `CPurgedKFold` (purging & embargoing for time-series) and permutation `CFeatureImportance`.
-- [x] **Persistence & Security**: Binary v2 + authenticated/encrypted v3 model IO (`SecureIO`).
+- [x] **Persistence & Security**: Binary v2 + authenticated v3 model IO (`SecureIO`: SHA-256 counter-mode keystream + tag, atomic writes; not AES).
+- [x] **Cross-cutting Kernel (v0.8.0)**: `core/Kernel.mqh` — artifact identity with deterministic seeds (`SForgeAIIdentity`, `ForgeAI_BuildArtifactName`, `ForgeAI_ApplySeed`), diagnostic bus with per-code throttling (`CForgeAIDiagnostics`), validation helpers and the community plugin API (`IForgeAIPlugin`, `IForgeAIFeatureProvider`, `CForgeAIPluginRegistry`).
+- [x] **Champion/Challenger v2 (v0.8.0)**: `Init()` resumes the persisted champion, loads are verified, metric presence is explicit, and `PROMOTE_BY_WINRATE` now measures model accuracy on the holdout instead of PnL win-rate.
+- [x] **Runtime optimizer hardening (v0.8.0)**: parameter definitions validated, unmeasured champions replaced deterministically, and the promotion threshold fixed for non-positive fitness.
 - [x] **Online Feedback**: `CReplayBuffer` & `CAutoFeedback` closed-loop weight updates without model collapse.
 
 ---
 
-## 🚀 Version 0.7.0 — Performance & Core Ecosystem (Planned)
+## 🚀 Version 0.9.0 — Performance & Core Ecosystem (Planned)
 
 - [ ] **OpenCL Acceleration Exploration**: Optional GPU/OpenCL matrix buffer acceleration for large-scale training batches.
 - [x] **Bidirectional Recurrent Layers**: `CBidirectionalLSTM` and `CBidirectionalGRU` (`layers/Bidirectional.mqh`, verified by `Audit09_Bidirectional`, 23/23 checks).
@@ -31,7 +34,7 @@ This document outlines the development roadmap, feature additions, and platform 
 
 ---
 
-## 🎨 Version 0.8.0 — 1.0.0 — ForgeAI Studio: Native MQL5 AI Playground
+## 🎨 Version 1.0.0 — ForgeAI Studio: Native MQL5 AI Playground
 
 Transforming ForgeAI into an end-to-end visual strategy development environment, neural network builder, and Expert Advisor generator.
 

@@ -1,4 +1,4 @@
-# Catálogo Oficial de Archivos de ForgeAI (v0.7.0)
+# Catálogo Oficial de Archivos de ForgeAI (v0.8.0)
 
 Documentación exhaustiva de la estructura de archivos, módulos y clases reales que forman parte del framework de Deep Learning **ForgeAI** para MetaTrader 5 (MQL5).
 
@@ -9,9 +9,9 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | Archivo | Descripción | Clases / Componentes Clave |
 |---|---|---|
 | `ForgeAI.mqh` | Inclusión maestra del framework | Carga todos los módulos (core, layers, models, optimizers, losses, metrics, callbacks, validation, utils, inference, feedback) |
-| `README.md` | Guía principal del repositorio | Resumen del framework, tabla de componentes y resultados de auditoría v0.6.1 |
-| `CHANGELOG.md` | Historial de versiones y cambios | Registro de actualizaciones de versiones 0.1.0 a 0.6.1 |
-| `AUDIT_REPORT.md` | Informe detallado de verificación | Resultados de las suites de auditoría: 277/277 comprobaciones (ver `AUDIT_REPORT.md`, apéndice v0.6.1) |
+| `README.md` | Guía principal del repositorio | Resumen del framework, tabla de componentes, capacidades de la capa kernel y matriz de auditoría de 450 comprobaciones |
+| `CHANGELOG.md` | Historial de versiones y cambios | Registro de actualizaciones de 0.1.0 a 0.8.0 |
+| `AUDIT_REPORT.md` | Informe detallado de verificación | Resultados de las suites (450 comprobaciones en 0.7.0; apéndice histórico v0.6.1) |
 | `CONTRIBUTING.md` | Guía de contribución | Normas para desarrolladores |
 | `LICENSE` | Licencia del proyecto | Licencia MIT |
 | `archivos.md` | Catálogo de archivos y API real | Este documento descriptivo |
@@ -25,6 +25,7 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | `Activations.mqh` | Funciones de activación matriciales | `AF_NONE`, `AF_LINEAR`, `AF_RELU`, `AF_SIGMOID`, `AF_TANH`, `AF_LEAKY_RELU`, `AF_ELU`, `AF_SELU`, `AF_SWISH`, `AF_SOFTMAX` |
 | `Initializers.mqh` | Inicialización de pesos | `INIT_GLOROT_UNIFORM`, `INIT_GLOROT_NORMAL`, `INIT_HE_UNIFORM`, `INIT_HE_NORMAL`, `INIT_XAVIER`, `INIT_ZERO`, `INIT_ONES`, `INIT_UNIFORM`, `INIT_GAUSSIAN` |
 | `MathOps.mqh` | Operaciones matemáticas seguras | `ContainNonFinite`, `ClipVector`, `ClipMatrix`, derivadas numéricas |
+| `Kernel.mqh` | **Capa 0 (v0.8.0)**: contratos transversales sin dependencias del framework | `CForgeAIDiagnostics` (niveles, throttle por código, historial circular, contadores), `SForgeAIIdentity` (`Key()`, `Seed()` FNV-1a, `TimeframeName()`), `ForgeAI_BuildArtifactName`, `ForgeAI_ApplySeed`, `ForgeAI_SameSpace`, `SForgeAICheck`/`ForgeAI_Check`, `ForgeAI_InRange`, `ForgeAI_Finite`, `ForgeAI_SanitizeToken`, y la API de plugins: `IForgeAIPlugin`, `IForgeAIFeatureProvider`, `SForgeAIPluginContext`, `CForgeAIPluginRegistry` |
 | `MatrixOps.mqh` | Utilidades matriciales | Multiplicación, transposición y ajustes matriciales en MQL5 |
 | `Tensor.mqh` | Envoltorio de tensores | Clase `CTensor` para soporte de dimensiones matriciales |
 | `Serialization.mqh` | Persistencia binaria v2 | `SaveMatrixV2`, `LoadMatrixV2`, `SaveVectorV2`, `LoadVectorV2` |
@@ -110,7 +111,7 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 
 | Archivo | Clase Principal | Descripción |
 |---|---|---|
-| `InferenceEngine.mqh` | `CInferenceEngine` | Motor congelado de alta velocidad para `OnTick()` (~1.8 µs por llamada). Métodos: `Freeze(CSequential *model)`, `PredictFastVector(const vector &x, vector &out)`, `PredictFastMatrix(const matrix &x, matrix &out)` |
+| `InferenceEngine.mqh` | `CInferenceEngine` | Motor congelado para `OnTick()`: `Freeze(CSequential *model)` valida formas una vez y pre-dimensiona la salida; `PredictFast`, `PredictFastVector`, `IsFrozen`, `InputSize`. Ruta *allocation-light* (las capas pueden redimensionar su scratch interno). Latencia por arquitectura en `docs/benchmarks.md` — Dense ≈1.2 µs, LSTM/GRU ≈10.9/11.3 µs, Conv1D ≈3.2 µs, atención ≈2.3 µs, BiLSTM/BiGRU ≈21.8/22.4 µs (rango de tres ejecuciones) |
 
 ---
 
@@ -119,8 +120,8 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | Archivo | Clase Principal | Descripción |
 |---|---|---|
 | `ReplayBuffer.mqh` | `CReplayBuffer` | Búfer de experiencia estratificado para aprendizaje online y refuerzo |
-| `AutoFeedback.mqh` | `CAutoFeedback` | Controlador de retroalimentación adaptativa para actualizar pesos tras el cierre de operaciones sin colapso del modelo |
-| `ChampionChallenger.mqh` | `CChampionChallenger` | Gestor de promoción de modelos: instantáneas de pesos, evaluación contra validación y reversión atómica si el candidato degrada la pérdida |
+| `AutoFeedback.mqh` | `CAutoFeedback` | Retroalimentación adaptativa tras el cierre de operaciones sin colapso del modelo. `RegisterTrade()` valida modelo construido, `features.Size() == InputSize()` y `entryProb` en `[0,1]`; `GetPnLHistory(vector&)` alimenta criterios de riesgo (Sharpe/Sortino/drawdown); replay mixto (`GetMixedReplayMatrices`) con anclas |
+| `ChampionChallenger.mqh` | `CChampionChallenger` | **v2 (0.8.0)**: `Init()` reanuda el Champion persistido (rollback real) e `InitOverride()` reproduce el comportamiento v1; cargas verificadas (`RestoreChampion`/`RestoreChallenger`/`Save*`), `RollbackToChampion()`, presencia explícita de métricas, criterios `PROMOTE_BY_LOSS`, `PROMOTE_BY_ACCURACY`/`PROMOTE_BY_WINRATE` (exactitud del modelo sobre el holdout vía `ModelAccuracy()`) y `PROMOTE_BY_SHARPE`; `BindDiagnostics()` y `Summary()` |
 
 ---
 
@@ -148,7 +149,7 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 ## 💡 Realidad Técnica del Framework (Sin Falsedades)
 
 - **100% Nativo en MQL5**: No requiere instalaciones de Python, ni runtime ONNX, ni servidores DLL externos.
-- **Sin Aceleración GPU / OpenCL**: La versión actual v0.6.1 ejecuta todo en CPU utilizando las funciones matriciales optimizadas de MetaTrader 5 (la aceleración OpenCL está en el roadmap 0.7.0).
+- **Sin Aceleración GPU / OpenCL**: la versión actual v0.8.0 ejecuta todo en CPU utilizando las funciones matriciales optimizadas de MetaTrader 5 (la aceleración OpenCL sigue en el roadmap, sin fecha).
 - **Enfoque en Series Temporales 1D**: No contiene capas de visión por computador 2D (Conv2D). Soporta Densas, LSTM, GRU, Conv1D, MaxPool1D, LayerNorm, self-attention 1D y grafos DAG.
 
 ---
@@ -162,16 +163,40 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | `Audit03_Prod.mq5` | 90 | Persistencia, cifrado, `CInferenceEngine`, replay buffer, purged CV |
 | `Audit04_External.mq5` | 21 | Referencias externas (ecuaciones normales, IRLS/Newton, backprop a mano) |
 | `Audit05_Recurrent.mq5` | 9 | Gradientes LSTM/GRU contra diferencias finitas, aprendizaje de secuencias (LSTM y GRU), persistencia |
-| `Audit06_ConvAndFunctional.mq5` | 10 | Conv1D, MaxPool1D y forward/backward del grafo DAG |
-| `Audit07_FinancialML.mq5` | 12 | Métricas financieras, walk-forward y champion/challenger |
-| `Audit08_v060.mq5` | 20 | LayerNorm, self-attention, schedulers, clipping y pesos de clase |
+| `Audit06_ConvAndFunctional.mq5` | 8 | Conv1D, MaxPool1D y forward/backward del grafo DAG |
+| `Audit07_FinancialML.mq5` | 14 | Métricas financieras, walk-forward y champion/challenger |
+| `Audit08_v060.mq5` | 14 | LayerNorm, self-attention, schedulers, clipping y pesos de clase |
 | `Audit09_Bidirectional.mq5` | 23 | BiLSTM/BiGRU: formas `2H`/`T*2H`, gradientes de ambas direcciones, `dInput`, persistencia |
-| `Bench_Inference.mq5` | 11 | Latencia por arquitectura (µs/llamada), throughput y entrenamiento |
+| `Bench_Inference.mq5` | 15 | Latencia por arquitectura (µs/llamada), throughput y entrenamiento |
 | `AuditHarness.mqh` | — | Arnés xUnit compartido (`AuditBegin/AuditCheck/AuditEnd`) |
 
 > Todas las suites escriben en `MQL5/Files/ForgeAI_Audit_Log.txt` y usan
 > `#property version "1.00"` (la forma `xxx.yyy` que exige el Market); la versión
 > semántica de la librería vive en `README.md` y `CHANGELOG.md`.
+>
+> `Include/ForgeAI/tests/TestKernel.mq5` cubre los contratos introducidos en
+> 0.8.0: identidad/semillas y nombres de artefacto, throttle del bus de
+> diagnóstico, registro/attach/detach de plugins, ChampionChallenger v2 (incluido
+> el rechazo de un holdout inválido) y el optimizador endurecido. Compila en
+> 0 errores / 0 advertencias.
+>
+> `TestFeedback.mq5` recorre el ciclo que el smoke test no puede cubrir: el
+> Champion se persiste, los pesos vivos se mueven, una instancia **nueva** del
+> modelo debe reanudar el Champion guardado (predicciones idénticas bit a bit),
+> `InitOverride()` lo sustituye, un holdout inválido se rechaza sin contar como
+> evaluación y `RollbackToChampion()` restaura el fichero. Cubre además
+> `CAutoFeedback::RegisterTrade` (features desalineadas, probabilidad fuera de
+> `[0,1]`), idempotencia por ticket y `GetPnLHistory`.
+>
+> `examples/PluginFeatureDemo.mq5` es el consumidor de referencia de la API de
+> plugins: un `IForgeAIFeatureProvider` con estado propio, registro duplicado
+> rechazado, `AttachAll` con un contexto real, validación de
+> `baseFeatures + FeatureCount()` contra `CSequential::InputSize()` y `DetachAll`
+> ordenado. Es un script y no opera. El contrato está en `docs/plugins.md`.
+>
+> `tools/ci/check_version.py` es la puerta de versión (Stage 0 de
+> `run_audits.ps1`): compara `ForgeAI.mqh` con el badge del README, el encabezado
+> más reciente del CHANGELOG, `SECURITY.md` y la constante del servidor MCP.
 
 ## ⚙️ 13. Integración Continua (`tools/ci/` y `.github/`)
 

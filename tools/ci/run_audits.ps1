@@ -82,6 +82,28 @@ $results = @()
 $failed  = 0
 
 # ---------------------------------------------------------------------------
+# Stage 0: version consistency gate (ForgeAI.mqh is the source of truth)
+# ---------------------------------------------------------------------------
+Write-Step "Stage 0 - version gate"
+$py = $null
+$pyCmd = Get-Command python -ErrorAction SilentlyContinue
+if ($pyCmd) { $py = $pyCmd.Source }
+if (-not $py) {
+    $fallback = Join-Path $env:ProgramFiles "Python39\python.exe"
+    if (Test-Path $fallback) { $py = $fallback }
+}
+if (-not $py) {
+    Write-Host "  python no encontrado: se omite el gate de version." -ForegroundColor Yellow
+} else {
+    $versionScript = Join-Path $PSScriptRoot "check_version.py"
+    & $py $versionScript --root $ProjectRoot --quiet
+    if ($LASTEXITCODE -ne 0) {
+        $failed++
+        Write-Host "  README/CHANGELOG/SECURITY/MCP no coinciden con ForgeAI.mqh" -ForegroundColor Red
+    }
+}
+
+# ---------------------------------------------------------------------------
 # Stage 1: compile gate
 # ---------------------------------------------------------------------------
 $targets = @()

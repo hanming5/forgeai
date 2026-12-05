@@ -260,6 +260,16 @@ public:
    //--- Registro de Operacion (Llamar tras apertura exitosa)
    bool RegisterTrade(const ulong ticket, const vector &features, const int direction, const double entryProb = 0.5) {
       if(!m_enabled || ticket == 0 || features.Size() == 0) return false;
+      if(CheckPointer(m_model) == POINTER_INVALID || !m_model.IsBuilt()) return false;
+      // El vector debe coincidir con la entrada del modelo: un desajuste
+      // silencioso desalineaba todo el aprendizaje posterior.
+      if((int)features.Size() != m_model.InputSize())
+      {
+         PrintFormat("[ForgeAI AutoFeedback] Trade #%I64u rechazado: %d features, el modelo espera %d.",
+                     ticket, (int)features.Size(), m_model.InputSize());
+         return false;
+      }
+      if(entryProb < 0.0 || entryProb > 1.0) return false;
 
       // Filtro FixMatch: Descartar muestras con prediccion ambigua (baja confianza)
       if(entryProb > m_confThresholdLow && entryProb < m_confThresholdHigh) {
@@ -490,6 +500,26 @@ public:
    double   GetWinRate()            const { return (m_totalProcessed > 0) ? ((double)m_totalWins / m_totalProcessed) * 100.0 : 0.0; }
    int      GetBufferSize()         const { return m_replayBuffer.Size(); }
    bool     GetReplayMatrices(matrix &X, matrix &y) const { return m_replayBuffer.GetMatrices(X, y); }
+
+   //--- Historial de PnL del replay buffer (mas antiguo -> mas reciente).
+   //    Lo consume CChampionChallenger para criterios basados en riesgo.
+   bool GetPnLHistory(vector &outPnL) const
+   {
+      int n = m_replayBuffer.Size();
+      if(n <= 0)
+      {
+         outPnL.Init(0);
+         return false;
+      }
+      outPnL.Init((ulong)n);
+      for(int i = 0; i < n; i++)
+      {
+         SFeedbackExperience exp;
+         if(!m_replayBuffer.GetExperience(i, exp)) { outPnL[i] = 0.0; continue; }
+         outPnL[i] = exp.pnl;
+      }
+      return true;
+   }
    bool     GetMixedReplayMatrices(matrix &X, matrix &y) const { return m_replayBuffer.GetMixedMatrices(X, y, m_anchorRatio); }
    double   GetLastBaseLoss()       const { return m_lastBaseLoss; }
    double   GetLastNewLoss()        const { return m_lastNewLoss; }

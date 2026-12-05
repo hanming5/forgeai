@@ -19,12 +19,15 @@
 
 //--- Version: single source of truth (README/CHANGELOG must match)
 #define FORGEAI_VERSION_MAJOR  0
-#define FORGEAI_VERSION_MINOR  7
-#define FORGEAI_VERSION_PATCH  0
-#define FORGEAI_VERSION_STRING "0.7.0"
+#define FORGEAI_VERSION_MINOR  8
+#define FORGEAI_VERSION_PATCH  1
+#define FORGEAI_VERSION_STRING "0.8.1"
+//--- Perfil de capacidades que los consumidores (EA, MCP) pueden publicar
+#define FORGEAI_CAPABILITIES   "kernel+plugins+diagnostics+identity+champion_v2"
 
 //--- 1. Core numerics: math guards, activations, tensors, autodiff
 #include "core/MathOps.mqh"
+#include "core/Kernel.mqh"          // contratos transversales: identidad, diagnostico, plugins
 #include "core/Activations.mqh"
 #include "core/Initializers.mqh"
 #include "core/Serialization.mqh"      // pulls core/SecureIO.mqh
@@ -75,9 +78,11 @@
 #include "validation/PurgedCV.mqh"
 #include "validation/FeatureImportance.mqh"
 #include "validation/WalkForwardEngine.mqh"
+#include "optimization/RuntimeOptimizer.mqh"
 #include "utils/DataUtils.mqh"
 #include "utils/Normalizer.mqh"
 #include "utils/DataPipeline.mqh"
+#include "utils/HUDDashboard.mqh"
 
 //--- 8. Inference hot path for OnTick()
 #include "inference/InferenceEngine.mqh"

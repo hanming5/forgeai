@@ -65,3 +65,29 @@ jobs:
           name: forgeai-compile-logs
           path: artifacts/ci
           if-no-files-found: ignore
+
+  test-gate:
+    name: Execution gate (Audits + Unit Tests)
+    runs-on: windows-latest
+    needs: [compile-gate]
+    if: ${{ vars.TERMINAL_PATH != '' && vars.METAEDITOR_PATH != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Audit Suites (Stage 2)
+        shell: powershell
+        run: |
+          ./tools/ci/run_audits.ps1 -MetaEditor "${{ vars.METAEDITOR_PATH }}" -Terminal "${{ vars.TERMINAL_PATH }}" -Mql5Root "${{ github.workspace }}"
+
+      - name: Run Unit Tests (Incremental Journal)
+        shell: powershell
+        run: |
+          ./tools/ci/run_tests.ps1 -Terminal "${{ vars.TERMINAL_PATH }}" -Mql5Root "${{ github.workspace }}"
+
+      - name: Upload execution artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forgeai-execution-logs
+          path: artifacts/ci
+          if-no-files-found: ignore

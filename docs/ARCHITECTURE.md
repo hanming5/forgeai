@@ -8,7 +8,7 @@ or this document is wrong.
 ForgeAI is a **small, dependency-free deep-learning stack written in pure MQL5**
 that runs inside MetaTrader 5: it builds small models, trains them (or
 fine-tunes them online), validates them without time-series leakage, and
-executes them in `OnTick()` without allocating.
+executes them in `OnTick()` through an allocation-light frozen path.
 
 It is **not** a research framework, a Python replacement, or a strategy that
 makes money by itself. It targets dense, 1D-convolutional, recurrent
@@ -36,14 +36,15 @@ Rules:
 
 | Layer | Directory | Contents | Depends on |
 |---|---|---|---|
+| 0. Kernel | `core/` | `Kernel` (artifact identity + deterministic seeds, diagnostics bus with per-code throttling, validation checks, plugin contracts) | `MathOps` only |
 | 1. Core | `core/` | `MathOps` (guards, stable softmax, RNG), `Activations`, `Initializers`, `Serialization` + `SecureIO` (binary and authenticated model I/O: SHA-256 counter-mode keystream + tag), `AutoDiff` (tape + finite-difference checker) | - |
 | 2. Layers | `layers/` | `BaseLayer`, `Dense`, `Dropout`, `Softmax`, `LSTM`, `GRU`, `Conv1D`/`MaxPool1D`, `LayerNorm`, `Attention`, `Bidirectional` | core, optimizers (base class only) |
 | 3. Models | `models/` | `Sequential` (stack, training loop, persistence), `Model` (functional DAG) | layers, losses, metrics, callbacks |
 | 4. Optimizers | `optimizers/` | `BaseOptimizer`, `SGD`, `Adam`, `AdamW`, `RMSProp`, `Schedulers` | core |
 | 5. Objective | `losses/`, `metrics/` | `MSE`, `MAE`, `BCE`, `CCE` (class weights); `Accuracy`, `CategoricalAccuracy`, `RSquared`, `FinancialMetrics` | core |
 | 6. Training aids | `callbacks/` | `EarlyStopping`, `ModelCheckpoint` | models |
-| 7. Validation | `validation/`, `utils/` | `PurgedKFold` (purge + embargo), `WalkForwardEngine`, `FeatureImportance`, `Normalizer`, `DataPipeline`, `DataUtils` | core, models |
-| 8. Inference | `inference/` | `CInferenceEngine` (frozen forward, zero allocation) | models |
+| 7. Validation and optimization | `validation/`, `optimization/`, `utils/` | `PurgedKFold` (purge + embargo), `WalkForwardEngine`, `FeatureImportance`, `RuntimeOptimizer` (walk-forward IS/OOS + champion/challenger over an `IStrategySimulator`), `Normalizer`, `DataPipeline`, `DataUtils`, `HUDDashboard` | core, models, metrics |
+| 8. Inference | `inference/` | `CInferenceEngine` (frozen forward, allocation-light: shapes validated once in `Freeze()`, layers may still resize their own scratch buffers) | models |
 | 9. Online feedback | `feedback/` | `ReplayBuffer`, `AutoFeedback`, `ChampionChallenger` | models, metrics |
 | 10. RL | `rl/` | `KNNQLearning` (non-parametric continuous Q-learning) | core |
 | 11. Persistence | `utils/` | `DatabaseManager` (SQLite trade memory + agent state) | â€” |
@@ -70,6 +71,9 @@ command) and is not included by the entry point. Release tooling lives in
   sanitized at layer boundaries and reported once per layer, never per tick.
 - **Determinism:** all randomness goes through `MathRand()` after
   `ForgeAI_SetSeed()`. Initializers and shuffles must be reproducible.
+- **Seeds from identity:** `ForgeAI_ApplySeed()` (kernel) derives the RNG seed from
+  `SForgeAIIdentity`, so the same symbol/timeframe/magic/schema always produces
+  the same run. Use it instead of hardcoding a seed in a strategy.
 - **Persistence:** binary format v2 (plain) and v3 (authenticated: SHA-256 counter-mode keystream + tag). v3 protects model files from casual copying and corruption; it is not a defence against a decompiled `.ex5`, and the header comment in `core/SecureIO.mqh` says so.
   Both carry an architecture signature; a mismatch must leave the model intact.
 - **Naming:** `C` prefix for classes, `ENUM_` for enums, `m_` for members,
@@ -77,7 +81,34 @@ command) and is not included by the entry point. Release tooling lives in
 - **Language:** code comments and identifiers in English. Trading-facing log
   messages may be Spanish, matching the existing EAs.
 
-## 6. Testing
+## 6. Extension points (0.8.0)
+
+The kernel (`core/Kernel.mqh`) is what makes a third-party module possible
+without editing the library:
+
+- **Plugins are registered, never owned.** A host builds a
+  `CForgeAIPluginContext` (identity + borrowed pointers to diagnostics, model,
+  feedback and host services), registers `IForgeAIPlugin*` implementations in a
+  `CForgeAIPluginRegistry` and calls `AttachAll(ctx)`; the registry attaches in
+  `Priority()` then `Name()` order and detaches in reverse. The registry never
+  deletes a plugin, and capacity is bounded (`FORGEAI_KERNEL_MAX_PLUGINS`).
+- **Feature providers declare their schema.** `IForgeAIFeatureProvider` exposes
+  `FeatureSchema()`, `FeatureCount()` and `ComputeFeatures(vector&)`. The host
+  must reject a provider whose count does not match `CSequential::InputSize()`,
+  because a silent mismatch trains the model on shifted columns.
+- **Diagnostics are optional.** Modules accept a `CForgeAIDiagnostics*` and stay
+  silent when it is `NULL`. Use `Throttled()` for anything that can fire per
+  tick; a per-tick log line is a defect, not a style issue.
+- **Artifacts are named by identity, not by hand.** `SForgeAIIdentity` +
+  `ForgeAI_BuildArtifactName()` produce the file name and `ForgeAI_ApplySeed()`
+  makes training reproducible. Plugins that persist state must use the same
+  identity so their files cannot collide with the model's.
+- **Adding a layer is additive:** subclass `CBaseLayer`, add one `#include` to
+  `ForgeAI.mqh`, add one audit check. `CSequential` must not change.
+- **A plugin must not** open trades, call terminal/account APIs, take ownership
+  of a pointer it did not create, or include a module above its own layer.
+
+## 7. Testing
 
 Two kinds of programs, one canonical tree:
 
@@ -86,7 +117,7 @@ Two kinds of programs, one canonical tree:
   summary line (`AUDIT SUMMARY [...] passed=N failed=M`). This summary line is
   the CI contract.
 - `MQL5/Include/ForgeAI/tests/*.mq5` â€” self-contained suites for modules that
-  are easier to test in isolation (`TestKNNQLearning`, `TestActivations`,
+  are easier to test in isolation (`TestKernel`, `TestKNNQLearning`, `TestActivations`,
   `TestTensor`). `Bench_Inference` is a compatibility alias that forwards to
   `Scripts/ForgeAI_Audit/Bench_Inference.mq5`.
 
@@ -98,7 +129,7 @@ A change is complete when, at minimum:
 
 `tools/ci/run_audits.ps1` automates both stages.
 
-## 7. What does not belong to the library
+## 8. What does not belong to the library
 
 `website/`, `tools/`, `schemas/`, `artifacts/`, brand assets and installation
 scripts are product/tooling material that happens to live in this repository.

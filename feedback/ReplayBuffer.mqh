@@ -62,7 +62,14 @@ public:
 
    ~CReplayBuffer() {}
 
-   void Clear() {
+   void Clear(bool clearAnchors = true)
+   {
+      m_head = 0;
+      m_count = 0;
+      if(clearAnchors) ClearAnchors();
+   }
+
+   void ClearOnline() {
       m_head = 0;
       m_count = 0;
    }
@@ -80,9 +87,9 @@ public:
       for(int i = 0; i < m_count; i++) temp[i] = m_buffer[IndexAt(i)];
       m_capacity = capacity;
       ArrayResize(m_buffer, m_capacity);
-      m_count = MathMin(m_count, m_capacity);
-      for(int i = 0; i < m_count; i++) m_buffer[i] = temp[i];
-      m_head = m_count % m_capacity;
+      int keep = MathMin(m_count, m_capacity);   // al reducir se conservan las mas recientes
+      for(int i = 0; i < keep; i++) m_buffer[i] = temp[m_count - keep + i];
+      m_count = keep; m_head = m_count % m_capacity;
    }
 
    int Size() const { return m_count; }
@@ -203,10 +210,10 @@ public:
       int totalSel = 0;
       ArrayResize(selectedIdx, minCategory * 4);
 
-      for(int i = 0; i < minCategory; i++) selectedIdx[totalSel++] = buyWin[i];
-      for(int i = 0; i < minCategory; i++) selectedIdx[totalSel++] = buyLoss[i];
-      for(int i = 0; i < minCategory; i++) selectedIdx[totalSel++] = sellWin[i];
-      for(int i = 0; i < minCategory; i++) selectedIdx[totalSel++] = sellLoss[i];
+      for(int i = bw - minCategory; i < bw; i++) selectedIdx[totalSel++] = buyWin[i];   // las mas recientes
+      for(int i = bl - minCategory; i < bl; i++) selectedIdx[totalSel++] = buyLoss[i]; // las mas recientes
+      for(int i = sw - minCategory; i < sw; i++) selectedIdx[totalSel++] = sellWin[i];  // las mas recientes
+      for(int i = sl - minCategory; i < sl; i++) selectedIdx[totalSel++] = sellLoss[i]; // las mas recientes
 
       X.Init((ulong)totalSel, featSize);
       y.Init((ulong)totalSel, 1);
@@ -255,14 +262,14 @@ public:
       }
 
       // Copiar muestras ancla
-      int written = 0, cursor = 0;
-      while(written < nAnchorsNeeded && cursor < m_anchorCount) {
-         if(m_anchorBuffer[cursor].features.Size() != featSize) { cursor++; continue; }
+      int written = 0, cursor = m_anchorCount - 1;   // anclas mas recientes primero
+      while(written < nAnchorsNeeded && cursor >= 0) {
+         if(m_anchorBuffer[cursor].features.Size() != featSize) { cursor--; continue; }
          int targetRow = nOnline + written;
          for(ulong j = 0; j < featSize; j++) X[targetRow][j] = m_anchorBuffer[cursor].features[j];
          y[targetRow][0] = m_anchorBuffer[cursor].label;
          written++;
-         cursor++;
+         cursor--;
       }
 
       // Si no se pudo escribir ninguna ancla, devolver solo el bloque online
