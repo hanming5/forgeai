@@ -250,7 +250,38 @@ if (-not $SkipRun) {
 # Summary
 # ---------------------------------------------------------------------------
 $summaryPath = Join-Path $ArtifactsDir "summary.json"
-$results | ConvertTo-Json -Depth 4 | Set-Content -Path $summaryPath -Encoding UTF8
+# The harness appends one line per suite to MQL5\Files\ForgeAI_Audit_Matrix.txt.
+# Record the LAST line of each suite: that is the evidence of the most recent
+# execution, whatever machine ran it. History is kept in the file itself.
+$MatrixFile = Join-Path $Mql5Root "Files\ForgeAI_Audit_Matrix.txt"
+$matrix = @()
+if (Test-Path -LiteralPath $MatrixFile) {
+    $seen = @{}
+    $lines = @(Get-Content -LiteralPath $MatrixFile)
+    for ($i = $lines.Count - 1; $i -ge 0; $i--) {
+        $m = [regex]::Match($lines[$i], "AUDIT SUMMARY \[(?<suite>[^\]]+)\] passed=(?<p>\d+) failed=(?<f>\d+) warnings=(?<w>\d+) => (?<v>\w+)")
+        if (-not $m.Success) { continue }
+        $name = $m.Groups["suite"].Value
+        if ($seen.ContainsKey($name)) { continue }
+        $seen[$name] = $true
+        $matrix += [pscustomobject]@{
+            suite    = $name
+            passed   = [int]$m.Groups["p"].Value
+            failed   = [int]$m.Groups["f"].Value
+            warnings = [int]$m.Groups["w"].Value
+            verdict  = $m.Groups["v"].Value
+            line     = $lines[$i]
+        }
+    }
+    $matrix = @($matrix | Sort-Object suite)
+}
+
+$summaryObject = [pscustomobject]@{
+    generated = (Get-Date).ToString("s")
+    results   = $results
+    matrix    = $matrix
+}
+$summaryObject | ConvertTo-Json -Depth 5 | Set-Content -Path $summaryPath -Encoding UTF8
 
 $totalPassed = ($results | Measure-Object -Property passed -Sum).Sum
 $totalFailed = ($results | Measure-Object -Property failed -Sum).Sum
@@ -260,6 +291,15 @@ Write-Host ("  programs/suites : {0}" -f $results.Count)
 if ($null -ne $totalPassed) { Write-Host ("  checks passed   : {0}" -f [int]$totalPassed) }
 if ($null -ne $totalFailed) { Write-Host ("  checks failed   : {0}" -f [int]$totalFailed) }
 Write-Host ("  artifacts       : {0}" -f $summaryPath)
+if ($matrix.Count -gt 0) {
+    Write-Host ("  matrix          : {0} suites (last recorded line per suite)" -f $matrix.Count)
+    foreach ($m in $matrix) {
+        $color = if ($m.verdict -eq "OK") { "Green" } else { "Red" }
+        Write-Host ("    {0,-34} passed={1,-4} failed={2,-3} warnings={3,-2} => {4}" -f $m.suite, $m.passed, $m.failed, $m.warnings, $m.verdict) -ForegroundColor $color
+    }
+} else {
+    Write-Host ("  matrix          : no evidence file at {0}" -f $MatrixFile) -ForegroundColor Yellow
+}
 
 if ($failed -gt 0) {
     Write-Host "CI RESULT: FAIL" -ForegroundColor Red

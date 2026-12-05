@@ -48,6 +48,19 @@ Hardening design fixes & CI runner improvements.
   That run (GOLD H1, 2026.11.01–2026.12.01, deposit 10 000, 1-minute OHLC) closed
   at +180.14 with PF 1.1844, max DD 3.24 %, Sharpe 1.5044 over 22 trades. It is a
   functional smoke test, not evidence of profitability.
+- **`tools/ci/run_audits.ps1` now records the evidence, not just the compile result:**
+  the compile list is de-duplicated by program name (the `tests/Bench_Inference.mq5`
+  alias was compiled twice, so the count drifted), and `summary.json` gained a
+  `matrix` array with the **last** `AUDIT SUMMARY` line of every suite read from
+  `MQL5/Files/ForgeAI_Audit_Matrix.txt`, printed as a table. `run_tests.ps1` now
+  also drives `TestKNNQLearning` and `ArticleSnippetCheck`, which were missing from
+  its map. Local run on 2026-12-05: version gate OK, **24 programs, 0 errors,
+  0 warnings**, 12 suites recorded `OK` (541 checks).
+- **CI status stated instead of implied:** every GitHub Actions run since 2026-12-03
+  fails before the first step with `The job was not started because your account is
+  locked due to a billing issue.` (verified with `gh run view 47532461197`). The
+  workflow is not the defect; `docs/ci.md` now documents the blocker, the exact
+  commands to verify it, and the local gate that does run.
 - **Documentation aligned with the code:** `FEATURE_STATUS.md` (evidence rows,
   suite table, totals), `tests/README.md` (inventory + evidence artifact),
   `docs/ARCHITECTURE.md` (replay-buffer semantics, test inventory) and this
