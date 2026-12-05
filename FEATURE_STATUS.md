@@ -150,14 +150,15 @@ consumer does.
 | Fail-closed policy | 🟢 | No computable loss per lot -> lot `0.0` -> entry refused; no tick / no ATR -> spread filter refuses; no ATR -> risk distance `0.0` -> entry refused with HUD message. No invented fallback values remain in the sizing and filtering paths |
 | Data integrity | 🟢 | The trade memory stores `trade.ResultPrice()` (actual fill), never the requested price; realised P&L is written only by `OnTradeTransaction` from the real deal, not estimated before the close |
 | `InpNivel` semantics | 🟢 | Documented as the **neutral axis of the Momentum indicator** (not a price). `OnInit` rejects `InpNivel <= 0` in `MODO_NIVEL` and warns when the value is far from the 100 axis. Input name unchanged (renaming would break saved `.set` files) |
-| Champion/Challenger fires in a real test | 🟢 | The threshold was a `#define` that needed ~11 months of GOLD H1 trading to be crossed (6 months = 54 closed trades but only **22 accepted samples**: 59 % are discarded by the certainty filter). It is now the input `InpMinMuestrasCC` (default 40, unchanged), the guard uses instance state instead of a function `static`, and a promotion is journaled instead of only drawn on the HUD. Verified: `evals=3 prom=3` in the same 6-month window with the input at 20, reproducible across two runs |
+| Champion/Challenger fires in a real test | 🟢 | The threshold was a `#define` that needed ~11 months of GOLD H1 trading to be crossed (6 months = 54 closed trades but only **22 accepted samples**: 59 % are discarded by the certainty filter). It is now the input `InpMinMuestrasCC` (default **20** since 0.8.1; it was 40, which needed ~11 months of gold to ever be reached), the guard uses instance state instead of a function `static`, and a promotion is journaled instead of only drawn on the HUD. Verified: `evals=3 prom=3` in the same 6-month window with the input at 20, reproducible across two runs |
+| Stop distance inside the search, with ablation | 🟢 | `SL_ATR` (ATR units, 0-6) is searched only because the RAM simulator now models the stop. `OPTIM_SEARCH_SL_ATR=false` takes it out of the search, which makes an ablation reproducible. Same 3-month window (GOLD H1, 2026.09–2026.12, 10 000 deposit), same build: **no optimizer** −1210.70 (PF 0.5241, DD 19.23 %, 64 trades) / **2 params** −1111.65 (PF 0.4456, DD 12.51 %, 45 trades) / **3 params** −970.38 (PF 0.6074, DD 11.63 %, 56 trades). The parameter added in 0.8.1 is the best of the three on every metric, so the losing window is the strategy and the regime, not the new knob. All three rows are negative: not a profit claim |
 
 > The smoke run is a functional test, not evidence of profitability: GOLD H1,
 > 2026.11.01-2026.12.01, deposit 10 000, 1-minute OHLC, 22 trades, +180.34,
 > PF 1.1846, max DD 3.24 % balance / 3.97 % equity, Sharpe 1.5061. One month is
-> far too short for statistical claims, and the champion/challenger never
-> evaluates in it with the shipped default (`InpMinMuestrasCC = 40` vs 8 accepted
-> samples in a month, 22 in six).
+> far too short for statistical claims, and the champion/challenger does not
+> evaluate in it even at the shipped default (`InpMinMuestrasCC = 20` vs 8
+> samples in a month, 22 in six: it needs roughly three months).
 
 > **Every number above comes from one contiguous execution on 2026-12-05**,
 > MetaTrader 5 build 6230 x64, all thirteen programs compiled with

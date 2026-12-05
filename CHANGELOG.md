@@ -121,6 +121,15 @@ that any consumer EA has to follow. Six real defects:
   misread. The comment now says so, `OnInit` rejects `InpNivel <= 0` in
   `MODO_NIVEL` and warns when the value is far from the 100 axis. The input name is
   unchanged on purpose: renaming a public input breaks saved `.set` files.
+- **Fixed (wrong fallback on the stop multiplier):** when the RAM optimizer
+  promoted `SL_ATR = 0` — which only means "no stop inside the search" —
+  `AbrirPosicion()` fell back to `InpMultATR`, the multiplier of the *entry*
+  distance, instead of `InpMultSLATR`, the multiplier of the *stop*. The two
+  defaults are both 2.0, so it was invisible until a user changed one of them.
+- **Added `OPTIM_SEARCH_SL_ATR`:** a switch that keeps the stop distance out of
+  the search. It exists for two reasons: a user must be able to stop the
+  optimizer from moving a *risk* parameter, and the ablation below is only
+  reproducible with it.
 - **Verified:** compiles 0 errors / 0 warnings (MT5 build 6230 x64) after every
   change; the smoke backtest above was re-executed against the hardened binary
   with the same date range and all modules enabled, and the runtime optimizer
@@ -168,7 +177,28 @@ when volatility regime changes.
   **-970.38, PF 0.61** over 56 trades, while the 6-month run above (which
   contains it plus June-August) closed at +792.14. The window is a losing one
   for this logic; one run of one window is not evidence either way, and no
-  baseline exists yet to attribute the loss to the new parameter.
+  baseline existed at the time to attribute the loss to the new parameter. It
+  does now — see the ablation right below.
+
+### Measured — the 3-month loss was not caused by `SL_ATR` (ablation, same window)
+
+Same config, same window (GOLD H1, 2026.09.01–2026.12.01, deposit 10000, 1-min
+OHLC), same EA build; only the scope of the search changed:
+
+| Search scope | Profit | PF | Max DD % | Trades | Sharpe |
+|---|---|---|---|---|---|
+| None (`ENABLE_RUNTIME_OPTIMIZER=false`) | -1210.70 | 0.5241 | 19.23 | 64 | -5.00 |
+| `Periodo`, `Banda` (2 params) | -1111.65 | 0.4456 | 12.51 | 45 | -5.00 |
+| `Periodo`, `Banda`, `SL_ATR` (3 params) | **-970.38** | **0.6074** | **11.63** | 56 | -4.47 |
+
+The parameter added in this release is the best of the three on **every** metric
+(profit, profit factor, drawdown, Sharpe), so the losing window is a property of
+the strategy and the regime, not of the new knob. All three rows are negative:
+none of this is a profit claim, and one window is not evidence.
+
+Both ablations are reproducible from the shipped tester sets
+`MomentumFlipEA_ForgeAI_ABL_NOOPT.set` and `MomentumFlipEA_ForgeAI_ABL_2PARAM.set`
+against `MomentumFlipEA_ForgeAI_OPT3.GOLD.H1.20260901_20261201.ini`.
 
 ### Fixed — champion/challenger never fired in a real backtest (measured, then fixed)
 
@@ -214,8 +244,12 @@ a plausible test window is not "verified" in any useful sense.
   Same window, same inputs otherwise: +514.13 (54 trades, PF 1.1697, DD 8.92 %)
   with the threshold at 40 versus +792.14 (55 trades, PF 1.2704, DD 7.78 %) with
   it at 20. That is **one** pair of runs, not evidence that a lower threshold is
-  better — fewer samples means noisier promotions, which is exactly why 40 stays
-  the default and the decision is left to the user.
+  better — fewer samples means noisier promotions. At the measured sample rate
+  40 needs ~11 months of gold, which leaves the module dead for a whole year of
+  live trading, and a safety net that only arms after a year is not a safety net.
+  The shipped default is **20**: the value verified end to end above. The floor
+  stays at 10, and a user who prefers the conservative setting can put 40 back
+  in the input.
 
 ## [0.8.0] — 2026-12-04
 
