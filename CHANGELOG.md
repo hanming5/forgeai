@@ -126,6 +126,50 @@ that any consumer EA has to follow. Six real defects:
   with the same date range and all modules enabled, and the runtime optimizer
   produced 5 promotions / 18 rollbacks as before.
 
+### Added — the runtime optimizer now searches the stop distance too
+
+`CRuntimeOptimizer` in the EA searched two parameters (`Periodo`, `Banda`). Risk
+distance was fixed by the user, so the optimizer could change *when* the EA
+enters but never *how much it risks per trade* — the dimension that matters most
+when volatility regime changes.
+
+- **Added (`SL_ATR`):** a third parameter, the stop distance in ATR units,
+  range `[0, 6]`, applied to the real orders through the new `g_activeSLATR`
+  (`AbrirPosicion` uses it, falling back to `InpMultATR` when the optimizer
+  promotes 0, so the EA never opens without a stop). With `USE_ATR_STOP=false`
+  it starts at 0 = no stop inside the search.
+- **Fixed (the simulator did not model it):** adding a parameter that the RAM
+  simulation ignores would have made the optimizer fit noise — the fitness would
+  be identical for every `SL_ATR` value. `CMomentumFlipSimulator` now builds the
+  True Range and ATR of the simulated segment and closes the trade **at the stop
+  level when the bar touches it**, not at the bar close, exactly like the EA's
+  ATR stop. Cost per round turn is still subtracted.
+- **Fixed (observability):** the promotion line did not report the new
+  parameter. It now prints `Periodo`, `Banda` and `SL_ATR` together, because a
+  parameter that cannot be read in the journal cannot be audited.
+- **Verified:** GOLD H1, 2026.09.01-2026.12.01, optimizer every 20 bars,
+  genetic 25x12. The search explores the third axis and promotes distinct
+  values, including for the same `Periodo`/`Banda` pair, which proves it is
+  being evaluated and not passed through:
+
+  ```
+  2026.09.01 20:00  Auto-Opt Promoción! Periodo=22, Banda=0.460, SL_ATR=1.0 | Fitness OOS=0.5053
+  2026.09.04 11:00  Auto-Opt Promoción! Periodo=18, Banda=0.480, SL_ATR=3.0 | Fitness OOS=3.8368
+  2026.10.02 13:00  Auto-Opt Promoción! Periodo=19, Banda=0.460, SL_ATR=6.0 | Fitness OOS=4.6998
+  2026.10.05 10:00  Auto-Opt Promoción! Periodo=19, Banda=0.460, SL_ATR=2.0 | Fitness OOS=2.9758
+  ```
+- **Not added on purpose:** `ML_OPEN_THRESHOLD`, `InpMaxSpreadATR` and the
+  staggering distance are *not* in the search. The simulator has no model, so it
+  cannot score a confidence gate, and a cost guard must not be tuned by a search
+  that is rewarded for trading. Optimizing a parameter the simulation cannot
+  evaluate is worse than not optimizing it: it looks adaptive and is random.
+- **Measured, not assumed (and it is not good news):** that same 3-month window
+  (2026.09-2026.11, gold trending up against a reversal strategy) closed at
+  **-970.38, PF 0.61** over 56 trades, while the 6-month run above (which
+  contains it plus June-August) closed at +792.14. The window is a losing one
+  for this logic; one run of one window is not evidence either way, and no
+  baseline exists yet to attribute the loss to the new parameter.
+
 ### Fixed — champion/challenger never fired in a real backtest (measured, then fixed)
 
 The 1-month smoke reported `CC[loss] evals=0 prom=0 rej=0`: the module was
