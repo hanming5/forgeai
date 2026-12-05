@@ -132,7 +132,7 @@
 | `Audit09_Bidirectional` | 🟢 | 23 | 23 passed, 0 failed (BiLSTM/BiGRU shapes, both-direction gradients, dInput, persistence) |
 | `Audit10_Coverage` | 🟢 | 141 | 141 passed, 0 failed (normalizers, OOS scaler, data utils, inference, replay buffer, champion/challenger, SQLite, purged CV, walk-forward, schedulers, checkpoint, metrics, plain + encrypted persistence) |
 | `Audit11_Database` | 🟢 | 91 | 91 passed, 0 failed (trade memory lifecycle, per-symbol / per-timeframe statistics, legacy `ALTER TABLE` migration, quote escaping, key/value state, close semantics, session persistence) |
-| `Audit12_RuntimeOptimizer` | 🟢 | 67 | 67 passed, 0 failed on both paths (chart-driven and autonomous runner). The intermittent 65/2 seen once was a real defect, not flakiness: `SParamSet::CopyFrom()` called `ArrayCopy` into an unsized array and returned a stale `currentVal`; fixed by resizing before copying |
+| `Audit12_RuntimeOptimizer` | 🟢 | 67 | 67 passed, 0 failed on both paths (chart-driven and autonomous runner). The intermittent 65/2 seen once was a real defect, not flakiness: `SParamSet::CopyFrom()` called `ArrayCopy` into an unsized array and returned a stale `currentVal`; fixed by resizing before copying. REOPENED 2026-12-05: two consecutive full gate runs give 65 passed / 2 failed with first parameter keeps its current value (got=1.0 want=0.5) and same input, same counters. The 608 total is therefore not currently met: Stage 2 reports 591 passed / 2 failed. Not patched yet |
 | `Bench_Inference` | 🟢 | 15 | 15 passed, 0 failed (latency + throughput assertions) |
 | **TOTAL** | 🟢 | **608** | **608 passed, 0 failed** |
 
