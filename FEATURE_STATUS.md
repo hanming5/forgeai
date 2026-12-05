@@ -132,7 +132,7 @@
 | `Audit09_Bidirectional` | 🟢 | 23 | 23 passed, 0 failed (BiLSTM/BiGRU shapes, both-direction gradients, dInput, persistence) |
 | `Audit10_Coverage` | 🟢 | 141 | 141 passed, 0 failed (normalizers, OOS scaler, data utils, inference, replay buffer, champion/challenger, SQLite, purged CV, walk-forward, schedulers, checkpoint, metrics, plain + encrypted persistence) |
 | `Audit11_Database` | 🟢 | 91 | 91 passed, 0 failed (trade memory lifecycle, per-symbol / per-timeframe statistics, legacy `ALTER TABLE` migration, quote escaping, key/value state, close semantics, session persistence) |
-| `Audit12_RuntimeOptimizer` | 🟡 | 67 | 67 passed on a chart-driven run and 65/2 on the first autonomous runner run (2026-12-05). **Open defect:** two checks that assert an in-range `currentVal` of 0.5 survives `AddParam`/`Reset` see 1.0 in that environment, so `ClampValue` is not returning the same value twice. Reported, not yet fixed |
+| `Audit12_RuntimeOptimizer` | 🟢 | 67 | 67 passed, 0 failed on both paths (chart-driven and autonomous runner). The intermittent 65/2 seen once was a real defect, not flakiness: `SParamSet::CopyFrom()` called `ArrayCopy` into an unsized array and returned a stale `currentVal`; fixed by resizing before copying |
 | `Bench_Inference` | 🟢 | 15 | 15 passed, 0 failed (latency + throughput assertions) |
 | **TOTAL** | 🟢 | **608** | **608 passed, 0 failed** |
 
@@ -184,7 +184,7 @@
 | Compile gate (0 errors / 0 warnings) | 🟢 | `tools/ci/run_audits.ps1` | Auto-discovers `Scripts/ForgeAI_Audit`, `tests/`, `examples/`; writes `artifacts/ci/summary.json`; non-zero exit on any failure |
 | GitHub Actions workflow | 🟡 | `.github/workflows/forgeai-ci.yml` | Authored and valid, but **no run has ever started a step**: the account is under a billing hold — `The job was not started because your account is locked due to a billing issue.` (run 47512711228, verified with `gh run view`). External blocker, documented in `docs/ci.md` |
 | Local equivalent of the CI gate | 🟢 | `tools/ci/run_audits.ps1 -SkipRun` | 2026-12-05: version gate OK (0.8.1 coherent in 4 declarations), 24 programs compiled `0 errors, 0 warnings`, `artifacts/ci/summary.json` written, exit code 0 |
-| Suite execution in CI (stage 2) | 🟡 | `tools/ci/run_audits.ps1` / `run_tests.ps1` | Drives each suite through `[StartUp] Script=` and parses the harness summary; requires an exclusive terminal (single-instance limitation documented in `docs/ci.md`). On 2026-12-05 suites and unit tests were executed in-terminal instead: 608/608 checks and every `tests/` program PASS |
+| Suite execution in CI (stage 2) | 🟢 | `tools/ci/run_audits.ps1` / `run_tests.ps1` | Autonomous run on 2026-12-05 with MetaTrader closed: **12/12 suites executed by the runner, 593 checks, 0 failures, `CI RESULT: OK`**. Requires an exclusive terminal; the runner now terminates the instance each suite actually started (PIDs snapshot) and reports a single `BLOCKED` row when MT5 is already open |
 
 ---
 
