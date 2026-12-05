@@ -178,27 +178,43 @@ when volatility regime changes.
   contains it plus June-August) closed at +792.14. The window is a losing one
   for this logic; one run of one window is not evidence either way, and no
   baseline existed at the time to attribute the loss to the new parameter. It
-  does now — see the ablation right below.
+  does now — see the section right below, which first had to make the
+  measurement reproducible.
 
-### Measured — the 3-month loss was not caused by `SL_ATR` (ablation, same window)
+### Fixed — backtests were not reproducible (three causes, found by measurement)
 
-Same config, same window (GOLD H1, 2026.09.01–2026.12.01, deposit 10000, 1-min
-OHLC), same EA build; only the scope of the search changed:
+Before trusting any number, the same config and the same `.set` were run
+repeatedly. They were not trustworthy: the same 3-month window produced
+**-970.38, -2153.12, -330.15, -1210.70, -600.00, -733.28, -136.16 and -300.49**
+on identical data. Three real defects:
 
-| Search scope | Profit | PF | Max DD % | Trades | Sharpe |
-|---|---|---|---|---|---|
-| None (`ENABLE_RUNTIME_OPTIMIZER=false`) | -1210.70 | 0.5241 | 19.23 | 64 | -5.00 |
-| `Periodo`, `Banda` (2 params) | -1111.65 | 0.4456 | 12.51 | 45 | -5.00 |
-| `Periodo`, `Banda`, `SL_ATR` (3 params) | **-970.38** | **0.6074** | **11.63** | 56 | -4.47 |
+1. **Wall-clock throttles inside the EA.** `FB_SCAN_MS` (feedback scan),
+   `CIERRE_IA_MS` (proactive AI exit) and `ESCALON_MIN_MS` (staggering) gated
+   trading logic with `GetTickCount()`, which does not advance with simulated
+   time, so whether a pass ran on a given tick depended on CPU speed. They now go
+   through `EnfriamientoCumplido()`, which always passes in the Strategy Tester
+   and keeps the millisecond cooldown live. The market-snapshot cache is
+   bar-keyed in the tester for the same reason.
+2. **The tester inherited the previous run's model.** `LoadWeightsSecure()` was
+   called unconditionally, so a run started from the weights the previous run had
+   saved in the agent sandbox. In the tester the EA now always starts from the
+   deterministic pre-training.
+3. **The agent sandbox also keeps the replay buffer, champion/challenger and
+   SQLite.** Those files are deleted at `OnInit` in the tester only; the sandbox
+   is isolated from the terminal, so live state is untouched.
 
-The parameter added in this release is the best of the three on **every** metric
-(profit, profit factor, drawdown, Sharpe), so the losing window is a property of
-the strategy and the regime, not of the new knob. All three rows are negative:
-none of this is a profit claim, and one window is not evidence.
+After the three fixes, three consecutive runs of the same config give
+**-733.28, 132 trades, PF 0.8274, DD 14.58 %** with every metric identical. That
+is the first reproducible baseline this reference EA has had.
 
-Both ablations are reproducible from the shipped tester sets
-`MomentumFlipEA_ForgeAI_ABL_NOOPT.set` and `MomentumFlipEA_ForgeAI_ABL_2PARAM.set`
-against `MomentumFlipEA_ForgeAI_OPT3.GOLD.H1.20260901_20261201.ini`.
+**What this invalidates.** The ablation table published earlier in this round
+(`-1210.70` / `-1111.65` / `-970.38` for none / two / three searched parameters)
+was measured on contaminated state and is withdrawn. On the clean baseline the
+optimizer journal does show promotions, yet switching
+`ENABLE_RUNTIME_OPTIMIZER` off yields a result identical to the digit: the
+promoted `Periodo`, `Banda` and `SL_ATR` are not reaching the trading path in a
+measurable way. That is an open defect, not a feature, and it is the next thing
+to fix. No profitability claim is made from any of these runs.
 
 ### Fixed — champion/challenger never fired in a real backtest (measured, then fixed)
 
