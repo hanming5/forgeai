@@ -1,6 +1,6 @@
 # ForgeAI CI — compile gate, unit test runner and audit runner
 
-ForgeAI ships nine numerical suites, unit tests, and no DLLs. This directory contains
+ForgeAI ships eleven numerical suites, unit tests, and no DLLs. This directory contains
 the runners that turn compilation, unit test execution, and suite results into a pass/fail gate.
 
 | File | Purpose |
@@ -78,7 +78,46 @@ Requirements and limitations:
 - Stage 2 needs a symbol with history available (`-Symbol`).
 - Logs land in `artifacts\ci\logs\<Suite>.txt`.
 
-## GitHub Actions
+## Recorded runs
+
+| Date | Command | Result |
+|---|---|---|
+| 2026-12-05 | `run_audits.ps1 -SkipRun` | Stage 0 version gate OK (0.8.1 coherent in 4 declarations); compile gate **24/24 programs `0 errors, 0 warnings`**; `artifacts/ci/summary.json` written; exit code 0 |
+| 2026-12-05 | Audit suites executed in the terminal (MCP driven) | **541/541 checks, 0 failures** — evidence appended to `MQL5/Files/ForgeAI_Audit_Matrix.txt` |
+| 2026-12-05 | `tests/` programs executed in the terminal | `TestKernel`, `TestFeedback`, `TestReplayBuffer` (34), `TestActivations` (3), `TestTensor` (3), `TestKNNQLearning` (13), `PluginFeatureDemo`, `ArticleSnippetCheck` — all PASS |
+
+The compile gate has no MT5 runtime dependency: it only needs `metaeditor64.exe`, so it can
+be reproduced on any machine with MetaTrader 5 installed. Stage 2 needs an exclusive
+terminal — close MetaTrader 5 first.
+
+
+## GitHub Actions — the workflow is fine, the account is blocked
+
+> **Status 2026-12-05: every push fails before the first step runs.** GitHub reports:
+>
+> ```
+> The job was not started because your account is locked due to a billing issue.
+> ```
+>
+> Run `47512711228` (commit `cdff62d`) shows `Static checks (Python tools + FSS schema)`
+> finishing in `2s` with **no steps executed**, and both `MetaEditor compile gate` and
+> `Execution gate` marked `skipped`. Every run since 2026-12-03 fails the same way in
+> 3–5 seconds, which is why the badge is red: it is an account-level billing hold, not
+> a defect in `forgeai-ci.yml`.
+>
+> Verify the cause instead of trusting this paragraph:
+>
+> ```powershell
+> gh run view 47512711228 --repo ikhode/forgeai
+> gh api repos/ikhode/forgeai/actions/runs/47512711228/jobs --jq ".jobs[] | {name:.name, conclusion:.conclusion}"
+> ```
+>
+> To unblock: resolve the billing hold on the account, or run the same scripts on a
+> self-hosted Windows runner with MetaTrader 5 installed. Until then the gate that
+> actually runs is the local one recorded above, and `FEATURE_STATUS.md` says so
+> instead of claiming green CI.
+
+### The workflow as shipped
 
 ```yaml
 - name: Compile gate

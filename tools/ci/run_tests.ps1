@@ -35,7 +35,12 @@ if (-not (Test-Path $Terminal)) {
 }
 
 $dst  = Join-Path $Mql5Root "Scripts\ForgeAI_Tests"
-$logs = Join-Path $Mql5Root "Logs"
+$termRoot = Split-Path $Mql5Root -Parent
+$logDirs = @(
+    (Join-Path $Mql5Root "Logs"),
+    (Join-Path $termRoot "Logs")
+) | Where-Object { Test-Path -LiteralPath $_ }
+
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
 
 $map = @(
@@ -44,17 +49,35 @@ $map = @(
     @{ name = "TestKernel";        ex5 = (Join-Path $Mql5Root "Include\ForgeAI\tests\TestKernel.ex5") },
     @{ name = "TestTensor";        ex5 = (Join-Path $Mql5Root "Include\ForgeAI\tests\TestTensor.ex5") },
     @{ name = "TestActivations";   ex5 = (Join-Path $Mql5Root "Include\ForgeAI\tests\TestActivations.ex5") },
+    @{ name = "TestKNNQLearning";   ex5 = (Join-Path $Mql5Root "Include\ForgeAI\tests\TestKNNQLearning.ex5") },
+    @{ name = "ArticleSnippetCheck"; ex5 = (Join-Path $Mql5Root "Include\ForgeAI\tests\ArticleSnippetCheck.ex5") },
     @{ name = "PluginFeatureDemo"; ex5 = (Join-Path $Mql5Root "Include\ForgeAI\examples\PluginFeatureDemo.ex5") }
 )
 
 Write-Host "ForgeAI CI Test Runner" -ForegroundColor Green
 Write-Host "  MQL5 folder : $Mql5Root"
 Write-Host "  Terminal    : $Terminal"
+Write-Host "  Log Dirs    : $($logDirs -join '; ')"
 Write-Host "  Scripts Dst : $dst"
 Write-Host ""
 
 $failed = 0
 $passed = 0
+
+# Helper para capturar el estado inicial de lineas en todos los archivos de log
+function Get-LogSnapshot($dirs) {
+    $snap = @{}
+    foreach ($d in $dirs) {
+        $files = Get-ChildItem -LiteralPath $d -Filter *.log -ErrorAction SilentlyContinue
+        foreach ($f in $files) {
+            $lines = Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue
+            $count = 0
+            if ($lines) { $count = $lines.Count }
+            $snap[$f.FullName] = $count
+        }
+    }
+    return $snap
+}
 
 foreach ($m in $map) {
     if (-not (Test-Path -LiteralPath $m.ex5)) {
@@ -64,14 +87,8 @@ foreach ($m in $map) {
     }
     Copy-Item -LiteralPath $m.ex5 -Destination (Join-Path $dst ($m.name + ".ex5")) -Force
 
-    # Registrar el recuento inicial de lineas en el journal mas reciente para lectura incremental
-    $latestLog = Get-ChildItem -LiteralPath $logs -Filter *.log -ErrorAction SilentlyContinue |
-                 Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    $startLineCount = 0
-    if ($latestLog) {
-        $initialLines = Get-Content -LiteralPath $latestLog.FullName -ErrorAction SilentlyContinue
-        if ($initialLines) { $startLineCount = $initialLines.Count }
-    }
+    # Snapshot incremental de los logs antes de lanzar la ejecucion
+    $initialSnap = Get-LogSnapshot $logDirs
 
     $ini = Join-Path $Mql5Root ("Files\Temp\ci_test_" + $m.name + ".ini")
     $iniDir = Split-Path $ini -Parent
@@ -87,18 +104,26 @@ foreach ($m in $map) {
 
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Milliseconds 1000
-        $currentLog = Get-ChildItem -LiteralPath $logs -Filter *.log -ErrorAction SilentlyContinue |
-                     Sort-Object LastWriteTime -Descending | Select-Object -First 1
-        if ($currentLog) {
-            $allLines = Get-Content -LiteralPath $currentLog.FullName -ErrorAction SilentlyContinue
-            if ($allLines -and $allLines.Count -gt 0) {
-                # Si es un nuevo archivo de log creado hoy, leer desde linea 0; si es el mismo, leer desde $startLineCount
-                $offset = 0
-                if ($latestLog -and $currentLog.FullName -eq $latestLog.FullName) {
-                    $offset = $startLineCount
+
+        # Inspeccionar incrementalmente todos los logs despues del snapshot inicial
+        foreach ($d in $logDirs) {
+            $currentLogs = Get-ChildItem -LiteralPath $d -Filter *.log -ErrorAction SilentlyContinue |
+                           Sort-Object LastWriteTime -Descending
+            foreach ($cL in $currentLogs) {
+                $startLine = 0
+                if ($initialSnap.ContainsKey($cL.FullName)) {
+                    $startLine = $initialSnap[$cL.FullName]
                 }
-                if ($allLines.Count -gt $offset) {
-                    $newContent = ($allLines[$offset..($allLines.Count - 1)]) -join "`n"
+                $allLines = Get-Content -LiteralPath $cL.FullName -ErrorAction SilentlyContinue
+                if ($allLines -and $allLines.Count -gt $startLine) {
+                    # Filtrar las lineas de Journal del terminal que corresponden a la ejecucion
+                    $newLines = $allLines[$startLine..($allLines.Count - 1)]
+                    $filteredJournal = $newLines | Where-Object {
+                        $_ -match ("== " + $m.name + ": (PASS|FAIL) \((\d+) fallos\) ==") -or
+                        $_ -match ("\b" + [regex]::Escape($m.name) + "\b") -or
+                        $_ -match "^\d+\s+\d{2}:\d{2}:\d{2}\.\d{3}"
+                    }
+                    $newContent = $filteredJournal -join "`n"
                     if ($newContent -match ("== " + $m.name + ": (PASS|FAIL) \((\d+) fallos\) ==")) {
                         $hit = $Matches[0]
                         $verdict = $Matches[1]
@@ -106,7 +131,10 @@ foreach ($m in $map) {
                     }
                 }
             }
+            if ($hit) { break }
         }
+
+        if ($hit) { break }
         if ($proc.HasExited) { Start-Sleep -Seconds 1; break }
     }
 

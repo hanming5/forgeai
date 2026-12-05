@@ -5,9 +5,10 @@
 //|  por guardado) + etiqueta de autenticacion HMAC-like (cifrar y   |
 //|  luego autenticar). Formato en disco: nonce(16) | cifrado | tag(32)|
 //|  sin cabeceras ni marcas reconocibles.                           |
-//|  Nota: la clave sale de un secreto compilado dentro del .ex5;    |
-//|  protege contra lectura casual/copia de archivos, no contra un   |
-//|  atacante que desensamble el ejecutable.                         |
+//|  Nota de seguridad: NO es cifrado AES-256 estandar FIPS, sino     |
+//|  un cifrado de flujo ligero (XOR + SHA-256 CTR). La clave sale   |
+//|  de un secreto compilado dentro del .ex5; protege contra lectura |
+//|  casual/copia de archivos, no contra ingenieria inversa del .ex5.|
 //+------------------------------------------------------------------+
 #ifndef FORGEAI_SECUREIO_MQH
 #define FORGEAI_SECUREIO_MQH
@@ -338,7 +339,7 @@ inline void FAI_SecureIO_RuntimeNotice(const string filename = "")
    static bool warned = false;
    if(!warned)
    {
-      PrintFormat("[ForgeAI Notice] SecureIO v3 loaded%s: SHA-256 keystream obfuscation protects model files against casual copying/sharing, not binary decompilation.",
+      PrintFormat("[ForgeAI Notice] SecureIO v3 loaded%s: Lightweight SHA-256 keystream obfuscation (non-AES). Protects model files against casual copying/sharing, not binary decompilation.",
                   (filename != "" ? " (" + filename + ")" : ""));
       warned = true;
    }

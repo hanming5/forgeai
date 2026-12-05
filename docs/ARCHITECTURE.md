@@ -78,6 +78,10 @@ command) and is not included by the entry point. Release tooling lives in
   Both carry an architecture signature; a mismatch must leave the model intact.
 - **Naming:** `C` prefix for classes, `ENUM_` for enums, `m_` for members,
   `FAI_` for free functions in `core/`.
+- **Replay buffer semantics:** `Clear()` clears **only** the online experiences.
+  The anchors are ground-truth anti-collapse memory, so they are reset explicitly
+  with `ClearAnchors()` or, for a full reset, `Clear(true)`. A routine that cycles
+  the online buffer must never be able to erase the anchors by accident.
 - **Language:** code comments and identifiers in English. Trading-facing log
   messages may be Spanish, matching the existing EAs.
 
@@ -117,9 +121,11 @@ Two kinds of programs, one canonical tree:
   summary line (`AUDIT SUMMARY [...] passed=N failed=M`). This summary line is
   the CI contract.
 - `MQL5/Include/ForgeAI/tests/*.mq5` â€” self-contained suites for modules that
-  are easier to test in isolation (`TestKernel`, `TestKNNQLearning`, `TestActivations`,
-  `TestTensor`). `Bench_Inference` is a compatibility alias that forwards to
-  `Scripts/ForgeAI_Audit/Bench_Inference.mq5`.
+  are easier to test in isolation (`TestKernel`, `TestFeedback`, `TestReplayBuffer`,
+  `TestKNNQLearning`, `TestActivations`, `TestTensor`). `Bench_Inference` is a
+  compatibility alias that forwards to `Scripts/ForgeAI_Audit/Bench_Inference.mq5`.
+  `TestReplayBuffer.mq5` pins the replay-buffer order and anchor contract, and
+  `ArticleSnippetCheck.mq5` compiles and runs every snippet of the published article.
 
 A change is complete when, at minimum:
 

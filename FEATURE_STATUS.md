@@ -1,7 +1,7 @@
 # ForgeAI — Feature Status Matrix
 
 **Source of Truth for ForgeAI Capabilities**
-*Last updated: 2026-12-04 — Version 0.8.0 (kernel layer + plugin contracts; promotion logic hardened)*
+*Last updated: 2026-12-05 — Version 0.8.1 (replay-buffer clear semantics, dedicated database suite, re-verified matrix)*
 
 ---
 
@@ -109,7 +109,7 @@
 
 | Component | Status | Evidence / Test Suite | Notes |
 |---|---|---|---|
-| `CReplayBuffer` | 🟢 | `Audit03_Prod` | Stratified sampling, FixMatch & anchor grounding |
+| `CReplayBuffer` | 🟢 | `Audit03_Prod`, `Audit10_Coverage`, `TestReplayBuffer` | Stratified sampling, FixMatch & anchor grounding. **Contract:** `Clear()` clears the online buffer only; anchors are anti-collapse ground-truth memory and are reset explicitly with `ClearAnchors()` or `Clear(true)`. |
 | `CAutoFeedback` | 🟢 | `Audit03_Prod` | Online learning loop with loss degradation rollback |
 | `CChampionChallenger` | 🟢 | `Audit07_FinancialML` | Model promotion manager & atomic rollback |
 | `CKNNQLearning` | 🟢 | `TestKNNQLearning` | Non-parametric continuous Q-Learning engine (KNN kernel interpolation, Bellman TD update, binary persistence) |
@@ -130,11 +130,12 @@
 | `Audit08_v060` | 🟢 | 14 | 14 passed, 0 failed (LayerNorm, attention, schedulers, clipping, class weights) |
 | `Audit09_Bidirectional` | 🟢 | 23 | 23 passed, 0 failed (BiLSTM/BiGRU shapes, both-direction gradients, dInput, persistence) |
 | `Audit10_Coverage` | 🟢 | 141 | 141 passed, 0 failed (normalizers, OOS scaler, data utils, inference, replay buffer, champion/challenger, SQLite, purged CV, walk-forward, schedulers, checkpoint, metrics, plain + encrypted persistence) |
+| `Audit11_Database` | 🟢 | 91 | 91 passed, 0 failed (trade memory lifecycle, per-symbol / per-timeframe statistics, legacy `ALTER TABLE` migration, quote escaping, key/value state, close semantics, session persistence) |
 | `Bench_Inference` | 🟢 | 15 | 15 passed, 0 failed (latency + throughput assertions) |
-| **TOTAL** | 🟢 | **450** | **450 passed, 0 failed** |
+| **TOTAL** | 🟢 | **541** | **541 passed, 0 failed** |
 
-> **Every number above comes from one contiguous execution on 2026-12-03**,
-> MetaTrader 5 build 6230 x64, all eleven programs compiled with
+> **Every number above comes from one contiguous execution on 2026-12-05**,
+> MetaTrader 5 build 6230 x64, all twelve programs compiled with
 > 0 errors / 0 warnings immediately before the run. The evidence is a single
 > append-only artifact, `MQL5/Files/ForgeAI_Audit_Matrix.txt`, which
 > `AuditHarness.mqh` writes one line per suite (suite name, passed/failed/warn,
@@ -153,9 +154,12 @@
 >    spans 1.20–1.58 µs across three runs, and recurrent models are far slower.
 >    See `docs/benchmarks.md`.
 >
-> `tests/TestKNNQLearning.mq5` (13 checks) is **not** included in the 450 because
-> it is a `tests/` program rather than an `AuditHarness` suite; it was verified
-> separately at 13/13.
+> `tests/TestKNNQLearning.mq5` (13 checks), `tests/TestReplayBuffer.mq5` (34),
+> `tests/TestFeedback.mq5`, `tests/TestKernel.mq5`, `TestActivations` and
+> `TestTensor` are **not** included in the 541 because they are `tests/`
+> programs rather than `AuditHarness` suites; each was executed separately and
+> separately: KNNQLearning 13/13 on its first run, ReplayBuffer 34/34 including
+> the `Clear()` contract.
 
 ---
 
@@ -176,8 +180,9 @@
 | Component | Status | Evidence / Location | Notes |
 |---|---|---|---|
 | Compile gate (0 errors / 0 warnings) | 🟢 | `tools/ci/run_audits.ps1` | Auto-discovers `Scripts/ForgeAI_Audit`, `tests/`, `examples/`; writes `artifacts/ci/summary.json`; non-zero exit on any failure |
-| GitHub Actions workflow | 🟡 | `.github/workflows/forgeai-ci.yml` | Static job runs on Ubuntu; the Windows compile gate activates only when the repository variable `METAEDITOR_PATH` is set. Authored, not yet executed on GitHub |
-| Suite execution in CI (stage 2) | 🟡 | `tools/ci/run_audits.ps1 -SkipRun:$false` | Drives each suite through `[StartUp] Script=` and parses the harness summary; requires a dedicated terminal instance (single-instance limitation documented in `docs/ci.md`) |
+| GitHub Actions workflow | 🟡 | `.github/workflows/forgeai-ci.yml` | Authored and valid, but **no run has ever started a step**: the account is under a billing hold — `The job was not started because your account is locked due to a billing issue.` (run 47512711228, verified with `gh run view`). External blocker, documented in `docs/ci.md` |
+| Local equivalent of the CI gate | 🟢 | `tools/ci/run_audits.ps1 -SkipRun` | 2026-12-05: version gate OK (0.8.1 coherent in 4 declarations), 24 programs compiled `0 errors, 0 warnings`, `artifacts/ci/summary.json` written, exit code 0 |
+| Suite execution in CI (stage 2) | 🟡 | `tools/ci/run_audits.ps1` / `run_tests.ps1` | Drives each suite through `[StartUp] Script=` and parses the harness summary; requires an exclusive terminal (single-instance limitation documented in `docs/ci.md`). On 2026-12-05 suites and unit tests were executed in-terminal instead: 541/541 checks and every `tests/` program PASS |
 
 ---
 
@@ -185,5 +190,5 @@
 
 | Component | Status | Evidence / Test Suite | Notes |
 |---|---|---|---|
-| `CKNNQLearning` | 🟡 | `tests/TestKNNQLearning.mq5` | Non-parametric continuous Q-Learning: prototype memory with LRU / least-visited eviction, KNN kernel interpolation (inverse distance, Gaussian, uniform), ε-greedy / softmax / greedy policies, weighted Bellman TD update with novelty threshold, binary `Save`/`Load`. Compiles with 0 errors / 0 warnings; the 13-check suite is authored but its **first run is still pending** (the terminal program base did not refresh for the harness in the authoring session) |
-| `CDatabaseManager` per-symbol / per-timeframe statistics | 🟡 | — | `TradeMemory.Timeframe` column, idempotent `ALTER TABLE` migration, `LogTrade(..., timeframe, ...)` overload, `GetAvgConfidence(symbol, timeframe, winners_only)` and `GetSymbolTimeframeStats(...)`. No dedicated suite yet |
+| `CKNNQLearning` | 🟢 | `tests/TestKNNQLearning.mq5` | Non-parametric continuous Q-Learning: prototype memory with LRU / least-visited eviction, KNN kernel interpolation (inverse distance, Gaussian, uniform), ε-greedy / softmax / greedy policies, weighted Bellman TD update with novelty threshold, binary `Save`/`Load`. Compiles with 0 errors / 0 warnings and the 13-check suite runs **13/13** (first full execution 2026-12-05, MT5 build 6230 x64) |
+| `CDatabaseManager` per-symbol / per-timeframe statistics | 🟢 | `Audit11_Database` | `TradeMemory.Timeframe` column, idempotent `ALTER TABLE` migration (legacy rows survive), `LogTrade(..., timeframe, ...)` overloads, `GetAvgConfidence(symbol, timeframe, winners_only)` and `GetSymbolTimeframeStats(...)`. Dedicated suite: 91 checks, 0 failures |

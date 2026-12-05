@@ -110,6 +110,10 @@ $targets = @()
 $targets += Get-ChildItem -Path $AuditDir -Filter *.mq5 -File -ErrorAction SilentlyContinue
 $targets += Get-ChildItem -Path (Join-Path $ProjectRoot "tests") -Filter *.mq5 -File -ErrorAction SilentlyContinue
 $targets += Get-ChildItem -Path (Join-Path $ProjectRoot "examples") -Filter *.mq5 -File -ErrorAction SilentlyContinue
+# tests\Bench_Inference.mq5 is a compatibility alias of the deployed suite with the
+# same name. Compile each program once, so the progress count and summary.json stay
+# stable no matter which folders are present in a given checkout.
+$targets = @($targets | Sort-Object -Property BaseName -Unique)
 
 if (-not $SkipCompile) {
     Write-Step "Stage 1 - compile gate ($($targets.Count) programs)"

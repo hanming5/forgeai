@@ -62,13 +62,13 @@ public:
 
    ~CSequential() {
       Clear();
-
-      Clear();
-      if(CheckPointer(m_optimizer) == POINTER_DYNAMIC) delete m_optimizer;
-      if(CheckPointer(m_loss) == POINTER_DYNAMIC) delete m_loss;
-      if(CheckPointer(m_metric) == POINTER_DYNAMIC) delete m_metric;
-      for(int i=0; i<m_numCallbacks; i++)
-         if(CheckPointer(m_callbacks[i]) == POINTER_DYNAMIC) delete m_callbacks[i];
+      if(CheckPointer(m_optimizer) == POINTER_DYNAMIC) { delete m_optimizer; m_optimizer = NULL; }
+      if(CheckPointer(m_loss) == POINTER_DYNAMIC) { delete m_loss; m_loss = NULL; }
+      if(CheckPointer(m_metric) == POINTER_DYNAMIC) { delete m_metric; m_metric = NULL; }
+      for(int i=0; i<m_numCallbacks; i++) {
+         if(CheckPointer(m_callbacks[i]) == POINTER_DYNAMIC) { delete m_callbacks[i]; m_callbacks[i] = NULL; }
+      }
+      m_numCallbacks = 0;
    }
 
    void Add(CBaseLayer *layer) {

@@ -31,6 +31,7 @@ public:
    bool              LogTrade(ulong ticket, ulong positionId, string symbol, string timeframe, double entry_conf, double price);
    bool              LogTrade(ulong ticket, string symbol, string timeframe, double entry_conf, double price);
    bool              LogTrade(ulong ticket, string symbol, double entry_conf, double price);
+   bool              UpdateTradeResult(ulong ticket, ulong positionId, double profit, double exit_conf);
    bool              UpdateTradeResult(ulong ticket, double profit, double exit_conf);
 
    //--- Generic State Persistence (Key-Value)
@@ -164,10 +165,28 @@ bool CDatabaseManager::LogTrade(ulong ticket, string symbol, double entry_conf, 
 //+------------------------------------------------------------------+
 //| Update Trade Result (Correlación Ticket ↔ Posición)              |
 //+------------------------------------------------------------------+
-bool CDatabaseManager::UpdateTradeResult(ulong ticket, double profit, double exit_conf) {
+bool CDatabaseManager::UpdateTradeResult(ulong ticket, ulong positionId, double profit, double exit_conf) {
+   if(ticket == 0 && positionId == 0) return false;
+
+   string whereClause = "";
+   if(ticket > 0 && positionId > 0) {
+      whereClause = StringFormat("(Ticket = %I64u OR PositionID = %I64u)", ticket, positionId);
+   }
+   else if(ticket > 0) {
+      whereClause = StringFormat("(Ticket = %I64u OR PositionID = %I64u)", ticket, ticket);
+   }
+   else {
+      whereClause = StringFormat("PositionID = %I64u", positionId);
+   }
+
    string sql = StringFormat("UPDATE TradeMemory SET Profit = %.2f, ExitConf = %.4f, Status = 1 "
-                             "WHERE Ticket = %I64u OR PositionID = %I64u;", profit, exit_conf, ticket, ticket);
+                             "WHERE %s AND Status = 0;", profit, exit_conf, whereClause);
    return Execute(sql);
+}
+
+// Overload de conveniencia cuando ticket == positionId o se consulta por ticket
+bool CDatabaseManager::UpdateTradeResult(ulong ticket, double profit, double exit_conf) {
+   return UpdateTradeResult(ticket, ticket, profit, exit_conf);
 }
 
 //+------------------------------------------------------------------+

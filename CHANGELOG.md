@@ -15,8 +15,43 @@ Hardening design fixes & CI runner improvements.
 - **Fixed Memory Leak in CSequential (`models/Sequential.mqh`):** Added `Clear()` method and updated `~CSequential()` and `Add(layer)` to delete dynamic `layer` pointers when `FORGEAI_MAX_LAYERS` capacity is reached or when the model is destroyed.
 - **Fixed Multi-Instance State in ChampionChallenger (`feedback/ChampionChallenger.mqh`):** Replaced `static int lastEvaluatedSize` in `EvaluateFromAutoFeedback()` with instance member variable `m_lastEvaluatedSize`, resolving inter-EA instance state collision in the same terminal process.
 - **Audited DatabaseManager Ticket-Position Correlation (`utils/DatabaseManager.mqh`):** Added `PositionID` column and automatic database migration (`ALTER TABLE`). Updated `LogTrade()` overloads and `UpdateTradeResult()` SQL (`WHERE Ticket = ticket OR PositionID = ticket`) to correctly correlate order tickets and position identifiers.
-- **Fixed ReplayBuffer Clear Semantics (`feedback/ReplayBuffer.mqh`):** Updated `Clear(bool clearAnchors = true)` to clear both online and anchor buffers by default (and added `ClearOnline()` for online-only resets), eliminating misleading state retention.
+- **Fixed ReplayBuffer Clear Semantics (`feedback/ReplayBuffer.mqh`):** `Clear()` wiped the anchor set unconditionally while its `clearAnchors` parameter pretended to control it, so any `Clear()` call inside the feedback loop could destroy the anti-collapse ground-truth anchors without a warning. The signature is now `Clear(bool clearAnchors = false)`: it clears the online buffer only, `Clear(true)` performs a full reset, `ClearAnchors()` stays the explicit anchor reset and `ClearOnline()` the explicit online-only reset. **Behaviour change:** a caller that relied on the old unconditional wipe has to pass `Clear(true)`. `LoadFromFile()` is unaffected (it already calls `ClearAnchors()` explicitly). Found by `Audit10_Coverage` (140/1 → 141/0) and now pinned by `tests/TestReplayBuffer.mq5`.
 - **Configured CI Stage 2 Pipeline (`.github/workflows/forgeai-ci.yml` & `docs/ci.md`):** Configured automated execution pipeline in GitHub Actions with `TERMINAL_PATH` / `METAEDITOR_PATH` variables and updated `docs/ci.md`.
+
+### Added — Verification gaps closed
+
+- **Added `Scripts/ForgeAI_Audit/Audit11_Database.mq5` (91 checks):** the dedicated
+  suite the database module never had. It pins `Init("")` rejection, table
+  creation, the idempotent `ALTER TABLE` migration of a legacy `TradeMemory`
+  table *including survival of the pre-existing rows*, all three `LogTrade()`
+  overloads, `UpdateTradeResult()` correlation by ticket and by position id,
+  `GetAvgConfidence()` filtering by symbol / timeframe / winners, `GetSymbolTimeframeStats()`
+  counting only `Status = 1` rows with win rate, total profit and average
+  confidence plus out-parameter reset on an empty result, quote escaping on
+  symbol names, `INSERT OR REPLACE` idempotency, `SaveState`/`LoadState`
+  round-trip and miss, refusal to work after `Close()`, and persistence across
+  a `Close()`/`Init()` cycle. Runs 91/91 on MT5 build 6230 x64.
+- **Extended `tests/TestReplayBuffer.mq5`:** the `Clear()` / `Clear(true)` /
+  `ClearOnline()` / `ClearAnchors()` contract the feedback stack depends on is
+  now asserted at unit level, so a future "cleanup" cannot quietly reintroduce
+  anchor wiping.
+- **Smoke coverage of the whole framework (`Profiles/Tester/MomentumFlipEA_ForgeAI.set`):**
+  the tester set used for the smoke backtest had `ENABLE_CHAMPION_CHALLENGER=false`,
+  `LOG_TO_DATABASE=false`, `ENABLE_RUNTIME_OPTIMIZER=false` and `USE_ATR_STOP=false`,
+  which meant those modules were only ever exercised by the audit suites, never
+  through the EA. The set now keeps every ForgeAI module enabled, matching the
+  shipped `input` defaults, so a smoke run covers champion/challenger artifact
+  handling, SQLite trade logging (`momentum_flip_forgeai_v2.50_f4_SMOKE.db` is
+  created and written), the runtime optimizer (5 promotions + 18 rollbacks in
+  the 2026-11 GOLD H1 run) and the proactive AI exit. The HUD stays disabled
+  under `MQL_TESTER` on purpose — it is a chart panel, not a tester feature.
+  That run (GOLD H1, 2026.11.01–2026.12.01, deposit 10 000, 1-minute OHLC) closed
+  at +180.14 with PF 1.1844, max DD 3.24 %, Sharpe 1.5044 over 22 trades. It is a
+  functional smoke test, not evidence of profitability.
+- **Documentation aligned with the code:** `FEATURE_STATUS.md` (evidence rows,
+  suite table, totals), `tests/README.md` (inventory + evidence artifact),
+  `docs/ARCHITECTURE.md` (replay-buffer semantics, test inventory) and this
+  changelog now describe what the code actually does.
 
 ## [0.8.0] — 2026-12-04
 

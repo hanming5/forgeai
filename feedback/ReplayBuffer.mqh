@@ -62,10 +62,12 @@ public:
 
    ~CReplayBuffer() {}
 
-   void Clear(bool clearAnchors = true)
+   // Clear() borra solo las experiencias online. Las anclas son la memoria
+   // ground-truth anti-colapso: se limpian aparte con ClearAnchors(), o con
+   // Clear(true) cuando se quiere un reset total del buffer.
+   void Clear(bool clearAnchors = false)
    {
-      m_head = 0;
-      m_count = 0;
+      m_head = 0; m_count = 0;
       if(clearAnchors) ClearAnchors();
    }
 

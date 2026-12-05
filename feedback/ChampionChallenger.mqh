@@ -257,7 +257,6 @@ public:
    {
       int currentSize = feedback.GetBufferSize();
       if(currentSize < minSamples) return false;
-
       if(currentSize == m_lastEvaluatedSize) return false;
 
       matrix X, y;
@@ -490,10 +489,14 @@ public:
 
    string Summary() const
    {
-      return StringFormat("CC[%s] evals=%d prom=%d rej=%d champion=%s loss=%.5f acc=%.3f",
+      // Una metrica no medida no es "infinito": se publica como n/d para no
+      // confundir DBL_MAX (championLoss sin evaluar) con una perdida real.
+      string lossStr = (m_hasChampion && m_championLoss < 1e300) ? StringFormat("%.5f", m_championLoss) : "n/d";
+      string accStr  = (m_hasChampionWinRate) ? StringFormat("%.3f", m_championWinRate) : "n/d";
+      return StringFormat("CC[%s] evals=%d prom=%d rej=%d champion=%s loss=%s acc=%s",
                           CriteriaName(), m_evaluationsCount, m_promotionsCount,
                           m_rejectionsCount, (m_hasChampion ? "si" : "no"),
-                          m_championLoss, m_championWinRate);
+                          lossStr, accStr);
    }
 };
 

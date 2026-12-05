@@ -126,6 +126,50 @@ int OnStart()
          if(MathAbs(Xd[r][c] + 999.0) < 1e-12) leaked = true;
    Check("la fila invalida no entra en la matriz", !leaked);
 
+   //================================================================
+   // 7. Contrato de limpieza: Clear() NO puede tocar las anclas.
+   //    Las anclas son la memoria ground-truth anti-colapso: si un
+   //    Clear() se las lleva, el aprendizaje online colapsa sin avisar.
+   //================================================================
+   CReplayBuffer rbClear(20);
+   for(int i = 0; i < 5; i++) AddSample(rbClear, i);
+   for(int a = 0; a < 3; a++) { vector fa = MakeFeat(200.0 + a); rbClear.AddAnchorExperience(fa, 1.0, 1); }
+   Check("estado de partida (5 online + 3 anclas)",
+         rbClear.Size() == 5 && rbClear.AnchorSize() == 3);
+
+   rbClear.Clear();
+   Check("Clear() vacia lo online", rbClear.Size() == 0);
+   Check("Clear() conserva las anclas", rbClear.AnchorSize() == 3);
+
+   for(int i = 0; i < 4; i++) AddSample(rbClear, 10 + i);
+   Check("tras Clear() se puede volver a llenar",
+         rbClear.Size() == 4 && rbClear.AnchorSize() == 3);
+   rbClear.Clear(true);
+   Check("Clear(true) vacia lo online", rbClear.Size() == 0);
+   Check("Clear(true) vacia tambien las anclas", rbClear.AnchorSize() == 0);
+
+   for(int i = 0; i < 4; i++) AddSample(rbClear, 20 + i);
+   for(int a = 0; a < 2; a++) { vector fa = MakeFeat(300.0 + a); rbClear.AddAnchorExperience(fa, 1.0, 1); }
+   rbClear.ClearOnline();
+   Check("ClearOnline() vacia lo online", rbClear.Size() == 0);
+   Check("ClearOnline() conserva las anclas", rbClear.AnchorSize() == 2);
+
+   rbClear.ClearAnchors();
+   Check("ClearAnchors() vacia las anclas", rbClear.AnchorSize() == 0);
+   Check("ClearAnchors() no toca lo online", rbClear.Size() == 0);
+
+   matrix Xc, yc;
+   for(int i = 0; i < 3; i++) AddSample(rbClear, 40 + i);
+   Check("buffer sigue usable tras el ciclo de limpieza",
+         rbClear.GetMatrices(Xc, yc) && Xc.Rows() == 3 &&
+         MathAbs(Xc[Xc.Rows() - 1][0] - 42.0) < 1e-12);
+
+   matrix Xa, ya;
+   vector faMix = MakeFeat(400.0);
+   rbClear.AddAnchorExperience(faMix, 1.0, 1);
+   Check("ancla nueva entra en la mezcla",
+         rbClear.GetMixedMatrices(Xa, ya, 0.30) && Xa.Rows() > 3);
+
    FileDelete(path, 0);
    PrintFormat("== TestReplayBuffer: %s (%d fallos) ==",
                (g_failures == 0 ? "PASS" : "FAIL"), g_failures);
