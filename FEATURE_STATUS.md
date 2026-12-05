@@ -136,6 +136,27 @@
 | `Bench_Inference` | 🟢 | 15 | 15 passed, 0 failed (latency + throughput assertions) |
 | **TOTAL** | 🟢 | **608** | **608 passed, 0 failed** |
 
+### Reference EA (`MomentumFlipEA_ForgeAI.mq5`, deployed — not distributed)
+
+`MomentumFlipEA_ForgeAI.mq5` lives in `MQL5/Experts/` and is the author's
+strategy, so it is not shipped with the framework. The rows below are what was
+verified against it, because a framework claim is only worth what its real
+consumer does.
+
+| Item | Status | Evidence |
+|---|---|---|
+| Compile gate (deployed EA) | 🟢 | 0 errors / 0 warnings (MT5 build 6230 x64) after every change in this round |
+| Module coverage through the EA | 🟢 | Smoke backtest with **every** module enabled (`Profiles/Tester/MomentumFlipEA_ForgeAI.set`): champion/challenger artifact round-trip, SQLite trade memory, runtime optimizer (5 promotions / 18 rollbacks), proactive AI exit, staggering, dynamic normalizer |
+| Fail-closed policy | 🟢 | No computable loss per lot -> lot `0.0` -> entry refused; no tick / no ATR -> spread filter refuses; no ATR -> risk distance `0.0` -> entry refused with HUD message. No invented fallback values remain in the sizing and filtering paths |
+| Data integrity | 🟢 | The trade memory stores `trade.ResultPrice()` (actual fill), never the requested price; realised P&L is written only by `OnTradeTransaction` from the real deal, not estimated before the close |
+| `InpNivel` semantics | 🟢 | Documented as the **neutral axis of the Momentum indicator** (not a price). `OnInit` rejects `InpNivel <= 0` in `MODO_NIVEL` and warns when the value is far from the 100 axis. Input name unchanged (renaming would break saved `.set` files) |
+
+> The smoke run is a functional test, not evidence of profitability: GOLD H1,
+> 2026.11.01-2026.12.01, deposit 10 000, 1-minute OHLC, 22 trades, +180.34,
+> PF 1.1846, max DD 3.24 % balance / 3.97 % equity, Sharpe 1.5061. One month is
+> far too short for statistical claims, and the champion/challenger never
+> evaluates in it (`CC_MIN_SAMPLES = 40` vs 8 feedback samples).
+
 > **Every number above comes from one contiguous execution on 2026-12-05**,
 > MetaTrader 5 build 6230 x64, all thirteen programs compiled with
 > 0 errors / 0 warnings immediately before the run. The evidence is a single

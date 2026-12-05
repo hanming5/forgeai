@@ -61,7 +61,8 @@ Hardening design fixes & CI runner improvements.
   the 2026-11 GOLD H1 run) and the proactive AI exit. The HUD stays disabled
   under `MQL_TESTER` on purpose — it is a chart panel, not a tester feature.
   That run (GOLD H1, 2026.11.01–2026.12.01, deposit 10 000, 1-minute OHLC) closed
-  at +180.14 with PF 1.1844, max DD 3.24 %, Sharpe 1.5044 over 22 trades. It is a
+  at +180.34 with PF 1.1846, max DD 3.24 % (balance) / 3.97 % (equity), Sharpe
+  1.5061 over 22 trades, after the EA hardening described below. It is a
   functional smoke test, not evidence of profitability.
 - **`tools/ci/run_audits.ps1` now records the evidence, not just the compile result:**
   the compile list is de-duplicated by program name (the `tests/Bench_Inference.mq5`
@@ -80,6 +81,50 @@ Hardening design fixes & CI runner improvements.
   suite table, totals), `tests/README.md` (inventory + evidence artifact),
   `docs/ARCHITECTURE.md` (replay-buffer semantics, test inventory) and this
   changelog now describe what the code actually does.
+
+### Changed — reference EA hardened (`MomentumFlipEA_ForgeAI.mq5`, deployed in `MQL5/Experts/`)
+
+`MomentumFlipEA_ForgeAI.mq5` is the consumer that exercises every module (and the
+one the smoke set above drives). It is the author's strategy and is **not**
+distributed with the framework, so it is not part of this repository; the fixes
+found while reviewing it end to end are recorded here because each one is a rule
+that any consumer EA has to follow. Six real defects:
+
+- **Fixed (double-counted bars):** `OnTick()` set `ultimaVela` *after*
+  `LeerDireccion()`. While the indicators were warming up, `LeerDireccion()`
+  returned early, the new-bar block ran again on every tick, so
+  `g_barsSinceLastOptim` inflated and the RAM optimizer fired long before the
+  configured `OPTIM_EVERY_N_BARS`; `InvalidateMarketCache()` was also called
+  per tick. The bar is now marked as processed on entering the block.
+- **Fixed (wrong price persisted):** `AbrirPosicion()` wrote the *requested*
+  ask/bid to `TradeMemory` and to the replay buffer. It now stores
+  `trade.ResultPrice()` (the actual fill) and reports an `AVISO` when the ticket
+  cannot be resolved, so the row is never silently mistagged.
+- **Fixed (stale PnL written to SQLite):** the proactive AI exit stored
+  `POSITION_PROFIT` *before* the position was closed. That estimate could land
+  first and mask the real deal P&L. The write is gone; `OnTradeTransaction`
+  reconciles the real profit with the idempotent `UPDATE ... WHERE Status = 0`.
+- **Fixed (fail-open lot sizing):** `CalcularLotes()` returned the minimum lot when
+  `OrderCalcProfit()` failed and no tick data was usable. A position whose loss
+  per lot cannot be computed has no defensible size, so it now returns `0.0` and
+  `AbrirPosicion()` refuses the entry (fail-closed).
+- **Fixed (fail-open spread filter):** `SpreadDentroDeCoste()` returned `true`
+  when `SymbolInfoTick()` or the ATR copy failed, i.e. the cost filter silently
+  passed exactly when the cost was unknown. It now returns `false`.
+- **Fixed (invented risk distance):** `DistanciaRiesgo()` fell back to
+  `100 * point` when the ATR was unavailable, which is a made-up stop distance
+  that scales with digits, not with volatility. It now returns `0.0` and
+  `AbrirPosicion()` rejects the entry with an HUD message.
+- **Clarified (`InpNivel`, no input renamed):** the input is the **neutral axis of
+  the Momentum indicator**, not a price level (`iMomentum` oscillates around 100),
+  which the old comment "Nivel (solo modo nivel)" actively invited users to
+  misread. The comment now says so, `OnInit` rejects `InpNivel <= 0` in
+  `MODO_NIVEL` and warns when the value is far from the 100 axis. The input name is
+  unchanged on purpose: renaming a public input breaks saved `.set` files.
+- **Verified:** compiles 0 errors / 0 warnings (MT5 build 6230 x64) after every
+  change; the smoke backtest above was re-executed against the hardened binary
+  with the same date range and all modules enabled, and the runtime optimizer
+  produced 5 promotions / 18 rollbacks as before.
 
 ## [0.8.0] — 2026-12-04
 
