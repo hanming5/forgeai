@@ -68,6 +68,7 @@ in the `Experts` journal.
 | `Audit09_Bidirectional` | Scripts/ForgeAI_Audit | BiLSTM/BiGRU shapes, wiring, gradient checks |
 | **`Audit10_Coverage`** | Scripts/ForgeAI_Audit | normalizers, OOS scaler, DataUtils, inference engine, replay buffer, champion/challenger, SQLite, purged CV, walk-forward, schedulers, checkpoint, metrics, plain + encrypted persistence |
 | `Audit11_Database` | Scripts/ForgeAI_Audit | `CDatabaseManager`: `Init`/`Close` semantics, table creation, idempotent legacy `ALTER TABLE` migration with row survival, all `LogTrade()` overloads, `UpdateTradeResult()` by ticket/position, `GetAvgConfidence()` filters, `GetSymbolTimeframeStats()` win rate/profit/confidence + out-parameter reset, quote escaping, `SaveState`/`LoadState`, session persistence |
+| `Audit12_RuntimeOptimizer` | Scripts/ForgeAI_Audit | `CRuntimeOptimizer`: `AddParam` validation/clamping, guard clauses (null simulator, empty definition, short window) that must not count an optimization, first promotion of an unmeasured champion, rollback when the bar is missed, the absolute-margin rule with a negative champion, negative-but-real improvement, determinism and `Reset()` semantics. Uses an analytic `IStrategySimulator`, so every expected verdict is arithmetic |
 | `Bench_Inference` | Scripts/ForgeAI_Audit | latency and training throughput |
 | `TestKernel` | Include/ForgeAI/tests | identity/seed/artifact naming, diagnostics throttling, plugin registry lifecycle, champion/challenger v2, hardened optimizer |
 | `TestFeedback` | Include/ForgeAI/tests | `RegisterTrade` validation, `GetPnLHistory`, champion persisted → restart → resumed (bit-exact weights), `InitOverride`, invalid holdout, `RollbackToChampion` |
@@ -88,7 +89,7 @@ AUDIT SUMMARY [<suite>] passed=N failed=M warnings=W => OK|DEFECTS | build <n> x
 ```
 
 Run the whole matrix, then hand that one file to a reviewer. It is the
-difference between "we have 541 checks" and "here is 541 checks, re-run them".
+difference between "we have 608 checks" and "here is 608 checks, re-run them".
 
 ## Rules
 

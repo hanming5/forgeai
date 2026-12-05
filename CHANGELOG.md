@@ -31,6 +31,21 @@ Hardening design fixes & CI runner improvements.
   symbol names, `INSERT OR REPLACE` idempotency, `SaveState`/`LoadState`
   round-trip and miss, refusal to work after `Close()`, and persistence across
   a `Close()`/`Init()` cycle. Runs 91/91 on MT5 build 6230 x64.
+- **Added `Scripts/ForgeAI_Audit/Audit12_RuntimeOptimizer.mq5` (67 checks):** the
+  module that decides in RAM whether the live parameters are replaced by a better
+  set had **no suite at all** — the EA exercised it, nothing pinned it. The suite
+  covers `AddParam` validation and clamping, the guard clauses (null simulator,
+  empty definition, short window) *and* the fact that they do not count as an
+  optimization, the first promotion of an unmeasured champion, rollback when the
+  bar is missed, the 0.8.0 absolute-margin rule with a negative champion (a
+  challenger at -0.48 against a champion at -0.50 must be rejected; under the old
+  `champion * (1 + improvement)` rule it was promoted), a negative champion that
+  is genuinely improved, determinism across two runs, and `Reset()` semantics.
+  It drives an analytic `IStrategySimulator` with `METRIC_NET_PROFIT`, so every
+  expected verdict is arithmetic instead of a fitted number. Writing it also
+  exposed a misleading comment: `Reset()` keeps the **last accepted** parameters
+  (a promotion updates them on purpose) and only clears the measurement —
+  `RuntimeOptimizer.mqh` now says so.
 - **Extended `tests/TestReplayBuffer.mq5`:** the `Clear()` / `Clear(true)` /
   `ClearOnline()` / `ClearAnchors()` contract the feedback stack depends on is
   now asserted at unit level, so a future "cleanup" cannot quietly reintroduce
@@ -54,8 +69,8 @@ Hardening design fixes & CI runner improvements.
   `matrix` array with the **last** `AUDIT SUMMARY` line of every suite read from
   `MQL5/Files/ForgeAI_Audit_Matrix.txt`, printed as a table. `run_tests.ps1` now
   also drives `TestKNNQLearning` and `ArticleSnippetCheck`, which were missing from
-  its map. Local run on 2026-12-05: version gate OK, **24 programs, 0 errors,
-  0 warnings**, 12 suites recorded `OK` (541 checks).
+  its map. Local run on 2026-12-05: version gate OK, **25 programs, 0 errors,
+  0 warnings**, 13 suites recorded `OK` (608 checks).
 - **CI status stated instead of implied:** every GitHub Actions run since 2026-12-03
   fails before the first step with `The job was not started because your account is
   locked due to a billing issue.` (verified with `gh run view 47532461197`). The

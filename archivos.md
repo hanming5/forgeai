@@ -9,9 +9,9 @@ Documentación exhaustiva de la estructura de archivos, módulos y clases reales
 | Archivo | Descripción | Clases / Componentes Clave |
 |---|---|---|
 | `ForgeAI.mqh` | Inclusión maestra del framework | Carga todos los módulos (core, layers, models, optimizers, losses, metrics, callbacks, validation, utils, inference, feedback) |
-| `README.md` | Guía principal del repositorio | Resumen del framework, tabla de componentes, capacidades de la capa kernel y matriz de auditoría de 541 comprobaciones |
+| `README.md` | Guía principal del repositorio | Resumen del framework, tabla de componentes, capacidades de la capa kernel y matriz de auditoría de 608 comprobaciones |
 | `CHANGELOG.md` | Historial de versiones y cambios | Registro de actualizaciones de 0.1.0 a 0.8.0 |
-| `AUDIT_REPORT.md` | Informe detallado de verificación | Resultados de las suites (541 comprobaciones en 0.8.1; apéndice histórico v0.6.1) |
+| `AUDIT_REPORT.md` | Informe detallado de verificación | Resultados de las suites (608 comprobaciones en 0.8.1; apéndice histórico v0.6.1) |
 | `CONTRIBUTING.md` | Guía de contribución | Normas para desarrolladores |
 | `LICENSE` | Licencia del proyecto | Licencia MIT |
 | `archivos.md` | Catálogo de archivos y API real | Este documento descriptivo |

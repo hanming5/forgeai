@@ -93,6 +93,7 @@
 | `CPurgedKFold` | 🟢 | `Audit03_Prod` | Purged CV + embargo to prevent leakage |
 | `CFeatureImportance` | 🟢 | `Audit03_Prod` | Permutation feature importance |
 | `CWalkForwardEngine` | 🟢 | `Audit07_FinancialML` | Sliding & expanding window OOS splits |
+| `CRuntimeOptimizer` | 🟢 | `Audit12_RuntimeOptimizer` | Grid / random / genetic search over RAM, champion-challenger promotion with an **absolute** margin (`champion + max(eps,|champion|)·improvement`, so a negative metric never lowers the bar), guard clauses that do not count as an optimization, `Reset()` keeps the last accepted parameters |
 | `Normalizer` (MinMax, ZScore) | 🟢 | `Audit03_Prod` | Out-of-sample scaler protection |
 
 ---
@@ -131,11 +132,12 @@
 | `Audit09_Bidirectional` | 🟢 | 23 | 23 passed, 0 failed (BiLSTM/BiGRU shapes, both-direction gradients, dInput, persistence) |
 | `Audit10_Coverage` | 🟢 | 141 | 141 passed, 0 failed (normalizers, OOS scaler, data utils, inference, replay buffer, champion/challenger, SQLite, purged CV, walk-forward, schedulers, checkpoint, metrics, plain + encrypted persistence) |
 | `Audit11_Database` | 🟢 | 91 | 91 passed, 0 failed (trade memory lifecycle, per-symbol / per-timeframe statistics, legacy `ALTER TABLE` migration, quote escaping, key/value state, close semantics, session persistence) |
+| `Audit12_RuntimeOptimizer` | 🟢 | 67 | 67 passed, 0 failed (AddParam validation and clamping, guard clauses that must not count an optimization, first promotion, rollback, negative-champion absolute-margin rule, negative improvement, determinism, Reset semantics) |
 | `Bench_Inference` | 🟢 | 15 | 15 passed, 0 failed (latency + throughput assertions) |
-| **TOTAL** | 🟢 | **541** | **541 passed, 0 failed** |
+| **TOTAL** | 🟢 | **608** | **608 passed, 0 failed** |
 
 > **Every number above comes from one contiguous execution on 2026-12-05**,
-> MetaTrader 5 build 6230 x64, all twelve programs compiled with
+> MetaTrader 5 build 6230 x64, all thirteen programs compiled with
 > 0 errors / 0 warnings immediately before the run. The evidence is a single
 > append-only artifact, `MQL5/Files/ForgeAI_Audit_Matrix.txt`, which
 > `AuditHarness.mqh` writes one line per suite (suite name, passed/failed/warn,
@@ -156,7 +158,7 @@
 >
 > `tests/TestKNNQLearning.mq5` (13 checks), `tests/TestReplayBuffer.mq5` (34),
 > `tests/TestFeedback.mq5`, `tests/TestKernel.mq5`, `TestActivations` and
-> `TestTensor` are **not** included in the 541 because they are `tests/`
+> `TestTensor` are **not** included in the 608 because they are `tests/`
 > programs rather than `AuditHarness` suites; each was executed separately and
 > separately: KNNQLearning 13/13 on its first run, ReplayBuffer 34/34 including
 > the `Clear()` contract.
@@ -182,7 +184,7 @@
 | Compile gate (0 errors / 0 warnings) | 🟢 | `tools/ci/run_audits.ps1` | Auto-discovers `Scripts/ForgeAI_Audit`, `tests/`, `examples/`; writes `artifacts/ci/summary.json`; non-zero exit on any failure |
 | GitHub Actions workflow | 🟡 | `.github/workflows/forgeai-ci.yml` | Authored and valid, but **no run has ever started a step**: the account is under a billing hold — `The job was not started because your account is locked due to a billing issue.` (run 47512711228, verified with `gh run view`). External blocker, documented in `docs/ci.md` |
 | Local equivalent of the CI gate | 🟢 | `tools/ci/run_audits.ps1 -SkipRun` | 2026-12-05: version gate OK (0.8.1 coherent in 4 declarations), 24 programs compiled `0 errors, 0 warnings`, `artifacts/ci/summary.json` written, exit code 0 |
-| Suite execution in CI (stage 2) | 🟡 | `tools/ci/run_audits.ps1` / `run_tests.ps1` | Drives each suite through `[StartUp] Script=` and parses the harness summary; requires an exclusive terminal (single-instance limitation documented in `docs/ci.md`). On 2026-12-05 suites and unit tests were executed in-terminal instead: 541/541 checks and every `tests/` program PASS |
+| Suite execution in CI (stage 2) | 🟡 | `tools/ci/run_audits.ps1` / `run_tests.ps1` | Drives each suite through `[StartUp] Script=` and parses the harness summary; requires an exclusive terminal (single-instance limitation documented in `docs/ci.md`). On 2026-12-05 suites and unit tests were executed in-terminal instead: 608/608 checks and every `tests/` program PASS |
 
 ---
 

@@ -330,10 +330,10 @@ Hardware: MT5 build 6230, x64, 16 CPU cores, 16 GB RAM,
 > a min–max range per architecture, because three runs of the same binary on the
 > same host spread by 20–32%. Quote the range, not these point values.
 
-**Current totals (2026-12-05 re-execution):** 541 checks across eleven audit suites
+**Current totals (2026-12-05 re-execution):** 608 checks across twelve audit suites
 plus `Bench_Inference`, 0 failures — `Audit01` 70, `Audit02` 45, `Audit03` 90,
 `Audit04` 21, `Audit05` 9, `Audit06` 8, `Audit07` 14, `Audit08` 14, `Audit09` 23,
-`Audit10` 141, `Audit11` 91, `Bench_Inference` 15. Every program compiled with 0 errors and
+`Audit10` 141, `Audit11` 91, `Audit12` 67, `Bench_Inference` 15. Every program compiled with 0 errors and
 0 warnings immediately before the run. The earlier "277 checks across eight
 scripts" figure in this report was incomplete: `Audit09` and `Audit10` did not
 exist when it was written. See `FEATURE_STATUS.md` and

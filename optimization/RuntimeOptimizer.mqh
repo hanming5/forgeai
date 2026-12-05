@@ -583,6 +583,11 @@ public:
    }
 
    //--- Reinicia el estado walk-forward (Champion = valores configurados).
+   //--- Reinicia el estado walk-forward. El Champion vuelve a los valores
+   //    ACEPTADOS actualmente (m_paramDefs[].currentVal): una promocion los
+   //    actualiza a proposito, asi que Reset() limpia la MEDICION y los
+   //    contadores, no deshace la promocion. Para volver a los valores
+   //    iniciales hay que redefinir los parametros.
    void Reset()
    {
       m_optimizationsCount = 0;
