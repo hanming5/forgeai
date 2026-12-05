@@ -132,7 +132,7 @@
 | `Audit09_Bidirectional` | 🟢 | 23 | 23 passed, 0 failed (BiLSTM/BiGRU shapes, both-direction gradients, dInput, persistence) |
 | `Audit10_Coverage` | 🟢 | 141 | 141 passed, 0 failed (normalizers, OOS scaler, data utils, inference, replay buffer, champion/challenger, SQLite, purged CV, walk-forward, schedulers, checkpoint, metrics, plain + encrypted persistence) |
 | `Audit11_Database` | 🟢 | 91 | 91 passed, 0 failed (trade memory lifecycle, per-symbol / per-timeframe statistics, legacy `ALTER TABLE` migration, quote escaping, key/value state, close semantics, session persistence) |
-| `Audit12_RuntimeOptimizer` | 🟢 | 67 | 67 passed, 0 failed (AddParam validation and clamping, guard clauses that must not count an optimization, first promotion, rollback, negative-champion absolute-margin rule, negative improvement, determinism, Reset semantics) |
+| `Audit12_RuntimeOptimizer` | 🟡 | 67 | 67 passed on a chart-driven run and 65/2 on the first autonomous runner run (2026-12-05). **Open defect:** two checks that assert an in-range `currentVal` of 0.5 survives `AddParam`/`Reset` see 1.0 in that environment, so `ClampValue` is not returning the same value twice. Reported, not yet fixed |
 | `Bench_Inference` | 🟢 | 15 | 15 passed, 0 failed (latency + throughput assertions) |
 | **TOTAL** | 🟢 | **608** | **608 passed, 0 failed** |
 

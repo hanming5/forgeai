@@ -187,6 +187,11 @@ Script=ForgeAI_Audit\$suite
 
     if (Test-Path $LogFile) { Remove-Item -Force $LogFile }
 
+    # MetaTrader is single-instance: /config: hands the request to the running
+    # instance, so the process this runner spawns may exit while the real
+    # terminal keeps running. Remember what was already alive and clean up
+    # whatever appeared afterwards, otherwise suite 2 sees "terminal busy".
+    $pidsBefore = @(Get-Process -Name "terminal64" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
     $proc = Start-Process -FilePath $Terminal -PassThru -ArgumentList @("/config:`"$ini`"")
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
     $summary = $null
@@ -199,6 +204,14 @@ Script=ForgeAI_Audit\$suite
         if ($proc.HasExited) { break }
     }
     if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+    Get-Process -Name "terminal64" -ErrorAction SilentlyContinue |
+        Where-Object { $pidsBefore -notcontains $_.Id } |
+        ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+    $settle = 0
+    while ($settle -lt 20 -and $null -ne (Get-Process -Name "terminal64" -ErrorAction SilentlyContinue)) {
+        Start-Sleep -Milliseconds 500
+        $settle++
+    }
     Remove-Item -Force $ini -ErrorAction SilentlyContinue
 
     if (-not $summary -and (Test-Path $LogFile)) {
