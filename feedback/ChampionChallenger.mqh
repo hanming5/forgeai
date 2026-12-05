@@ -135,7 +135,7 @@ public:
         m_championWinRate(0.0), m_challengerWinRate(0.0),
         m_championSharpe(0.0), m_challengerSharpe(0.0),
         m_hasChampion(false), m_hasChampionWinRate(false), m_hasChampionSharpe(false),
-        m_promotionsCount(0), m_rejectionsCount(0), m_evaluationsCount(0), m_lastEvaluatedSize(0),
+        m_promotionsCount(0), m_rejectionsCount(0), m_evaluationsCount(0), m_lastEvaluatedSize(-1),
         m_lastPromoted(false), m_lastImprovementPct(0.0), m_diag(NULL) {}
 
    ~CChampionChallenger() {}
@@ -186,7 +186,7 @@ public:
       m_hasChampion        = false;
       m_hasChampionWinRate = false;
       m_hasChampionSharpe  = false;
-      m_lastEvaluatedSize  = 0;
+      m_lastEvaluatedSize  = -1;
       m_championLoss       = DBL_MAX;
       m_challengerLoss     = DBL_MAX;
       m_championWinRate    = 0.0;
@@ -455,6 +455,7 @@ public:
       m_promotionsCount = 0;
       m_rejectionsCount = 0;
       m_evaluationsCount = 0;
+      m_lastEvaluatedSize = -1;
       m_lastPromoted = false;
       m_lastImprovementPct = 0.0;
    }
