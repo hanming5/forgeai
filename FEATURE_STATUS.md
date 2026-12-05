@@ -150,12 +150,14 @@ consumer does.
 | Fail-closed policy | 🟢 | No computable loss per lot -> lot `0.0` -> entry refused; no tick / no ATR -> spread filter refuses; no ATR -> risk distance `0.0` -> entry refused with HUD message. No invented fallback values remain in the sizing and filtering paths |
 | Data integrity | 🟢 | The trade memory stores `trade.ResultPrice()` (actual fill), never the requested price; realised P&L is written only by `OnTradeTransaction` from the real deal, not estimated before the close |
 | `InpNivel` semantics | 🟢 | Documented as the **neutral axis of the Momentum indicator** (not a price). `OnInit` rejects `InpNivel <= 0` in `MODO_NIVEL` and warns when the value is far from the 100 axis. Input name unchanged (renaming would break saved `.set` files) |
+| Champion/Challenger fires in a real test | 🟢 | The threshold was a `#define` that needed ~11 months of GOLD H1 trading to be crossed (6 months = 54 closed trades but only **22 accepted samples**: 59 % are discarded by the certainty filter). It is now the input `InpMinMuestrasCC` (default 40, unchanged), the guard uses instance state instead of a function `static`, and a promotion is journaled instead of only drawn on the HUD. Verified: `evals=3 prom=3` in the same 6-month window with the input at 20, reproducible across two runs |
 
 > The smoke run is a functional test, not evidence of profitability: GOLD H1,
 > 2026.11.01-2026.12.01, deposit 10 000, 1-minute OHLC, 22 trades, +180.34,
 > PF 1.1846, max DD 3.24 % balance / 3.97 % equity, Sharpe 1.5061. One month is
 > far too short for statistical claims, and the champion/challenger never
-> evaluates in it (`CC_MIN_SAMPLES = 40` vs 8 feedback samples).
+> evaluates in it with the shipped default (`InpMinMuestrasCC = 40` vs 8 accepted
+> samples in a month, 22 in six).
 
 > **Every number above comes from one contiguous execution on 2026-12-05**,
 > MetaTrader 5 build 6230 x64, all thirteen programs compiled with

@@ -126,6 +126,53 @@ that any consumer EA has to follow. Six real defects:
   with the same date range and all modules enabled, and the runtime optimizer
   produced 5 promotions / 18 rollbacks as before.
 
+### Fixed — champion/challenger never fired in a real backtest (measured, then fixed)
+
+The 1-month smoke reported `CC[loss] evals=0 prom=0 rej=0`: the module was
+compiled in, initialized, fed — and never evaluated. The hypothesis "widen the
+range" was tested before changing anything, and it was **not** the answer:
+
+| Run (GOLD H1, all modules on, 1-min OHLC) | Trades | Accepted samples | CC evaluations |
+|---|---|---|---|
+| 2026.11.01–2026.12.01 (1 month) | 22 | 8 | 0 |
+| 2026.06.01–2026.12.01 (6 months) | 54 | 22 | 0 |
+
+Six months of trading produced 22 usable samples, not 100+. The cause is the
+replay buffer only accepting trades the certainty filter did not reject:
+**32 of those 54 closed trades (59 %) were discarded** for landing in the
+`[ML_OPEN_THRESHOLD, 0.55]` ambiguity band, so the 40-sample threshold needs
+roughly eleven months of H1 trading to be crossed. A module that cannot fire in
+a plausible test window is not "verified" in any useful sense.
+
+- **Changed:** `CC_MIN_SAMPLES` was a `#define`, so the threshold could not be
+  tuned or tested without editing and recompiling the EA. It is now the input
+  `InpMinMuestrasCC` (default **40**, unchanged behaviour, validated
+  `< 10` -> `INIT_PARAMETERS_INCORRECT`). The `#define` is gone: one source of
+  truth. Existing `.set` files keep working (a missing input takes the default).
+- **Fixed (state, not just style):** the "buffer has not grown" guard used a
+  function-local `static int ultimoTamCC`. It is now the instance global
+  `g_ultimoTamCC`, reset in `OnInit`, so two EA instances never share the
+  counter and a restart does not inherit a stale size.
+- **Fixed (unobservable promotion):** a promotion only called `SetHUDStatus`,
+  i.e. it was drawn on a panel that does not exist in the Strategy Tester, so an
+  auditor had no way to see it. It now also writes a journal line with the sample
+  count and `CChampionChallenger::Summary()`.
+- **Verified end to end:** same 6-month window with `InpMinMuestrasCC = 20`:
+  `evals=3 prom=3 rej=0`, journaled at 20, 21 and 22 samples, and the run is
+  bit-for-bit reproducible (two consecutive runs produced identical reports):
+
+  ```
+  2026.10.08 20:18:40  [MomentumFlipEA ChampionChallenger] Modelo PROMOVIDO con 20 muestras. CC[loss] evals=1 prom=1 rej=0 champion=si loss=0.62616
+  2026.11.12 15:16:59  [MomentumFlipEA ChampionChallenger] Modelo PROMOVIDO con 21 muestras. CC[loss] evals=2 prom=2 rej=0 champion=si loss=0.64908
+  2026.11.13 22:00:20  [MomentumFlipEA ChampionChallenger] Modelo PROMOVIDO con 22 muestras. CC[loss] evals=3 prom=3 rej=0 champion=si loss=0.63115
+  ```
+
+  Same window, same inputs otherwise: +514.13 (54 trades, PF 1.1697, DD 8.92 %)
+  with the threshold at 40 versus +792.14 (55 trades, PF 1.2704, DD 7.78 %) with
+  it at 20. That is **one** pair of runs, not evidence that a lower threshold is
+  better — fewer samples means noisier promotions, which is exactly why 40 stays
+  the default and the decision is left to the user.
+
 ## [0.8.0] — 2026-12-04
 
 Cross-cutting layer, plugin contracts and hardened promotion logic. This release
