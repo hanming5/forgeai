@@ -204,17 +204,47 @@ on identical data. Three real defects:
    is isolated from the terminal, so live state is untouched.
 
 After the three fixes, three consecutive runs of the same config give
-**-733.28, 132 trades, PF 0.8274, DD 14.58 %** with every metric identical. That
+**-1626.67, 119 trades, PF 0.6000, DD 17.64 %** with every metric identical. That
 is the first reproducible baseline this reference EA has had.
 
 **What this invalidates.** The ablation table published earlier in this round
 (`-1210.70` / `-1111.65` / `-970.38` for none / two / three searched parameters)
 was measured on contaminated state and is withdrawn. On the clean baseline the
-optimizer journal does show promotions, yet switching
-`ENABLE_RUNTIME_OPTIMIZER` off yields a result identical to the digit: the
-promoted `Periodo`, `Banda` and `SL_ATR` are not reaching the trading path in a
-measurable way. That is an open defect, not a feature, and it is the next thing
-to fix. No profitability claim is made from any of these runs.
+optimizer is **not** inert. A clean run journals 19 promotions and closes with
+`resumen promociones=19 | efectivo: Periodo=31 Banda=0.200 SL_ATR=3.50` against
+the user's `14 / 0.000 / 2.00`, the SL audit line shows the promoted multiplier
+applied to real orders, and Champion/Challenger reports `evals=22 prom=3`. What
+is still unexplained is narrower than it first looked: in this 3-month window
+switching `ENABLE_RUNTIME_OPTIMIZER` off changes nothing in the *final* P&L. The
+reason is not established yet, so it is reported as an open observation rather
+than a conclusion. No profitability claim is made from any of these runs.
+
+### Fixed — the feedback scan was nested in the wrong branch (regression introduced in this round)
+
+A previous refactor of the tick handler left `g_feedback.CheckClosedTrades()`
+inside `if(vela == 0)` and dropped that guard's `return`, so the scan ran once
+per tick *only when no bar existed* — in practice never. Online learning and the
+replay buffer were therefore dead in every backtest run since. Restored:
+
+```
+datetime vela = iTime(_Symbol, InpTimeframe, 0);
+if(vela == 0) { ...; UpdateHUD(); return; }
+if(USE_FORGEAI_ML && ENABLE_ONLINE_LEARNING &&
+   EnfriamientoCumplido(ultimoScanFB, FB_SCAN_MS))
+   g_feedback.CheckClosedTrades();
+```
+
+### Added — audit trails so a run explains itself
+
+Three journal lines, cheap and silent unless something happens:
+
+- `SL del optimizador en uso: ATR x N (usuario M)`, printed only when the RAM
+  optimizer changed the stop, i.e. when a promotion actually reaches an order.
+- `AutoOpt RESUMEN promociones=N | efectivo: Periodo=.. Banda=.. SL_ATR=.. |
+  usuario: ...` at `OnDeinit`, one line per run, so a report can be tied to the
+  parameters that produced it without reading the whole journal.
+- `AutoOpt sin velas suficientes para optimizar: X de Y`, so a silently skipped
+  optimization becomes a visible once-only warning instead of an invisible no-op.
 
 ### Fixed — champion/challenger never fired in a real backtest (measured, then fixed)
 
