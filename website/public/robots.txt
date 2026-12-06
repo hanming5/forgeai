@@ -1,0 +1,8 @@
+# robots.txt for ForgeAI Deep Learning MCP Server
+User-agent: *
+Allow: /
+Allow: /mcp-server
+Allow: /mcp
+Allow: /.well-known/
+
+Sitemap: https://forgeai-blc.pages.dev/sitemap.xml

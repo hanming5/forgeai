@@ -1,0 +1,29 @@
+{
+  "$schema": "https://modelcontextprotocol.io/schemas/mcp.json",
+  "name": "ForgeAI MCP Remote Server",
+  "version": "0.8.1",
+  "description": "Official Cloudflare Serverless MCP Engine for MetaTrader 5 Deep Learning & Quantitative Trading.",
+  "protocolVersion": "2024-11-05",
+  "endpoints": {
+    "http": "https://forgeai-blc.pages.dev/mcp-server",
+    "sse": "https://forgeai-blc.pages.dev/mcp-server/sse"
+  },
+  "capabilities": {
+    "tools": true,
+    "prompts": true,
+    "resources": true
+  },
+  "tools": [
+    "forgeai_validate_fss",
+    "forgeai_generate_ea",
+    "forgeai_get_system_info",
+    "forgeai_inspect_architecture",
+    "forgeai_inspect_dataset_pipeline",
+    "forgeai_configure_continual_learning",
+    "forgeai_get_module_reference",
+    "forgeai_install_framework"
+  ],
+  "author": "ForgeAI Framework Team",
+  "website": "https://forgeai-blc.pages.dev",
+  "repository": "https://github.com/ikhode/forgeai"
+}

@@ -9,6 +9,28 @@ Hardening design fixes & CI runner improvements.
 
 ### Fixed & Improved
 
+- **Fixed `CRuntimeOptimizer::Init()` (AUDIT-12, High) — the `32767` init failure:** `Init()`
+  reset the counters but not the parameter definition, and MetaTrader re-runs `OnInit()`
+  *without recreating globals* on a timeframe/symbol change, recompile or input change.
+  The second `OnInit()` therefore re-registered the same names, `AddParam()` saw them as
+  duplicates, returned `false`, and the EA aborted with `INIT_PARAMETERS_INCORRECT`
+  (32767) on every period switch (`BTCUSD,M10`, `BTCUSD,M1`, `BTGUSD,M1` in the log).
+  `Init()` now starts from an empty definition; `Reset()` still keeps it on purpose.
+  `MomentumFlipEA_ForgeAI` also names the rejected parameter instead of failing silently.
+  `Audit12` pins the contract with four new checks (72 -> 76) and the same EA initialises
+  and optimises in the Strategy Tester on BTCUSD M1, the configuration that used to fail.
+
+- **Fixed `CRuntimeOptimizer::AddParam()` (AUDIT-12, High):** `isInt` was written
+  *after* `ClampValue()`, which reads it to decide whether to round, and
+  `ArrayResize` does not zero-initialise new struct elements. An inherited non-zero
+  byte made a decimal parameter read as an integer, so an accepted `currentVal = 0.5`
+  was rounded to `1.0` non-deterministically (two identical optimizers could
+  disagree, and a live parameter set could start from a value the caller never
+  configured). All six fields are now written before clamping. `Audit12` went from
+  an intermittent 65/2 to **72/72 in three consecutive runs**, with five new checks
+  pinning the mixed integer/decimal contract. This is the second defect the suite
+  caught, after the `SParamSet::CopyFrom()` stale `currentVal`.
+
 - **Fixed CI Test Execution (TASK-1314):** Created `tools/ci/run_tests.ps1` with incremental journal log reading (`$startLineCount` offset) to prevent false positives from historical log files. Added `test-gate` job in `.github/workflows/forgeai-ci.yml`.
 - **Added SecureIO Runtime Notice (v3 format):** Added `FAI_SecureIO_RuntimeNotice()` in `core/SecureIO.mqh` triggered during `LoadWeightsSecure()` to explicitly inform users in runtime that SHA-256 keystream obfuscation protects model files against casual file sharing/copying, not executable binary decompilation.
 - **Fixed Plugin Registry Detach (`core/Kernel.mqh`):** Added `DetachAll()` call in `~CForgeAIPluginRegistry()` destructor to automatically detach plugins on destruction, preventing dangling pointers to `ctx.diagnostics`, `ctx.host`, or `ctx.model`.
@@ -31,7 +53,7 @@ Hardening design fixes & CI runner improvements.
   symbol names, `INSERT OR REPLACE` idempotency, `SaveState`/`LoadState`
   round-trip and miss, refusal to work after `Close()`, and persistence across
   a `Close()`/`Init()` cycle. Runs 91/91 on MT5 build 6230 x64.
-- **Added `Scripts/ForgeAI_Audit/Audit12_RuntimeOptimizer.mq5` (67 checks):** the
+- **Added `Scripts/ForgeAI_Audit/Audit12_RuntimeOptimizer.mq5` (67 checks; 76 after the 2026-12-05 regression cases):** the
   module that decides in RAM whether the live parameters are replaced by a better
   set had **no suite at all** — the EA exercised it, nothing pinned it. The suite
   covers `AddParam` validation and clamping, the guard clauses (null simulator,
@@ -71,7 +93,7 @@ Hardening design fixes & CI runner improvements.
   `MQL5/Files/ForgeAI_Audit_Matrix.txt`, printed as a table. `run_tests.ps1` now
   also drives `TestKNNQLearning` and `ArticleSnippetCheck`, which were missing from
   its map. Local run on 2026-12-05: version gate OK, **25 programs, 0 errors,
-  0 warnings**, 13 suites recorded `OK` (608 checks).
+  0 warnings**, 13 suites recorded `OK` (616 checks).
 - **CI status stated instead of implied:** every GitHub Actions run since 2026-12-03
   fails before the first step with `The job was not started because your account is
   locked due to a billing issue.` (verified with `gh run view 47532461197`). The
@@ -88,7 +110,7 @@ Hardening design fixes & CI runner improvements.
 one the smoke set above drives). It is the author's strategy and is **not**
 distributed with the framework, so it is not part of this repository; the fixes
 found while reviewing it end to end are recorded here because each one is a rule
-that any consumer EA has to follow. Six real defects:
+that any consumer EA has to follow. Nine real defects:
 
 - **Fixed (double-counted bars):** `OnTick()` set `ultimaVela` *after*
   `LeerDireccion()`. While the indicators were warming up, `LeerDireccion()`
@@ -108,6 +130,42 @@ that any consumer EA has to follow. Six real defects:
   `OrderCalcProfit()` failed and no tick data was usable. A position whose loss
   per lot cannot be computed has no defensible size, so it now returns `0.0` and
   `AbrirPosicion()` refuses the entry (fail-closed).
+- **Fixed (volume not fully normalized to the symbol):** `CalcularLotes()` derived the number of
+  decimals from a *ladder* over `SYMBOL_VOLUME_STEP` (`>= 0.1 -> 1 decimal`), which is wrong for
+  any step that is not a power of ten: with `step = 0.25` a legal `0.75` became `0.8`, and with
+  `step = 2.5` a legal `7.5` became `8.0` — the broker rejects both with `10014 Invalid volume`.
+  The `equidad <= 0` branch also returned the raw `SYMBOL_VOLUME_MIN` with no step rounding and
+  no `NormalizeDouble`, and the invented fallbacks (`0.01` / `100.0` / `0.01`) could send a size
+  the symbol does not allow. `NormalizarVolumen()` now reads `VOLUME_MIN/MAX/STEP` from the
+  symbol, aligns down to the step, raises to the first legal multiple when the result lands under
+  the minimum, clips to the maximum, and returns `0.0` when no legal value exists (a missing or
+  contradictory symbol limit is never replaced by a constant). `AbrirPosicion()` re-validates the
+  volume immediately before `trade.Buy/Sell`, so the order cannot carry a size outside
+  `[VOLUME_MIN, VOLUME_MAX]` or a size that is not a multiple of `VOLUME_STEP`. A probe over
+  fifteen configurations (steps `0.01`, `0.1`, `0.25`, `0.5`, `2.5`, minimum that is not a
+  multiple of the step, zero/negative sizing, absent symbol limits) reported **15/15 legal
+  volumes** for the new code against **four illegal volumes** produced by the old ladder.
+- **Fixed (HUD could display values that were never measured):** `UpdateHUD()` printed
+  `P(BUY): 0.0% | P(SELL): 0.0%` when `PredictFavorFromMarket()` failed, which reads as a real
+  measurement; kept the previous `MomState`/`Telemetry` strings on screen when the market
+  snapshot was unavailable (stale data presented as current); labelled the panel
+  `INACTIVO (Modo Tradicional)` while the model was configured but not yet frozen; reported
+  `Cierre IA` from `USE_AI_EXIT_FILTER` alone, ignoring `ENABLE_PROACTIVE_AI_EXIT`; and printed a
+  hard-coded `Estado: EJECUTANDO` even with trading disabled. The panel now prints `n/d` with the
+  reason, clears the telemetry rows with an explicit `sin datos`, distinguishes the three ML
+  states (frozen / configured-but-not-frozen / disabled), composes the exit state from both
+  inputs, and derives the footer from `TERMINAL_TRADE_ALLOWED`/`MQL_TRADE_ALLOWED` and the real
+  model state. The `CForgeHUDDashboard` default labels were also changed from plausible numbers
+  (`$0.00`, `Abiertas: 0/0`, `EJECUTANDO`) to `---`, so a label that has not been filled in yet
+  cannot be mistaken for data. The `RSI` row keeps showing the value returned by the indicator
+  (the inverse of the `[-1,1]` model feature), never a synthetic score.
+- **Audited (types on the HUD and trade path):** every `StringFormat`/`PrintFormat` call in the EA
+  (55) was checked against its argument list, and the numeric plumbing was reviewed for the
+  classic silent mistakes: no `float`, no `int` holding a ticket, a timestamp or a volume, no
+  `(int)` cast on money/price/volume, `ulong` tickets printed with `%I64u`, `long` from
+  `PositionGetInteger()`/`HistoryDealGetInteger()`, and `int` counts (`GetBufferSize()`,
+  `GetPromotionsCount()`, `ErrorCount()`) printed with `%d`. The only mismatch found was the lot
+  decimal ladder described above.
 - **Fixed (fail-open spread filter):** `SpreadDentroDeCoste()` returned `true`
   when `SymbolInfoTick()` or the ATR copy failed, i.e. the cost filter silently
   passed exactly when the cost was unknown. It now returns `false`.
@@ -134,6 +192,22 @@ that any consumer EA has to follow. Six real defects:
   change; the smoke backtest above was re-executed against the hardened binary
   with the same date range and all modules enabled, and the runtime optimizer
   produced 5 promotions / 18 rollbacks as before.
+- **Fixed (HUD and journal disagreed about the same facts):** the panel and the journal are
+  two views of one state, but they were produced independently: the journal printed
+  `CierreIA=SOLO-CIERRE` while the panel printed `SOLO-CONFIRMACION` for the same two inputs,
+  the panel reported `ML: OFF` where the journal said `DESACTIVADO`, the `AutoOpt` row omitted
+  `SL_ATR` (the multiplier that actually sets the stop) and printed `Bnd` with two decimals
+  against three in the `RESUMEN` line, and the footer's `Cerradas:` counted only the closes
+  the EA ordered, never the SL/TP exits the broker performs. `TextoEstadoML()`,
+  `TextoEstadoCierreIA()`, `TextoEstadoChampChall()` and `TextoEstadoAutoOpt()` are now the
+  single source of those labels, shared by `OnInit`, `UpdateHUD()` and the state rows, and the
+  footer prints `Salidas: <history> (EA: <ea>)`: the first number is rebuilt from
+  `HistorySelect()` (deals with `DEAL_ENTRY_OUT/OUT_BY/INOUT` for this symbol and magic) and
+  incremented in `OnTradeTransaction`, so SL/TP exits are counted too. Three events that only
+  existed on screen are now journal lines (proactive AI close, opposite-position flip,
+  Champion/Challenger promotion), and the `Riesgo insuficiente` line is throttled to one per
+  bar instead of one per retry attempt.
+
 
 ### Added — the runtime optimizer now searches the stop distance too
 

@@ -14,6 +14,11 @@
 //  What it pins:
 //    - AddParam() rejects empty names, min >= max, step <= 0 and
 //      duplicate names, and clamps currentVal into [min, max];
+//    - a mixed integer/decimal definition preserves each parameter's exact
+//      value (regression: isInt was read by ClampValue before being set);
+//    - Init() starts from an EMPTY definition, so a second OnInit (timeframe or
+//      symbol change, recompile) can re-register the same names instead of
+//      failing with INIT_PARAMETERS_INCORRECT (32767);
 //    - ValidateDefinition() is false with no parameters;
 //    - Optimize() refuses a null simulator, an empty definition and an
 //      insufficient bar window WITHOUT counting an optimization;
@@ -127,6 +132,41 @@ void Audit_Definition()
    opt.GetParamDefinition(1, def);
    AuditCheck("GetParamDefinition() reports the name", def.name == "upper");
    AuditNear("GetParamDefinition() reports the clamped value", def.currentVal, 10.0, 1e-12);
+
+   // Regresion 2026-12-05: AddParam escribia m_paramDefs[idx].isInt DESPUES de
+   // ClampValue, y ClampValue lo consulta para decidir si redondea. Los
+   // elementos nuevos de un array de structs no llegan inicializados a cero, de
+   // modo que el valor aceptado podia redondearse (0.5 -> 1.0) de forma no
+   // determinista y dos instancias identicas divergian. Contrato que lo fija:
+   // en una definicion mixta cada parametro conserva EXACTAMENTE su valor.
+   CRuntimeOptimizer mixed;
+   mixed.Init(OPTIM_GRID, METRIC_NET_PROFIT, SIM_IS_BARS, SIM_OOS_BARS, 0.10);
+   AuditCheck("mixed definition accepts an integer parameter",
+              mixed.AddParam("count", 0.0, 10.0, 1.0, 3.0, true));
+   AuditCheck("mixed definition accepts a decimal parameter",
+              mixed.AddParam("ratio", 0.0, 1.0, 0.1, 0.5));
+   SParamSet mixedSet;
+   AuditCheck("mixed definition returns the champion set", mixed.GetChampionParams(mixedSet));
+   AuditNear("isInt does not leak into the next parameter", mixedSet.values[1], 0.5, 1e-12);
+   AuditNear("the integer parameter keeps its exact value", mixedSet.values[0], 3.0, 1e-12);
+
+   // Regresion 2026-12-05 (segunda del dia): MetaTrader vuelve a llamar a
+   // OnInit en el MISMO programa al cambiar de timeframe/simbolo, sin
+   // reconstruir los globales. Init() no limpiaba la definicion, asi que el
+   // segundo OnInit re-registraba los mismos nombres, AddParam() los veia como
+   // duplicados y el EA abortaba con INIT_PARAMETERS_INCORRECT (32767) en cada
+   // cambio de periodo. Contrato que lo fija: Init() empieza con la definicion
+   // vacia; Reset() sigue conservando los parametros (seccion G).
+   CRuntimeOptimizer reinit;
+   reinit.Init(OPTIM_GRID, METRIC_NET_PROFIT, SIM_IS_BARS, SIM_OOS_BARS, 0.10);
+   bool firstAdd = reinit.AddParam("Periodo", 5.0, 35.0, 1.0, 14.0, true);
+   reinit.Init(OPTIM_GRID, METRIC_NET_PROFIT, SIM_IS_BARS, SIM_OOS_BARS, 0.10);
+   bool secondAdd = reinit.AddParam("Periodo", 5.0, 35.0, 1.0, 14.0, true);
+   AuditCheck("a second Init() accepts the same parameter name again", firstAdd && secondAdd);
+   AuditCheck("a second Init() resets the parameter count", reinit.GetParamCount() == 1);
+   SParamSet reinitSet;
+   AuditCheck("re-init returns the champion set", reinit.GetChampionParams(reinitSet));
+   AuditNear("re-init keeps the configured value", reinitSet.values[0], 14.0, 1e-12);
 }
 
 //+------------------------------------------------------------------+

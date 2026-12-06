@@ -82,6 +82,8 @@
 #include "utils/DataUtils.mqh"
 #include "utils/Normalizer.mqh"
 #include "utils/DataPipeline.mqh"
+#include "features/FeatureFactory.mqh"
+#include "experimental/FeatureEvolution.mqh"
 #include "utils/HUDDashboard.mqh"
 
 //--- 8. Inference hot path for OnTick()

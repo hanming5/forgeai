@@ -330,10 +330,85 @@ Hardware: MT5 build 6230, x64, 16 CPU cores, 16 GB RAM,
 > a min–max range per architecture, because three runs of the same binary on the
 > same host spread by 20–32%. Quote the range, not these point values.
 
-**Current totals (2026-12-05 re-execution):** 608 checks across twelve audit suites
+### Defect 3 — `CRuntimeOptimizer::AddParam()` read `isInt` before writing it (High)
+
+`AddParam()` appended a new `SParamDefinition`, then called `ClampValue()`, and only
+afterwards assigned `isInt`:
+
+```cpp
+// before
+m_paramDefs[idx].name    = name;
+m_paramDefs[idx].minVal  = minVal;
+m_paramDefs[idx].maxVal  = maxVal;
+m_paramDefs[idx].stepVal = stepVal;
+m_paramDefs[idx].currentVal = ClampValue(idx, currentVal);  // reads isInt
+m_paramDefs[idx].isInt   = isInt;                            // too late
+```
+
+`ArrayResize` does not zero-initialise the new elements of an array of structs, so
+`ClampValue()` read whatever byte was in that slot. When it happened to be non-zero
+the parameter was treated as an integer and `MathRound()` turned the accepted
+`currentVal = 0.5` into `1.0`.
+
+Consequences:
+
+- The accepted value depended on residual memory, so two optimizers built from the
+  same calls could disagree: `Audit12` failed intermittently with
+  `first parameter keeps its current value | got=1.0 want=0.5` and
+  `same input, same counters` (2 failures in some runs, 0 in others, same binary).
+- In production the live parameter set could start from a rounded value that the
+  caller never configured, which is silent because `AddParam()` still returns `true`.
+
+Fix: write all six fields (`name`, `minVal`, `maxVal`, `stepVal`, `isInt`,
+`currentVal`) before calling `ClampValue()`, so the clamp never reads uninitialised
+memory. `Audit12` gained five checks for the mixed integer/decimal contract
+(`isInt does not leak into the next parameter`, `the integer parameter keeps its
+exact value`), and three consecutive runs now report **72/72, 0 failures**.
+
+### Defect 4 — `CRuntimeOptimizer::Init()` kept the old definition (High)
+
+`Init()` reset the counters and the algorithm but left `m_paramDefs` and `m_paramCount`
+untouched. MetaTrader re-runs `OnInit()` **without recreating global objects** when the
+chart timeframe or symbol changes, when the program is recompiled or when the inputs
+change, so the second `OnInit()` of a consumer added the same parameter names again:
+
+```cpp
+// consumer (MomentumFlipEA_ForgeAI), second OnInit after a timeframe change
+opt.Init(...);                                   // definition NOT cleared
+opt.AddParam("Periodo", 5, 35, 1, 14, true);    // -> false (duplicate name)
+// -> paramsOk == false -> return INIT_PARAMETERS_INCORRECT (32767)
+```
+
+The terminal reported only `initializing of MomentumFlipEA_ForgeAI (BTCUSD,M1) failed
+with code 32767 (incorrect parameters)`, with no clue about which parameter was
+rejected. Reproduced with a probe script on the live terminal:
+
+```
+CODES: INIT_SUCCEEDED=0 INIT_FAILED=1 INIT_PARAMETERS_INCORRECT=32767
+PROBE first init: Periodo=1 Banda=1 SL_ATR=1 count=3
+PROBE after re-Init: Periodo=0 Banda=0 count=3      <- defect
+```
+
+Fix: `Init()` now starts from an empty definition (`m_paramCount = 0`, arrays freed,
+metrics cleared). `Reset()` deliberately still keeps the definition — it clears the
+measurement, not the parameters, which `Audit12` section G pins. The consumer also
+reports the offending parameter instead of failing silently:
+
+```
+[MomentumFlipEA] AddParam(Periodo) rechazado: valor=40.000 rango=[5,35] paso=1
+```
+
+Evidence: `Audit12` gained four checks (`a second Init() accepts the same parameter
+name again`, `a second Init() resets the parameter count`, `re-init returns the champion
+set`, `re-init keeps the configured value`) and now runs **76/76**; the probe prints
+`PROBE after re-Init: Periodo=1 Banda=1 count=2`; and a Strategy Tester run of the EA on
+the symbol/timeframe that used to fail (BTCUSD M1) initialises, optimises (20 promotions)
+and finishes with the `AutoOpt RESUMEN` line.
+
+**Current totals (2026-12-05 re-execution):** 616 checks across twelve audit suites
 plus `Bench_Inference`, 0 failures — `Audit01` 70, `Audit02` 45, `Audit03` 90,
 `Audit04` 21, `Audit05` 9, `Audit06` 8, `Audit07` 14, `Audit08` 14, `Audit09` 23,
-`Audit10` 141, `Audit11` 91, `Audit12` 67, `Bench_Inference` 15. Every program compiled with 0 errors and
+`Audit10` 141, `Audit11` 91, `Audit12` 76, `Bench_Inference` 15. Every program compiled with 0 errors and
 0 warnings immediately before the run. The earlier "277 checks across eight
 scripts" figure in this report was incomplete: `Audit09` and `Audit10` did not
 exist when it was written. See `FEATURE_STATUS.md` and

@@ -124,6 +124,21 @@ private:
    CSortinoRatio               m_sortinoCalc;
 
 private:
+   // Un SParamSet que aun no se ha medido debe tener sus metricas a cero y no
+   // basura de memoria: Optimize() copia el Champion a bestParamsOut incluso
+   // cuando rechaza la llamada, y un struct local no se inicializa solo.
+   void ClearSetMetrics(SParamSet &s)
+   {
+      s.fitness      = 0.0;
+      s.sharpe       = 0.0;
+      s.sortino      = 0.0;
+      s.profitFactor = 0.0;
+      s.maxDrawdown  = 0.0;
+      s.netProfit    = 0.0;
+      s.winRate      = 0.0;
+      s.totalTrades  = 0;
+   }
+
    double ClampValue(int paramIdx, double rawVal)
    {
       if(paramIdx < 0 || paramIdx >= m_paramCount) return rawVal;
@@ -154,6 +169,25 @@ private:
       double randNorm = (double)MathRand() / 32767.0;
       double raw = minV + randNorm * (maxV - minV);
       return ClampValue(paramIdx, raw);
+   }
+
+   // Suelo de calidad minima del Challenger, expresado en la unidad de la
+   // metrica configurada. Sin este suelo la primera medicion se promocionaba con
+   // "promote = true" sin importar su valor: en produccion (BTCUSD M12,
+   // 2026.12.04) se adopto un Challenger con Sharpe OOS = -3.77. Un fitness por
+   // debajo del suelo significa que el candidato PIERDE en la validacion, y
+   // adoptarlo es peor que conservar los parametros del usuario.
+   double MinAcceptableFitness() const
+   {
+      switch(m_metric)
+      {
+         case METRIC_PROFIT_FACTOR:   return 1.0;   // PF < 1 = pierde dinero
+         case METRIC_SHARPE:          return 0.0;   // Sharpe <= 0 = sin retorno por unidad de riesgo
+         case METRIC_SORTINO:         return 0.0;   // idem sobre riesgo a la baja
+         case METRIC_RECOVERY_FACTOR: return 0.0;   // RF < 0 = perdida neta
+         case METRIC_NET_PROFIT:      return 0.0;   // PnL neto <= 0 = pierde
+      }
+      return 0.0;
    }
 
    void EvaluateCandidate(IStrategySimulator *simulator, const int startIndex, const int count, SParamSet &candidate)
@@ -391,6 +425,10 @@ public:
         m_optimizationsCount(0), m_upgradesCount(0), m_championValid(false)
    {
       ArrayFree(m_paramDefs);
+      ArrayFree(m_championParams.values);
+      ArrayFree(m_challengerParams.values);
+      ClearSetMetrics(m_championParams);
+      ClearSetMetrics(m_challengerParams);
    }
 
    ~CRuntimeOptimizer()
@@ -414,6 +452,21 @@ public:
       m_optimizationsCount = 0;
       m_upgradesCount      = 0;
       m_championValid      = false;
+
+      // Contrato de re-inicializacion: MetaTrader vuelve a llamar a OnInit
+      // (cambio de timeframe o de simbolo, recompilacion, cambio de inputs) SIN
+      // reconstruir los objetos globales, asi que un segundo Init() tiene que
+      // empezar con la definicion vacia. Si no, AddParam() ve sus propios
+      // nombres como duplicados, devuelve false y el consumidor aborta con
+      // INIT_PARAMETERS_INCORRECT (32767). Reset() sigue conservando la
+      // definicion a proposito: limpia la medicion, no los parametros.
+      m_paramCount = 0;
+      ArrayFree(m_paramDefs);
+      ArrayFree(m_championParams.values);
+      ArrayFree(m_challengerParams.values);
+      ClearSetMetrics(m_championParams);
+      ClearSetMetrics(m_challengerParams);
+
       return true;
    }
 
@@ -444,16 +497,28 @@ public:
       m_paramCount++;
       ArrayResize(m_paramDefs, m_paramCount);
 
-      m_paramDefs[m_paramCount - 1].name       = name;
-      m_paramDefs[m_paramCount - 1].minVal     = minVal;
-      m_paramDefs[m_paramCount - 1].maxVal     = maxVal;
-      m_paramDefs[m_paramCount - 1].stepVal    = stepVal;
-      m_paramDefs[m_paramCount - 1].currentVal = ClampValue(m_paramCount - 1, currentVal);
-      m_paramDefs[m_paramCount - 1].isInt      = isInt;
+      int idx = m_paramCount - 1;
+      m_paramDefs[idx].name    = name;
+      m_paramDefs[idx].minVal  = minVal;
+      m_paramDefs[idx].maxVal  = maxVal;
+      m_paramDefs[idx].stepVal = stepVal;
+
+      // ArrayResize NO inicializa los elementos nuevos de un array de structs:
+      // el bloque recien creado conserva memoria heredada. Por eso se escriben
+      // los SEIS campos antes de llamar a ClampValue(), que consulta minVal,
+      // maxVal, stepVal e isInt. Con el orden anterior (isInt DESPUES de
+      // ClampValue) un byte heredado distinto de cero se leia como isInt=true,
+      // un currentVal de 0.5 se redondeaba a 1.0 y dos instancias identicas
+      // divergian: fallo no determinista de Audit12 ("first parameter keeps
+      // its current value" y "same input, same counters").
+      m_paramDefs[idx].isInt      = isInt;
+      m_paramDefs[idx].currentVal = currentVal;
+
+      m_paramDefs[idx].currentVal = ClampValue(idx, currentVal);
 
       // Update active champion parameters
       ArrayResize(m_championParams.values, m_paramCount);
-      m_championParams.values[m_paramCount - 1] = m_paramDefs[m_paramCount - 1].currentVal;
+      m_championParams.values[idx] = m_paramDefs[idx].currentVal;
 
       return true;
    }
@@ -517,13 +582,13 @@ public:
       m_challengerParams.CopyFrom(candidateChallenger);
 
       // 4. Champion / Challenger Rollback Check
-      bool challengerValid = (m_challengerParams.totalTrades > 0) && MathIsValidNumber(m_challengerParams.fitness);
+      bool challengerValid = (m_challengerParams.totalTrades > 0) && MathIsValidNumber(m_challengerParams.fitness) && (m_challengerParams.fitness >= MinAcceptableFitness());
       bool promote = false;
-      double requiredMinFitness = 0.0;
+      double requiredMinFitness = MinAcceptableFitness();
       if(challengerValid)
       {
          if(!m_championValid)
-            promote = true;                       // primer candidato medido en OOS
+            promote = true;                       // primer candidato que supera el suelo de calidad
          else if(m_championParams.fitness > FORGEAI_EPSILON)
          {
             requiredMinFitness = m_championParams.fitness * (1.0 + m_minImprovementPct);
@@ -541,7 +606,7 @@ public:
 
       if(promote)
       {
-         m_championParams.CopyFrom(m_challengerParams);
+         double prevChampionOOS = m_championParams.fitness; m_championParams.CopyFrom(m_challengerParams);
          m_championValid = true;
          m_upgradesCount++;
 
@@ -551,14 +616,14 @@ public:
 
          bestParamsOut.CopyFrom(m_championParams);
          PrintFormat("[ForgeAI CRuntimeOptimizer] PROMOTION ACCEPTED (#%d)! New OOS Fitness=%.4f (Champion OOS Fitness was %.4f)",
-                     m_upgradesCount, m_challengerParams.fitness, m_championParams.fitness);
+                     m_upgradesCount, m_challengerParams.fitness, prevChampionOOS);
          return true;
       }
 
       // Rollback to Champion
       bestParamsOut.CopyFrom(m_championParams);
-      PrintFormat("[ForgeAI CRuntimeOptimizer] ROLLBACK TO CHAMPION. Challenger OOS Fitness=%.4f did not beat threshold %.4f",
-                  m_challengerParams.fitness, requiredMinFitness);
+      PrintFormat("[ForgeAI CRuntimeOptimizer] ROLLBACK TO CHAMPION. Challenger OOS Fitness=%.4f did not beat threshold %.4f (trades=%d)",
+                  m_challengerParams.fitness, requiredMinFitness, m_challengerParams.totalTrades);
       return false;
    }
 
@@ -597,15 +662,9 @@ public:
       ArrayResize(m_championParams.values, m_paramCount);
       for(int i = 0; i < m_paramCount; i++)
          m_championParams.values[i] = m_paramDefs[i].currentVal;
-      m_championParams.fitness     = 0.0;
-      m_championParams.sharpe      = 0.0;
-      m_championParams.sortino     = 0.0;
-      m_championParams.profitFactor= 0.0;
-      m_championParams.maxDrawdown = 0.0;
-      m_championParams.netProfit   = 0.0;
-      m_championParams.winRate     = 0.0;
-      m_championParams.totalTrades = 0;
+      ClearSetMetrics(m_championParams);
       ArrayFree(m_challengerParams.values);
+      ClearSetMetrics(m_challengerParams);
    }
 
    void GetParamDefinition(int idx, SParamDefinition &outDef) const

@@ -65,7 +65,7 @@ public:
       : m_prefix(prefix), m_visible(visible), m_corner(corner),
         m_x(x), m_y(y), m_width(470), m_height(350),
         m_minMs(minMs), m_lastUpdate(0),
-        m_statusMsg("EA listo. Monitoreando mercado..."), m_statusColor(clrLime) {}
+        m_statusMsg("Iniciando..."), m_statusColor(clrLime) {}
 
    ~CForgeHUDDashboard()
    {
@@ -121,7 +121,7 @@ public:
 
       // Operativa
       CreateLabel("Sec1Title",   "=== OPERATIVA Y ESCALONAMIENTO IA ===", x + 15, y + 60, C'0,212,255', 8, true);
-      CreateLabel("PosSummary",  "Abiertas: 0/0 (BUY: 0 | SELL: 0)", x + 15, y + 78, clrWhite, 8, false);
+      CreateLabel("PosSummary",  "Abiertas: --/-- (BUY: -- | SELL: --) | Vol: --", x + 15, y + 78, clrWhite, 8, false);
       CreateLabel("ProfitSumm",  "Flotante: $0.00 | Equidad: $0.00 | M.Libre: $0.00", x + 15, y + 96, clrLime, 8, true);
       CreateLabel("ScaleStatus", "Escalonado: --- | Sep Mín: ---", x + 15, y + 114, clrLightGray, 8, false);
 
@@ -148,7 +148,7 @@ public:
       CreateSeparator("Sep5", x + 15, y + 310, width - 30);
 
       // Footer
-      CreateLabel("Footer",      "Estado: EJECUTANDO | ML: ---", x + 15, y + 320, clrLime, 8, true);
+      CreateLabel("Footer",      "Estado: --- | ML: ---", x + 15, y + 320, clrLightGray, 8, true);
 
       ChartRedraw(0);
    }

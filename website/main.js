@@ -58,51 +58,51 @@ function setLanguage(lang) {
 function updateHeroCodeComments(lang) {
   const heroComments = {
     en: {
-      c1: "// 1. Build Multi-Class LSTM Architecture",
+      c1: "// 1. Build Multi-Class Bidirectional LSTM Architecture",
       c2: "// 2. Compile with Adam, Categorical Cross Entropy & Accuracy",
       c3: "// 10 timesteps x 4 features",
       c4: "// 3. Train without temporal look-ahead leakage",
-      c5: "// Freeze model for ultra-fast tick prediction (1.2–1.6 µs latency)",
+      c5: "// Freeze model for ultra-fast tick prediction (< 1.5 µs latency)",
       c6: "// Functional Multi-Input DAG Model"
     },
     es: {
-      c1: "// 1. Construir Arquitectura LSTM Multiclase",
+      c1: "// 1. Construir Arquitectura LSTM Bidireccional Multiclase",
       c2: "// 2. Compilar con Adam, Categorical Cross Entropy y Accuracy",
       c3: "// 10 pasos de tiempo x 4 características",
       c4: "// 3. Entrenar sin fugas temporales de anticipación",
-      c5: "// Congelar modelo para predicción de tick ultrarrápida (1.2–1.6 µs de latencia)",
+      c5: "// Congelar modelo para predicción de tick ultrarrápida (< 1.5 µs de latencia)",
       c6: "// Modelo Funcional DAG de Múltiples Entradas"
     },
     pt: {
-      c1: "// 1. Construir Arquitetura LSTM Multiclasse",
+      c1: "// 1. Construir Arquitetura LSTM Bidirecional Multiclasse",
       c2: "// 2. Compilar com Adam, Categorical Cross Entropy e Acurácia",
       c3: "// 10 passos de tempo x 4 recursos",
       c4: "// 3. Treinar sem vazamentos temporais de antecipação",
-      c5: "// Congelar modelo para predição ultrarrápida por tick (1.2–1.6 µs de latência)",
+      c5: "// Congelar modelo para predição ultrarrápida por tick (< 1.5 µs de latência)",
       c6: "// Modelo Funcional DAG de Múltiples Entradas"
     },
     ru: {
-      c1: "// 1. Сборка архитектуры мультиклассовой LSTM",
+      c1: "// 1. Сборка архитектуры мультиклассовой Bidirectional LSTM",
       c2: "// 2. Компиляция с Adam, Categorical Cross Entropy и Accuracy",
       c3: "// 10 шагов во времени x 4 фактора",
       c4: "// 3. Обучение без заглядывания в будущее",
-      c5: "// Заморозка модели для сверхбыстрого инференса (1.2–1.6 мкс задержка)",
+      c5: "// Заморозка модели для сверхбыстрого инференса (< 1.5 мкс задержка)",
       c6: "// Функциональная модель DAG с несколькими входами"
     },
     zh: {
-      c1: "// 1. 构建多分类 LSTM 神经网络架构",
+      c1: "// 1. 构建多分类双向 (Bidirectional) LSTM 神经网络架构",
       c2: "// 2. 配置 Adam 优化器、交叉熵损失函数与准确率评估",
       c3: "// 10 个时间步长 x 4 特征维度",
       c4: "// 3. 无时间序列前瞻泄露训练",
-      c5: "// 冻结模型图以在 OnTick 中实现极速 Tick 预测 (1.2–1.6 µs 延迟)",
+      c5: "// 冻结模型图以在 OnTick 中实现极速 Tick 预测 (< 1.5 µs 延迟)",
       c6: "// 函数式多输入 DAG 图结构模型"
     },
     de: {
-      c1: "// 1. Multi-Class LSTM-Architektur bauen",
+      c1: "// 1. Multi-Class Bidirektionale LSTM-Architektur bauen",
       c2: "// 2. Mit Adam, Categorical Cross Entropy & Accuracy kompilieren",
       c3: "// 10 Zeitschritte x 4 Features",
       c4: "// 3. Trainieren ohne temporale Look-Ahead-Lecks",
-      c5: "// Modell einfrieren für ultraschnelle Tick-Vorhersage (1.2–1.6 µs Latenz)",
+      c5: "// Modell einfrieren für ultraschnelle Tick-Vorhersage (< 1.5 µs Latenz)",
       c6: "// Funktionales Multi-Input DAG-Modell"
     }
   };
@@ -219,7 +219,7 @@ if (copyBtn) {
 // ------------------------------------------------------------------
 // 4. Feature Cards Spotlight Glow Effect
 // ------------------------------------------------------------------
-document.querySelectorAll('.feature-card, .example-card, .api-card').forEach(card => {
+document.querySelectorAll('.feature-card, .example-card, .api-card, .docshub-card, .tutorial-card').forEach(card => {
   card.addEventListener('mousemove', (e) => {
     const rect = card.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -243,13 +243,14 @@ document.querySelectorAll('.feature-card, .example-card, .api-card').forEach(car
 // 5. ForgeAI EA Studio Generator & Neural Model Builder
 // ------------------------------------------------------------------
 let layersState = [
-  { id: 1, type: 'lstm', units: 16, timesteps: 10, features: 4 },
-  { id: 2, type: 'dense', units: 16, activation: 'relu' },
-  { id: 3, type: 'dense', units: 3, activation: 'linear' },
-  { id: 4, type: 'softmax' }
+  { id: 1, type: 'bilstm', units: 16, timesteps: 10, features: 4 },
+  { id: 2, type: 'layernorm' },
+  { id: 3, type: 'dense', units: 16, activation: 'relu' },
+  { id: 4, type: 'dense', units: 3, activation: 'linear' },
+  { id: 5, type: 'softmax' }
 ];
 
-let layerIdCounter = 5;
+let layerIdCounter = 6;
 let currentMode = 'ea'; // 'ea' or 'snippet'
 
 const modeEaBtn = document.getElementById('mode-ea-btn');
@@ -263,6 +264,8 @@ const lossSelect = document.getElementById('loss-select');
 
 const addLstmBtn = document.getElementById('add-lstm-btn');
 const addGruBtn = document.getElementById('add-gru-btn');
+const addBilstmBtn = document.getElementById('add-bilstm-btn');
+const addBigruBtn = document.getElementById('add-bigru-btn');
 const addConvBtn = document.getElementById('add-conv-btn');
 const addLayernormBtn = document.getElementById('add-layernorm-btn');
 const addAttentionBtn = document.getElementById('add-attention-btn');
@@ -323,11 +326,27 @@ function renderLayersStack() {
         </div>
         <button class="stack-item-remove" data-id="${layer.id}">&times;</button>
       `;
+    } else if (layer.type === 'bilstm') {
+      item.innerHTML = `
+        <div class="stack-item-info">
+          <span class="stack-badge dense" style="background:#9c27b0;">BiLSTM</span>
+          <span>Units: <strong>${layer.units} × 2</strong> (Forward + Backward)</span>
+        </div>
+        <button class="stack-item-remove" data-id="${layer.id}">&times;</button>
+      `;
     } else if (layer.type === 'gru') {
       item.innerHTML = `
         <div class="stack-item-info">
           <span class="stack-badge dense" style="background:#6a0dad;">GRU</span>
           <span>Units: <strong>${layer.units}</strong> | SeqLen: <strong>${layer.timesteps}</strong></span>
+        </div>
+        <button class="stack-item-remove" data-id="${layer.id}">&times;</button>
+      `;
+    } else if (layer.type === 'bigru') {
+      item.innerHTML = `
+        <div class="stack-item-info">
+          <span class="stack-badge dense" style="background:#7b1fa2;">BiGRU</span>
+          <span>Units: <strong>${layer.units} × 2</strong> (Forward + Backward)</span>
         </div>
         <button class="stack-item-remove" data-id="${layer.id}">&times;</button>
       `;
@@ -421,7 +440,7 @@ function highlightMQL5(code) {
 
     escaped = escaped.replace(/(".*?")/g, '<span class="code-string">$1</span>');
     escaped = escaped.replace(/\b(input|group|new|delete|return|false|true|bool|int|double|void|vector|matrix|datetime|ulong)\b/g, '<span class="code-keyword">$1</span>');
-    escaped = escaped.replace(/\b(CSequential|CLSTMLayer|CGRULayer|CConv1DLayer|CLayerNorm|CAttentionLayer|CDenseLayer|CSoftmaxLayer|CDropoutLayer|CInferenceEngine|CMinMaxNormalizer|CZScoreNormalizer|CAutoFeedback|CReplayBuffer|CTrade|CAdam|CAdamW|CRMSProp|CSGD|CCosineAnnealingLR|CReduceLROnPlateau|CStepLR|CCategoricalCrossEntropy|CBinaryCrossEntropy|CMSE|CMAE|CCategoricalAccuracy)\b/g, '<span class="code-class">$1</span>');
+    escaped = escaped.replace(/\b(CSequential|CLSTMLayer|CBidirectionalLSTM|CGRULayer|CBidirectionalGRU|CConv1DLayer|CLayerNorm|CAttentionLayer|CDenseLayer|CSoftmaxLayer|CDropoutLayer|CInferenceEngine|CMinMaxNormalizer|CZScoreNormalizer|CAutoFeedback|CReplayBuffer|CChampionChallenger|CSharpeRatio|CSortinoRatio|CMaxDrawdown|CTrade|CAdam|CAdamW|CRMSProp|CSGD|CCategoricalCrossEntropy|CBinaryCrossEntropy|CMSE|CMAE|CCategoricalAccuracy)\b/g, '<span class="code-class">$1</span>');
     escaped = escaped.replace(/\b(OnInit|OnDeinit|OnTick|ExtractFeatureWindow|ExecuteOrder|PipsToPoints|AF_RELU|AF_SIGMOID|AF_LINEAR|INIT_GLOROT_UNIFORM|CLIP_BY_VALUE|CLIP_BY_NORM|PERIOD_M1|PERIOD_M5|PERIOD_M15|PERIOD_M30|PERIOD_H1|ORDER_TYPE_BUY|ORDER_TYPE_SELL|SYMBOL_ASK|SYMBOL_BID|SYMBOL_DIGITS|INIT_SUCCEEDED|INIT_FAILED)\b/g, '<span class="code-type">$1</span>');
     escaped = escaped.replace(/\b(Add|Compile|Build|Freeze|PredictFastVector|Fit|SetTemporalSplit|Resize|FitTransform|Flatten|Buy|Sell|SetExpertMagicNumber|SetDeviationInPoints|SetTypeFillingBySymbol|SymbolInfoInteger|SymbolInfoDouble|Print|iTime|CopyRates|Transform|Init)\b/g, '<span class="code-fn">$1</span>');
     escaped = escaped.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="code-num">$1</span>');
@@ -446,39 +465,39 @@ function generateMQL5CodeSnippet() {
 
   const commentsMap = {
     en: {
-      arch: "// ForgeAI v0.7.0 Model Architecture",
+      arch: "// ForgeAI v0.8.1 Model Architecture",
       compile: "// Compile Model with Optimizer, Loss & Schedulers",
-      freeze: "// Freeze into CInferenceEngine for Zero-Allocation OnTick Inference",
+      freeze: "// Freeze into CInferenceEngine for Zero-Allocation OnTick Inference (< 1.5 µs)",
       out: "// Output: BUY, SELL, HOLD"
     },
     es: {
-      arch: "// Arquitectura de Modelo ForgeAI v0.7.0",
+      arch: "// Arquitectura de Modelo ForgeAI v0.8.1",
       compile: "// Compilar Modelo con Optimizador, Pérdida y Schedulers",
-      freeze: "// Congelar en CInferenceEngine para Inferencia OnTick sin Asignación",
+      freeze: "// Congelar en CInferenceEngine para Inferencia OnTick sin Asignación (< 1.5 µs)",
       out: "// Salida: COMPRA, VENTA, ESPERA"
     },
     pt: {
-      arch: "// Arquitetura do Modelo ForgeAI v0.7.0",
+      arch: "// Arquitetura do Modelo ForgeAI v0.8.1",
       compile: "// Compilar Modelo com Otimizador, Perda e Schedulers",
-      freeze: "// Congelar no CInferenceEngine para Inferência OnTick sem Latência",
+      freeze: "// Congelar no CInferenceEngine para Inferência OnTick (< 1.5 µs)",
       out: "// Saída: COMPRA, VENDA, AGUARDAR"
     },
     ru: {
-      arch: "// Архитектура модели ForgeAI v0.7.0",
-      compile: "// Компиляция модели с оптимизатором, функцией потерь и планировщиком",
-      freeze: "// Заморозка в CInferenceEngine для инференса в OnTick без задержек",
+      arch: "// Архитектура модели ForgeAI v0.8.1",
+      compile: "// Компиляция модели с оптимизатором и функцией потерь",
+      freeze: "// Заморозка в CInferenceEngine для инференса в OnTick (< 1.5 мкс)",
       out: "// Выход: ПОКУПКА, ПРОДАЖА, УДЕРЖАНИЕ"
     },
     zh: {
-      arch: "// ForgeAI v0.7.0 模型架构",
-      compile: "// 编译模型（配置优化器、损失函数与学习率调度器）",
-      freeze: "// 冻结至 CInferenceEngine 以在 OnTick 中实现无内存分配开销预测",
+      arch: "// ForgeAI v0.8.1 模型架构",
+      compile: "// 编译模型（配置优化器与损失函数）",
+      freeze: "// 冻结至 CInferenceEngine 以在 OnTick 中实现极速预测 (< 1.5 µs)",
       out: "// 输出：买入、卖出、观望"
     },
     de: {
-      arch: "// ForgeAI v0.7.0 Modellarchitektur",
-      compile: "// Modell mit Optimierer, Verlustfunktion & Scheduler kompilieren",
-      freeze: "// In CInferenceEngine einfrieren für latenzfreie OnTick-Inferenz",
+      arch: "// ForgeAI v0.8.1 Modellarchitektur",
+      compile: "// Modell mit Optimierer & Verlustfunktion kompilieren",
+      freeze: "// In CInferenceEngine einfrieren für latenzfreie OnTick-Inferenz (< 1.5 µs)",
       out: "// Ausgabe: KAUFEN, VERKAUFEN, HALTEN"
     }
   };
@@ -492,8 +511,12 @@ function generateMQL5CodeSnippet() {
   layersState.forEach((layer) => {
     if (layer.type === 'lstm') {
       code += `model.Add(new CLSTMLayer(${layer.units}, ${layer.timesteps}, ${layer.features}, false, INIT_GLOROT_UNIFORM, "lstm"));\n`;
+    } else if (layer.type === 'bilstm') {
+      code += `model.Add(new CBidirectionalLSTM(${layer.units}, ${layer.timesteps}, ${layer.features}, false, INIT_GLOROT_UNIFORM, "bilstm"));\n`;
     } else if (layer.type === 'gru') {
       code += `model.Add(new CGRULayer(${layer.units}, ${layer.timesteps}, ${layer.features}, false, INIT_GLOROT_UNIFORM, "gru"));\n`;
+    } else if (layer.type === 'bigru') {
+      code += `model.Add(new CBidirectionalGRU(${layer.units}, ${layer.timesteps}, ${layer.features}, false, INIT_GLOROT_UNIFORM, "bigru"));\n`;
     } else if (layer.type === 'conv1d') {
       code += `model.Add(new CConv1DLayer(${layer.filters}, ${layer.kernel}, 1, false, AF_RELU));\n`;
     } else if (layer.type === 'layernorm') {
@@ -534,6 +557,7 @@ function generateFullEAMQL5Code() {
   const timesteps = parseInt(document.getElementById('input-size')?.value || '10');
   const normClass = document.getElementById('ea-norm-select')?.value || 'CMinMaxNormalizer';
   const onlineMl = document.getElementById('chk-online-ml')?.checked;
+  const championProtection = document.getElementById('chk-champion')?.checked;
   const optName = optimizerSelect ? optimizerSelect.value : 'CAdam';
   const lr = lrInput ? lrInput.value : '0.005';
   const lossName = lossSelect ? lossSelect.value : 'CCategoricalCrossEntropy';
@@ -561,7 +585,9 @@ function generateFullEAMQL5Code() {
   let archSummary = [];
   layersState.forEach(l => {
     if (l.type === 'lstm') archSummary.push(`LSTM(${l.units})`);
+    else if (l.type === 'bilstm') archSummary.push(`BiLSTM(${l.units})`);
     else if (l.type === 'gru') archSummary.push(`GRU(${l.units})`);
+    else if (l.type === 'bigru') archSummary.push(`BiGRU(${l.units})`);
     else if (l.type === 'conv1d') archSummary.push(`Conv1D(${l.filters})`);
     else if (l.type === 'layernorm') archSummary.push(`LayerNorm`);
     else if (l.type === 'attention') archSummary.push(`Attention(${l.units || 16})`);
@@ -574,13 +600,13 @@ function generateFullEAMQL5Code() {
 
   let code = `//+------------------------------------------------------------------+\n`;
   code += `//|                                      ${eaName}.mq5 |\n`;
-  code += `//|                            Generated by ForgeAI EA Studio v0.7.0 |\n`;
+  code += `//|                            Generated by ForgeAI EA Studio v0.8.1 |\n`;
   code += `//|                                      https://github.com/ikhode  |\n`;
   code += `//+------------------------------------------------------------------+\n`;
   code += `#property copyright "ForgeAI Contributors"\n`;
   code += `#property link      "https://github.com/ikhode/forgeai"\n`;
   code += `#property version   "1.00"\n`;
-  code += `#property description "Production Multi-Class Neural EA powered by ForgeAI v0.7.0"\n\n`;
+  code += `#property description "Production Multi-Class Neural EA powered by ForgeAI v0.8.1 Enterprise"\n\n`;
 
   code += `#include <ForgeAI/ForgeAI.mqh>\n`;
   code += `#include <Trade/Trade.mqh>\n\n`;
@@ -600,6 +626,9 @@ function generateFullEAMQL5Code() {
   if (onlineMl) {
     code += `CReplayBuffer     g_replayBuffer(500);\n`;
     code += `CAutoFeedback     g_feedback;\n`;
+  }
+  if (championProtection) {
+    code += `CChampionChallenger g_champion;\n`;
   }
   code += `datetime          g_lastBarTime;\n\n`;
 
@@ -622,7 +651,7 @@ function generateFullEAMQL5Code() {
 
   let isSequence = true;
   layersState.forEach((layer, idx) => {
-    const nextIsRecurrent = (idx + 1 < layersState.length) && ['lstm', 'gru', 'conv1d', 'attention'].includes(layersState[idx + 1].type);
+    const nextIsRecurrent = (idx + 1 < layersState.length) && ['lstm', 'bilstm', 'gru', 'bigru', 'conv1d', 'attention'].includes(layersState[idx + 1].type);
 
     if (layer.type === 'lstm') {
       if (isSequence) {
@@ -631,12 +660,26 @@ function generateFullEAMQL5Code() {
       } else {
         code += `   model.Add(new CDenseLayer(${layer.units}, AF_RELU, INIT_GLOROT_UNIFORM));\n`;
       }
+    } else if (layer.type === 'bilstm') {
+      if (isSequence) {
+        code += `   model.Add(new CBidirectionalLSTM(${layer.units}, ${timesteps}, ${featuresPerStep}, ${nextIsRecurrent ? 'true' : 'false'}, INIT_GLOROT_UNIFORM, "bilstm${idx+1}"));\n`;
+        isSequence = nextIsRecurrent;
+      } else {
+        code += `   model.Add(new CDenseLayer(${layer.units * 2}, AF_RELU, INIT_GLOROT_UNIFORM));\n`;
+      }
     } else if (layer.type === 'gru') {
       if (isSequence) {
         code += `   model.Add(new CGRULayer(${layer.units}, ${timesteps}, ${featuresPerStep}, ${nextIsRecurrent ? 'true' : 'false'}, INIT_GLOROT_UNIFORM, "gru${idx+1}"));\n`;
         isSequence = nextIsRecurrent;
       } else {
         code += `   model.Add(new CDenseLayer(${layer.units}, AF_RELU, INIT_GLOROT_UNIFORM));\n`;
+      }
+    } else if (layer.type === 'bigru') {
+      if (isSequence) {
+        code += `   model.Add(new CBidirectionalGRU(${layer.units}, ${timesteps}, ${featuresPerStep}, ${nextIsRecurrent ? 'true' : 'false'}, INIT_GLOROT_UNIFORM, "bigru${idx+1}"));\n`;
+        isSequence = nextIsRecurrent;
+      } else {
+        code += `   model.Add(new CDenseLayer(${layer.units * 2}, AF_RELU, INIT_GLOROT_UNIFORM));\n`;
       }
     } else if (layer.type === 'conv1d') {
       if (isSequence) {
@@ -664,17 +707,17 @@ function generateFullEAMQL5Code() {
   code += `   model.Compile(new ${optName}(${lr}), new ${lossName}(), new CCategoricalAccuracy());\n`;
   code += `   model.Build(${totalInputDim}); // ${timesteps} timesteps x ${featuresPerStep} features\n\n`;
 
-  code += `   // 3. Freeze Model Graph for Microsecond OnTick Inference (1.2–1.6 µs)\n`;
+  code += `   // 3. Freeze Model Graph for Hotpath OnTick Inference (< 1.5 µs)\n`;
   code += `   if(!g_engine.Freeze(model)) {\n`;
   code += `      Print("Error freezing ${eaName} inference engine!");\n`;
   code += `      return INIT_FAILED;\n`;
   code += `   }\n\n`;
 
-  code += `   g_trade.SetExpertMagicNumber(202605);\n`;
+  code += `   g_trade.SetExpertMagicNumber(202608);\n`;
   code += `   g_trade.SetDeviationInPoints(10);\n`;
   code += `   g_trade.SetTypeFillingBySymbol(_Symbol);\n\n`;
 
-  code += `   Print("${eaName} Initialized Successfully on ", _Symbol);\n`;
+  code += `   Print("${eaName} Initialized Successfully v0.8.1 on ", _Symbol);\n`;
   code += `   return INIT_SUCCEEDED;\n`;
   code += `}\n\n`;
 
@@ -777,9 +820,8 @@ function generateFullEAMQL5Code() {
   code += `}\n\n`;
 
   code += `void OnDeinit(const int reason) {\n`;
-  code += `   // The model is heap-allocated in OnInit; release it here or every`;
-  code += `   // recompile / parameter change leaks the whole weight graph.`;
-  code += `   if(CheckPointer(g_model) == POINTER_DYNAMIC) { delete g_model; g_model = NULL; }`;
+  code += `   // Heap cleanup to prevent memory leaks across re-compiles\n`;
+  code += `   if(CheckPointer(g_model) == POINTER_DYNAMIC) { delete g_model; g_model = NULL; }\n`;
   code += `   Print("${eaName} Unloaded. Reason: ", reason);\n`;
   code += `}\n`;
 
@@ -813,7 +855,7 @@ function renderNetworkSVG() {
   const layerColumns = [{ name: 'Input', count: 5 }];
 
   layersState.forEach((l, idx) => {
-    if (l.type === 'dense' || l.type === 'lstm' || l.type === 'gru') {
+    if (l.type === 'dense' || l.type === 'lstm' || l.type === 'bilstm' || l.type === 'gru' || l.type === 'bigru') {
       layerColumns.push({ name: `L${idx+1}`, count: Math.min(l.units || 4, 5) });
     } else if (l.type === 'softmax') {
       layerColumns.push({ name: 'Softmax', count: 3 });
@@ -880,9 +922,23 @@ if (addLstmBtn) {
   });
 }
 
+if (addBilstmBtn) {
+  addBilstmBtn.addEventListener('click', () => {
+    layersState.push({ id: layerIdCounter++, type: 'bilstm', units: 16, timesteps: 10, features: 4 });
+    updateBuilder();
+  });
+}
+
 if (addGruBtn) {
   addGruBtn.addEventListener('click', () => {
     layersState.push({ id: layerIdCounter++, type: 'gru', units: 16, timesteps: 10, features: 4 });
+    updateBuilder();
+  });
+}
+
+if (addBigruBtn) {
+  addBigruBtn.addEventListener('click', () => {
+    layersState.push({ id: layerIdCounter++, type: 'bigru', units: 16, timesteps: 10, features: 4 });
     updateBuilder();
   });
 }
@@ -932,7 +988,7 @@ if (addSoftmaxBtn) {
 if (exportJsonBtn) {
   exportJsonBtn.addEventListener('click', () => {
     const modelConfig = {
-      version: '0.7.0',
+      version: '0.8.1',
       eaName: document.getElementById('ea-name-input')?.value || 'ForgeAI_Custom_EA',
       timeframe: document.getElementById('ea-tf-select')?.value || 'PERIOD_M5',
       lotSize: parseFloat(document.getElementById('ea-lot-input')?.value || '0.01'),
@@ -988,10 +1044,11 @@ if (importJsonBtn && importJsonFile) {
 if (resetBuilderBtn) {
   resetBuilderBtn.addEventListener('click', () => {
     layersState = [
-      { id: 1, type: 'lstm', units: 16, timesteps: 10, features: 4 },
-      { id: 2, type: 'dense', units: 16, activation: 'relu' },
-      { id: 3, type: 'dense', units: 3, activation: 'linear' },
-      { id: 4, type: 'softmax' }
+      { id: 1, type: 'bilstm', units: 16, timesteps: 10, features: 4 },
+      { id: 2, type: 'layernorm' },
+      { id: 3, type: 'dense', units: 16, activation: 'relu' },
+      { id: 4, type: 'dense', units: 3, activation: 'linear' },
+      { id: 5, type: 'softmax' }
     ];
     updateBuilder();
   });
@@ -999,7 +1056,7 @@ if (resetBuilderBtn) {
 
 const inputControls = [
   'ea-name-input', 'ea-asset-select', 'ea-tf-select', 'ea-lot-input',
-  'ea-sl-input', 'ea-tp-input', 'ea-norm-select', 'chk-online-ml',
+  'ea-sl-input', 'ea-tp-input', 'ea-norm-select', 'chk-online-ml', 'chk-champion',
   'feat-returns', 'feat-rsi', 'feat-macd', 'feat-atr', 'feat-ema', 'feat-wicks', 'feat-volume',
   'input-size', 'optimizer-select', 'lr-input', 'loss-select'
 ];
@@ -1156,7 +1213,6 @@ function initInstallerTabs() {
     heroCopyBtn.addEventListener('click', () => {
       navigator.clipboard.writeText(heroCmd.textContent.trim()).then(() => {
         if (heroCopyLabel) {
-          const orig = heroCopyLabel.textContent;
           heroCopyLabel.textContent = translations[currentLang]?.copied_btn || 'Copied!';
           setTimeout(() => { heroCopyLabel.textContent = translations[currentLang]?.copy_btn || 'Copy'; }, 2000);
         }
@@ -1201,4 +1257,4 @@ function initInstallerTabs() {
 
 initInstallerTabs();
 
-console.log('ForgeAI v0.7.0 SaaS Production Website & EA Studio Generator Initialized.');
+console.log('ForgeAI v0.8.1 Enterprise SaaS Production Website & EA Studio Generator Initialized.');

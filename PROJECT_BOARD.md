@@ -235,6 +235,83 @@
 - `[x]` **TASK-1315: `CReplayBuffer` audit + `tests/TestReplayBuffer.mq5`**
   - **Status:** Done `[x]` — found and fixed a silent learning freeze: `GetBalancedMatrices()` trained on the **oldest** `minCategory` samples per stratum, so once the ring buffer saturated the newest trades never reached `Fit()`. It now takes the most recent per stratum, and `GetMixedMatrices()` walks anchors newest-first instead of always reusing index 0.
   - **Evidence:** ejecutado de verdad (terminal cerrado, `.ex5` desplegado en `MQL5\Scripts\ForgeAI_Tests\`, `[StartUp] Script=...`): `== TestReplayBuffer: PASS (0 fallos) ==`, `== TestFeedback: PASS (0 fallos) ==`, `== TestKernel: PASS (0 fallos) ==`, `== PluginFeatureDemo: PASS (0 fallos) ==`. La primera ejecución destapó un segundo defecto real: `SetCapacity()` conservaba las filas **antiguas** al reducir la capacidad; corregido. Gate completo 24/24 OK.
+- `[x]` **TASK-1316: `AddParam()` leia `isInt` antes de escribirlo (AUDIT-12)**
+  - **Status:** Done `[x]` — `AddParam()` llamaba a `ClampValue()` (que consulta `isInt` para decidir si redondea) antes de asignar `isInt`. Como `ArrayResize` no inicializa los elementos nuevos de un array de structs, el byte heredado podia leerse como `true`: un `currentVal` de 0.5 se redondeaba a 1.0 y dos instancias identicas divergian (`first parameter keeps its current value`, `same input, same counters`). Ahora se escriben los seis campos (`name`, `minVal`, `maxVal`, `stepVal`, `isInt`, `currentVal`) antes de clampar, y `Audit12` gano cinco checks del contrato mixto entero/decimal.
+  - **Evidence:** `Audit12_RuntimeOptimizer` **72/72 en tres ejecuciones consecutivas** (2026-12-05, MT5 build 6230 x64); tras el cambio se re-ejecutaron `Audit01` (70/0/1), `Audit07` (14/0) y `Audit10` (141/0). Total del gate: 613 checks, 0 fallos.
+- `[x]` **TASK-1317: `Init()` no limpiaba la definicion -> fallo de init 32767**
+  - **Status:** Done `[x]` — MT5 vuelve a llamar a `OnInit()` SIN reconstruir los globales
+    (cambio de timeframe/simbolo, recompilacion, cambio de inputs). `CRuntimeOptimizer::Init()`
+    reiniciaba contadores pero no `m_paramDefs`, asi que el segundo `OnInit()` registraba los
+    mismos nombres, `AddParam()` los veia como duplicados y el EA abortaba con
+    `INIT_PARAMETERS_INCORRECT` (32767) en cada cambio de periodo. Ahora `Init()` parte de una
+    definicion vacia; `Reset()` sigue conservandola a proposito. El EA ademas nombra el
+    parametro rechazado en vez de fallar en silencio.
+  - **Evidence:** sonda en el terminal (`PROBE after re-Init: Periodo=0 count=3` antes, `1`
+    despues; `INIT_PARAMETERS_INCORRECT=32767`); `Audit12` 76/76 con cuatro checks nuevos;
+    backtest en el Strategy Tester de `MomentumFlipEA_ForgeAI` en BTCUSD M1 (la configuracion
+    que fallaba): inicializa, 20 promociones del optimizador y cierra con `AutoOpt RESUMEN`.
+- `[x]` **TASK-1318: volumen de apertura fuera de `VOLUME_STEP`/`VOLUME_MIN` (EA de referencia)**
+  - **Status:** Done `[x]` — `CalcularLotes()` deducia los decimales de `SYMBOL_VOLUME_STEP` con una
+    escalera por umbrales (`>= 0.1 -> 1 decimal`), incorrecta para pasos que no son potencia de
+    diez: con `step = 0.25` el `0.75` legal salia `0.8` y con `step = 2.5` el `7.5` salia `8.0`
+    (el broker responde `10014 Invalid volume`). Ademas la rama `equidad <= 0` devolvia el
+    `SYMBOL_VOLUME_MIN` crudo, sin paso ni `NormalizeDouble`, y los fallbacks inventados
+    (`0.01`/`100.0`/`0.01`) podian enviar un tamano no permitido. Ahora `NormalizarVolumen()`
+    lee `VOLUME_MIN/MAX/STEP` del simbolo, baja al multiplo, sube al primer multiplo legal si
+    queda bajo el minimo, recorta al maximo y devuelve `0.0` si no hay valor legal;
+    `AbrirPosicion()` re-valida el volumen justo antes de `trade.Buy/Sell`.
+  - **Evidence:** sonda comparando logica vieja vs nueva en 15 configuraciones de broker
+    (`step` 0.01/0.1/0.25/0.5/2.5, minimo no multiplo del paso, tamano cero/negativo, limites
+    ausentes): `PROBE SUMMARY passed=15 failed=0`, con cuatro volumenes **ILEGALES** en la
+    logica anterior y todos legales en la nueva. Limites reales verificados en el terminal
+    (BTCUSD min 0.01 / max 80 / step 0.01; BTGUSD min 0.01 / max 22 / step 0.01). EA recompilado
+    0 errores / 0 advertencias y recargado en los graficos en vivo del usuario
+    (`Inicializado con éxito` en BTCUSD,M6 y BTGUSD,M6 tras cada recompilacion).
+  - **Pendiente de evidencia:** ninguna entrada real nueva se ha observado aun con el binario
+    corregido (las posiciones abiertas son anteriores); el siguiente `Abierta ... vol=` del
+    journal es la comprobacion definitiva.
+- `[x]` **TASK-1319: HUD mostraba informacion no medida (y tipado del proyecto)**
+  - **Status:** Done `[x]` — `UpdateHUD()` publicaba `0.0%` como si fuera una probabilidad cuando
+    la inferencia no estaba disponible, dejaba en pantalla la telemetria de la pasada anterior si
+    no habia snapshot, etiquetaba como `INACTIVO (Modo Tradicional)` un modelo configurado pero
+    sin congelar, informaba `Cierre IA` solo con `USE_AI_EXIT_FILTER` e imprimia
+    `Estado: EJECUTANDO` fijo aunque el trading estuviera deshabilitado. Ahora: `n/d` con motivo,
+    `sin datos` explicito, tres estados ML distintos, estado de cierre compuesto con las dos
+    entradas y footer derivado de `TERMINAL_TRADE_ALLOWED`/`MQL_TRADE_ALLOWED`. Los textos por
+    defecto de `CForgeHUDDashboard` pasaron de numeros plausibles (`$0.00`, `Abiertas: 0/0`,
+    `EJECUTANDO`) a `---`.
+  - **Evidence:** auditoria automatica de los 55 `StringFormat`/`PrintFormat` del EA: 0 desajustes
+    reales de especificador vs argumento; revision del tipado (sin `float`, sin `int` para tickets,
+    horas ni volumenes, sin `(int)` sobre importes/precios/volumen, tickets `ulong` con `%I64u`,
+    `GetInteger()` a `long`, contadores `int` con `%d`). EA recompilado 0/0 y recargado en vivo en
+    BTCUSD,M6 y BTGUSD,M6 (`Inicializado con éxito`).
+  - **Incidente:** el primer parche del HUD se anclo al `SMarket mkt;` equivocado
+    (`EvaluarCierreProactivoIA`) y reemplazo ~630 lineas. Se reconstruyo desde
+    `MQL5\Files\Temp\chk.mq5` (copia del 09:45), se reparo el doble encoding de 17 lineas y se
+    re-aplicaron los tres cambios posteriores (fallback `slMult`, normalizacion de volumen, HUD
+    veraz). Verificacion: compilacion 0 errores / 0 advertencias y marcadores presentes.
+- `[x]` **TASK-1320: el HUD y el journal describian el mismo hecho con valores distintos**
+  - **Status:** Done `[x]` — el panel y el journal son dos vistas del mismo estado, pero se
+    producian por separado: `CierreIA=SOLO-CIERRE` en el journal frente a `SOLO-CONFIRMACION` en
+    el HUD para las mismas dos entradas, `ML: OFF` frente a `DESACTIVADO`, la fila `AutoOpt`
+    omitia `SL_ATR` (el multiplicador que fija el stop real) y publicaba `Bnd` con dos decimales
+    frente a tres en `RESUMEN`, y `Cerradas:` contaba solo los cierres que ordena el EA, nunca
+    las salidas por SL/TP que ejecuta el broker.
+  - **Fix:** `TextoEstadoML()`, `TextoEstadoCierreIA()`, `TextoEstadoChampChall()` y
+    `TextoEstadoAutoOpt()` son la unica fuente de esas etiquetas y las usan `OnInit`, las filas
+    del HUD y el footer. El footer pasa a `Salidas: <historico> (EA: <ea>)`: el primer numero
+    se recalcula en `OnInit` con `ContarSalidasHistorial()` (deals `OUT/OUT_BY/INOUT` del
+    simbolo y magic) y se incrementa en `OnTradeTransaction`, asi que incluye las salidas por
+    SL/TP. Se anadieron al journal tres eventos que solo existian en pantalla (cierre proactivo
+    IA, flip de la posicion opuesta, promocion Champion/Challenger) y el aviso
+    `Riesgo insuficiente` queda limitado a una linea por vela en vez de una por reintento.
+  - **Evidence:** journal en vivo tras recargar (12:22:13 BTCUSD,M3 / 12:22:16 BTGUSD,M3):
+    `[MomentumFlipEA ForgeAI v2.50] Inicializado con éxito | Magic=20250215 | ML=ACTIVO |
+    Champ/Chall=Prom #0 (Rej: 0) | CierreIA=PROACTIVO | SL=ATR` — misma palabra y mismo valor
+    que el footer del HUD (`ML: ACTIVO`, `Cierre IA: PROACTIVO`, `Champ/Chall: Prom #0 (Rej: 0)`)
+    y que el `RESUMEN` de `AutoOpt` (`Periodo=14 Banda=0.000 SL_ATR=2.00` frente a
+    `Per:14 Bnd:0.000 SL:2.00 Up:0`). EA recompilado 0 errores / 0 advertencias.
+
 - `[ ]` **TASK-1314: Run `tests/` in CI, not only compile them**
   - **Priority:** P2 — the gate compiles every program under `tests/`, but the `== PASS/FAIL ==` line is only produced when the script runs, and MetaTrader cannot start a second instance. Deploy the `.ex5` to `MQL5/Scripts/ForgeAI_Tests/`, drive them with `[StartUp] Script=...` and grep the journal, reusing the Stage 2 machinery and its `BLOCKED` detection.
   - **Blocking:** needs a dedicated/portable terminal (or the user's terminal closed), same limitation as Stage 2.

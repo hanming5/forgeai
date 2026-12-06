@@ -132,9 +132,9 @@
 | `Audit09_Bidirectional` | 🟢 | 23 | 23 passed, 0 failed (BiLSTM/BiGRU shapes, both-direction gradients, dInput, persistence) |
 | `Audit10_Coverage` | 🟢 | 141 | 141 passed, 0 failed (normalizers, OOS scaler, data utils, inference, replay buffer, champion/challenger, SQLite, purged CV, walk-forward, schedulers, checkpoint, metrics, plain + encrypted persistence) |
 | `Audit11_Database` | 🟢 | 91 | 91 passed, 0 failed (trade memory lifecycle, per-symbol / per-timeframe statistics, legacy `ALTER TABLE` migration, quote escaping, key/value state, close semantics, session persistence) |
-| `Audit12_RuntimeOptimizer` | 🟢 | 67 | 67 passed, 0 failed on both paths (chart-driven and autonomous runner). The intermittent 65/2 seen once was a real defect, not flakiness: `SParamSet::CopyFrom()` called `ArrayCopy` into an unsized array and returned a stale `currentVal`; fixed by resizing before copying. REOPENED 2026-12-05: two consecutive full gate runs give 65 passed / 2 failed with first parameter keeps its current value (got=1.0 want=0.5) and same input, same counters. The 608 total is therefore not currently met: Stage 2 reports 591 passed / 2 failed. Not patched yet |
+| `Audit12_RuntimeOptimizer` | 🟢 | 76 | 76 passed, 0 failed on 2026-12-05 (chart-driven, autonomous runner and the Strategy Tester on the symbol/timeframe that used to fail). Three real defects were found by this suite. (1) `SParamSet::CopyFrom()` called `ArrayCopy` into an unsized array and returned a stale `currentVal`; fixed by resizing before copying. (2) `CRuntimeOptimizer::AddParam()` wrote `isInt` *after* `ClampValue()`, which reads it to decide whether to round: `ArrayResize` does not zero-initialise new struct elements, so an inherited non-zero byte made a decimal parameter read as an integer and `0.5` was rounded to `1.0` non-deterministically. (3) `Init()` did not clear the parameter definition, so the second `OnInit()` that MetaTrader runs on a timeframe/symbol change (globals are not recreated) re-registered the same names, `AddParam()` saw them as duplicates and the EA aborted with `INIT_PARAMETERS_INCORRECT` (32767); `Init()` now starts from an empty definition while `Reset()` keeps it on purpose. |
 | `Bench_Inference` | 🟢 | 15 | 15 passed, 0 failed (latency + throughput assertions) |
-| **TOTAL** | 🟢 | **608** | **608 passed, 0 failed** |
+| **TOTAL** | 🟢 | **616** | **616 passed, 0 failed** |
 
 ### Reference EA (`MomentumFlipEA_ForgeAI.mq5`, deployed — not distributed)
 
@@ -183,7 +183,7 @@ consumer does.
 >
 > `tests/TestKNNQLearning.mq5` (13 checks), `tests/TestReplayBuffer.mq5` (34),
 > `tests/TestFeedback.mq5`, `tests/TestKernel.mq5`, `TestActivations` and
-> `TestTensor` are **not** included in the 608 because they are `tests/`
+> `TestTensor` are **not** included in the 616 because they are `tests/`
 > programs rather than `AuditHarness` suites; each was executed separately and
 > separately: KNNQLearning 13/13 on its first run, ReplayBuffer 34/34 including
 > the `Clear()` contract.
