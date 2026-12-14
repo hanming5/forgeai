@@ -763,17 +763,27 @@ def process_request(req):
             }
         }
     elif method == "resources/read":
-        uri = params.get("uri", "")
-        if uri == "forgeai://fss/schema":
-            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(handle_get_system_info(), indent=2)}]}}
+        raw_uri = str(params.get("uri", "")).strip()
+        uri = urllib.parse.unquote(raw_uri).removesuffix(".md")
+        res_map = {
+            "forgeai://fss/schema": {"mimeType": "application/json", "text": json.dumps(handle_get_system_info(), indent=2)},
+            "forgeai://docs/architecture": {"mimeType": "text/markdown", "text": "# ForgeAI Framework Architecture\n\n- **Engine**: CInferenceEngine hotpath (< 1.5 µs latency)\n- **Layers**: 11 neural network layers (Dense, LSTM, GRU, BiLSTM, BiGRU, Conv1D, MaxPool1D, LayerNorm, Attention, Dropout, Softmax)\n- **Models**: CSequential (linear stack), CModel (functional DAG)"},
+            "forgeai://docs/benchmarks": {"mimeType": "text/markdown", "text": "# ForgeAI Latency Benchmarks\n\n- **Dense MLP**: 1.20 - 1.58 µs (632k - 833k predictions/sec)\n- **Conv1D**: 3.19 - 4.08 µs (245k - 313k predictions/sec)\n- **Temporal Self-Attention**: 2.26 - 2.76 µs (362k - 443k predictions/sec)\n- **Bidirectional LSTM**: 21.78 - 25.30 µs (39.5k - 45.9k predictions/sec)"},
+            "forgeai://docs/cheat_sheet": {"mimeType": "text/markdown", "text": "# ForgeAI MQL5 Quick Reference\n\n```mql5\n#include <ForgeAI/ForgeAI.mqh>\nCSequential *model = new CSequential();\nmodel.Add(new CDenseLayer(64, AF_RELU));\nmodel.Add(new CDenseLayer(3, AF_SOFTMAX));\nmodel.Compile(new CAdam(0.001), new CCategoricalCrossEntropy());\nmodel.Build(12);\nCInferenceEngine engine;\nengine.Freeze(model);\n```"},
+            "forgeai://docs/modules": {"mimeType": "text/markdown", "text": "# ForgeAI Module Catalog\n\n1. core/ — Kernel, identity, diagnostics, plugins\n2. layers/ — 11 neural network layers\n3. models/ — CSequential, CModel\n4. optimizers/ — CAdam, CAdamW, CRMSProp, CSGD\n5. losses/ — CMSE, CMAE, CBinaryCrossEntropy, CCategoricalCrossEntropy\n6. metrics/ — 9 financial & ML metrics\n7. validation/ — CPurgedKFold, CWalkForwardEngine\n8. inference/ — CInferenceEngine hotpath\n9. feedback/ — CAutoFeedback, CReplayBuffer, CChampionChallenger\n10. persistence/ — CSecureIO v3 authenticated binary storage\n11. utils/ — Helper tools & formatting"},
+            "forgeai://docs/continual_learning": {"mimeType": "text/markdown", "text": "# ForgeAI Continual Learning Guide\n\n- **CAutoFeedback**: Online FixMatch confidence filtering + anchor replay\n- **CReplayBuffer**: Experience replay memory for anti-forgetting\n- **CChampionChallenger**: Sharpe ratio rollback protection to prevent strategy collapse"}
+        }
+        res = res_map.get(uri) or res_map.get(raw_uri)
+        if res:
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": raw_uri, "mimeType": res["mimeType"], "text": res["text"]}]}}
         elif uri.startswith("forgeai://docs/"):
             doc_name = uri.replace("forgeai://docs/", "")
-            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "text/markdown", "text": f"# ForgeAI Document: {doc_name}\n\nOfficial framework documentation for {doc_name}. Refer to https://forgeai-blc.pages.dev/docs for complete details."}]}}
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": raw_uri, "mimeType": "text/markdown", "text": f"# ForgeAI Document: {doc_name}\n\nOfficial framework documentation for {doc_name}. Refer to https://forgeai-blc.pages.dev/docs for complete details."}]}}
         elif uri.startswith("forgeai://modules/"):
             mod_name = uri.replace("forgeai://modules/", "")
-            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "text/markdown", "text": f"# ForgeAI Module: {mod_name}\n\nModule '{mod_name}' header definitions located in Include/ForgeAI/{mod_name}/."}]}}
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": raw_uri, "mimeType": "text/markdown", "text": f"# ForgeAI Module: {mod_name}\n\nModule '{mod_name}' header definitions located in Include/ForgeAI/{mod_name}/."}]}}
         else:
-            return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": f"Resource '{uri}' not found."}}
+            return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": f"Resource '{raw_uri}' not found."}}
     elif method == "prompts/list":
         return {
             "jsonrpc": "2.0",

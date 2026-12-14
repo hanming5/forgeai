@@ -341,6 +341,33 @@ const RESOURCE_TEMPLATES = [
   }
 ];
 
+const RESOURCE_CONTENTS = {
+  "forgeai://fss/schema": {
+    mimeType: "application/json",
+    text: JSON.stringify(FSS_SCHEMA, null, 2)
+  },
+  "forgeai://docs/architecture": {
+    mimeType: "text/markdown",
+    text: `# ForgeAI Framework Architecture\n\n## Core Engine & Hotpath\n- **CInferenceEngine**: Zero-allocation hotpath inference engine with measured latency of **1.20 - 1.58 µs** per prediction.\n- **Execution Model**: Designed for OnTick() execution in MQL5 without garbage collection or memory fragmentation.\n\n## Neural Layer Stack (11 Layers)\n1. **CDenseLayer**: Fully connected dense layer with configurable activation and weight initializers.\n2. **CLSTMLayer**: Long Short-Term Memory recurrent layer with BPTT.\n3. **CGRULayer**: Gated Recurrent Unit layer.\n4. **CBidirectionalLSTM**: Dual-direction LSTM.\n5. **CBidirectionalGRU**: Dual-direction GRU.\n6. **CConv1DLayer**: 1D temporal convolution.\n7. **CMaxPool1DLayer**: 1D temporal max pooling.\n8. **CLayerNorm**: Layer normalization (1e-5 epsilon).\n9. **CAttentionLayer**: 1D multi-head temporal self-attention.\n10. **CDropoutLayer**: Inverted dropout layer.\n11. **CSoftmaxLayer**: Softmax probability output layer.\n\n## Models & Engines\n- **CSequential**: Linear stack of layers.\n- **CModel**: Functional Directed Acyclic Graph (DAG) for multi-input / multi-output models.\n\n## Optimizers & Loss Functions\n- **Optimizers**: CAdam, CAdamW, CRMSProp, CSGD.\n- **Losses**: CMSE, CMAE, CBinaryCrossEntropy, CCategoricalCrossEntropy (with class weights).\n- **Metrics**: CAccuracy, CCategoricalAccuracy, CRSquared, CSharpeRatio, CSortinoRatio, CMaxDrawdown, CProfitFactor, CExpectancy, CRecoveryFactor.`
+  },
+  "forgeai://docs/benchmarks": {
+    mimeType: "text/markdown",
+    text: `# ForgeAI Latency Benchmarks\n\nOfficial performance metrics measured across MT5 x64 CPU architectures:\n\n| Neural Stack | Latency (µs) | Predictions / sec |\n|---|---|---|\n| **Dense MLP (32->16->3)** | **1.20 - 1.58 µs** | **632,000 - 833,000** |\n| **Conv1D + Dense** | **3.19 - 4.08 µs** | **245,000 - 313,000** |\n| **Temporal Self-Attention** | **2.26 - 2.76 µs** | **362,000 - 443,000** |\n| **Bidirectional LSTM** | **21.78 - 25.30 µs** | **39,500 - 45,900** |\n\nAll benchmarks executed in CInferenceEngine frozen state.`
+  },
+  "forgeai://docs/cheat_sheet": {
+    mimeType: "text/markdown",
+    text: `# ForgeAI MQL5 Quick Reference\n\n\`\`\`mql5\n#include <ForgeAI/ForgeAI.mqh>\n\nCSequential *g_model = NULL;\nCInferenceEngine g_engine;\n\nint OnInit() {\n   g_model = new CSequential();\n   g_model.Add(new CDenseLayer(64, AF_RELU, INIT_GLOROT_UNIFORM, "dense1"));\n   g_model.Add(new CLayerNorm(1e-5, "norm1"));\n   g_model.Add(new CDenseLayer(3, AF_SOFTMAX, INIT_GLOROT_UNIFORM, "out"));\n   g_model.Add(new CSoftmaxLayer("softmax"));\n   g_model.Compile(new CAdam(0.001), new CCategoricalCrossEntropy(), new CCategoricalAccuracy());\n   g_model.Build(12);\n   if(!g_engine.Freeze(g_model)) return INIT_FAILED;\n   return INIT_SUCCEEDED;\n}\n\`\`\``
+  },
+  "forgeai://docs/modules": {
+    mimeType: "text/markdown",
+    text: `# ForgeAI Module Catalog\n\n1. **core/** — Kernel, identity, diagnostics, plugins (Tensor.mqh, Kernel.mqh)\n2. **layers/** — 11 neural network layers\n3. **models/** — CSequential, CModel\n4. **optimizers/** — CAdam, CAdamW, CRMSProp, CSGD, Schedulers\n5. **losses/** — CMSE, CMAE, CBinaryCrossEntropy, CCategoricalCrossEntropy\n6. **metrics/** — 9 financial & ML metrics\n7. **validation/** — CPurgedKFold, CWalkForwardEngine, FeatureImportance\n8. **inference/** — CInferenceEngine hotpath\n9. **feedback/** — CAutoFeedback, CReplayBuffer, CChampionChallenger\n10. **persistence/** — CSecureIO v3 authenticated binary storage\n11. **utils/** — DataPipeline, Normalizers, DatabaseManager`
+  },
+  "forgeai://docs/continual_learning": {
+    mimeType: "text/markdown",
+    text: `# ForgeAI Continual Learning Guide\n\n- **CAutoFeedback**: Online FixMatch confidence filtering + anchor replay to prevent model collapse during live trading.\n- **CReplayBuffer**: Experience replay memory buffer for anti-forgetting.\n- **CChampionChallenger**: Sharpe ratio rollback protection to automatically revert to the champion model if challenger performance degrades below floor.`
+  }
+};
+
 // Helper: MCP session id (echo the client value or mint a new one)
 function mcpSessionId(request) {
   const incoming = request && request.headers ? request.headers.get("mcp-session-id") : null;
@@ -1359,34 +1386,21 @@ async function processJsonRpcRequest(rpcReq) {
       return { jsonrpc: "2.0", id, result: { resourceTemplates: RESOURCE_TEMPLATES } };
 
     case "resources/read": {
-      const uri = params?.uri || "";
-      if (uri === "forgeai://fss/schema") {
-        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "application/json", text: JSON.stringify(FSS_SCHEMA, null, 2) }] } };
-      }
-      if (uri === "forgeai://docs/architecture" || uri === "forgeai://docs/architecture.md") {
-        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: "# ForgeAI Framework Architecture\n\n- **Engine**: CInferenceEngine hotpath (< 1.5 µs latency)\n- **Layers**: CDenseLayer, CLSTMLayer, CGRULayer, CBidirectionalLSTM, CBidirectionalGRU, CConv1DLayer, CMaxPool1DLayer, CAttentionLayer, CLayerNorm, CDropoutLayer, CSoftmaxLayer\n- **Models**: CSequential (linear stack), CModel (functional DAG)\n- **Optimizers**: CAdam, CAdamW, CRMSProp, CSGD\n- **Losses**: CMSE, CMAE, CBinaryCrossEntropy, CCategoricalCrossEntropy\n- **Metrics**: CAccuracy, CCategoricalAccuracy, CRSquared, CSharpeRatio, CSortinoRatio, CMaxDrawdown, CProfitFactor, CExpectancy, CRecoveryFactor" }] } };
-      }
-      if (uri === "forgeai://docs/benchmarks") {
-        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: "# ForgeAI Latency Benchmarks\n\n- **Dense MLP**: 1.20 - 1.58 µs (632k - 833k predictions/sec)\n- **Conv1D**: 3.19 - 4.08 µs (245k - 313k predictions/sec)\n- **Multi-Head Attention**: 2.26 - 2.76 µs (362k - 443k predictions/sec)\n- **Bidirectional LSTM**: 21.78 - 25.30 µs (39.5k - 45.9k predictions/sec)" }] } };
-      }
-      if (uri === "forgeai://docs/cheat_sheet") {
-        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: "# ForgeAI MQL5 Quick Reference\n\n```mql5\n#include <ForgeAI/ForgeAI.mqh>\nCSequential *model = new CSequential();\nmodel.Add(new CDenseLayer(64, AF_RELU));\nmodel.Add(new CDenseLayer(3, AF_SOFTMAX));\nmodel.Compile(new CAdam(0.001), new CCategoricalCrossEntropy());\nmodel.Build(12);\nCInferenceEngine engine;\nengine.Freeze(model);\n```" }] } };
-      }
-      if (uri === "forgeai://docs/modules") {
-        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: "# ForgeAI Module Catalog\n\n1. `core/` — Kernel, identity, diagnostics, plugins\n2. `layers/` — 11 neural network layers\n3. `models/` — CSequential, CModel\n4. `optimizers/` — CAdam, CAdamW, CRMSProp, CSGD\n5. `losses/` — CMSE, CMAE, CBinaryCrossEntropy, CCategoricalCrossEntropy\n6. `metrics/` — 9 financial & ML metrics\n7. `validation/` — CPurgedKFold, CWalkForwardEngine\n8. `inference/` — CInferenceEngine hotpath\n9. `feedback/` — CAutoFeedback, CReplayBuffer, CChampionChallenger\n10. `persistence/` — CSecureIO v3 authenticated binary storage\n11. `utils/` — Helper tools & formatting" }] } };
-      }
-      if (uri === "forgeai://docs/continual_learning") {
-        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: "# ForgeAI Continual Learning Guide\n\n- **CAutoFeedback**: Online FixMatch confidence filtering + anchor replay\n- **CReplayBuffer**: Experience replay memory for anti-forgetting\n- **CChampionChallenger**: Sharpe ratio rollback protection to prevent strategy collapse" }] } };
+      const rawUri = String(params?.uri || "").trim();
+      const uri = decodeURIComponent(rawUri).replace(/\.md$/, "");
+      const res = RESOURCE_CONTENTS[uri] || RESOURCE_CONTENTS[rawUri];
+      if (res) {
+        return { jsonrpc: "2.0", id, result: { contents: [{ uri: rawUri, mimeType: res.mimeType, text: res.text }] } };
       }
       if (uri.startsWith("forgeai://docs/")) {
         const docName = uri.replace("forgeai://docs/", "");
-        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: `# ForgeAI Document: ${docName}\n\nRefer to the official ForgeAI documentation at https://forgeai-blc.pages.dev/docs for full details on ${docName}.` }] } };
+        return { jsonrpc: "2.0", id, result: { contents: [{ uri: rawUri, mimeType: "text/markdown", text: `# ForgeAI Document: ${docName}\n\nRefer to the official ForgeAI documentation at https://forgeai-blc.pages.dev/docs for full details on ${docName}.` }] } };
       }
       if (uri.startsWith("forgeai://modules/")) {
         const modName = uri.replace("forgeai://modules/", "");
-        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: `# ForgeAI Module: ${modName}\n\nModule '${modName}' contains class definitions and header headers located in Include/ForgeAI/${modName}/.` }] } };
+        return { jsonrpc: "2.0", id, result: { contents: [{ uri: rawUri, mimeType: "text/markdown", text: `# ForgeAI Module: ${modName}\n\nModule '${modName}' contains class definitions and header headers located in Include/ForgeAI/${modName}/.` }] } };
       }
-      return { jsonrpc: "2.0", id, error: { code: -32602, message: `Resource '${uri}' not found.` } };
+      return { jsonrpc: "2.0", id, error: { code: -32602, message: `Resource '${rawUri}' not found.` } };
     }
 
     default:
