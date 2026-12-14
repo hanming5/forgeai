@@ -1338,6 +1338,9 @@ async function processJsonRpcRequest(rpcReq) {
     case "resources/list":
       return { jsonrpc: "2.0", id, result: { resources: RESOURCES } };
 
+    case "resources/templates/list":
+      return { jsonrpc: "2.0", id, result: { resourceTemplates: [] } };
+
     case "resources/read": {
       const uri = params?.uri;
       if (uri === "forgeai://fss/schema") {

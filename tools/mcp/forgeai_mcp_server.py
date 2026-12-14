@@ -690,7 +690,9 @@ def process_request(req):
             "result": {
                 "protocolVersion": params.get("protocolVersion", "2024-11-05"),
                 "capabilities": {
-                    "tools": {}
+                    "tools": {},
+                    "resources": {},
+                    "prompts": {}
                 },
                 "serverInfo": {
                     "name": SERVER_NAME,
@@ -717,6 +719,50 @@ def process_request(req):
             "jsonrpc": "2.0",
             "id": req_id,
             "result": {"tools": TOOLS}
+        }
+    elif method == "resources/list":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "resources": [
+                    {
+                        "uri": "forgeai://fss/schema",
+                        "name": "ForgeAI FSS Schema",
+                        "description": "Official JSON schema (v1.0.0) for ForgeAI Strategy Specifications",
+                        "mimeType": "application/json"
+                    },
+                    {
+                        "uri": "forgeai://docs/architecture",
+                        "name": "ForgeAI Framework Architecture",
+                        "description": "Overview of CInferenceEngine hotpath, supported layers, losses, optimizers, and online learning",
+                        "mimeType": "text/markdown"
+                    }
+                ]
+            }
+        }
+    elif method == "resources/templates/list":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {"resourceTemplates": []}
+        }
+    elif method == "prompts/list":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "prompts": [
+                    {
+                        "name": "forgeai_strategy_assistant",
+                        "description": "Guides the user in designing a tick-based or candle-based deep learning trading strategy using ForgeAI architectures.",
+                        "arguments": [
+                            {"name": "asset_type", "description": "Target asset class", "required": True},
+                            {"name": "timeframe", "description": "Target execution timeframe", "required": True}
+                        ]
+                    }
+                ]
+            }
         }
     elif method == "tools/call":
         name = params.get("name")
