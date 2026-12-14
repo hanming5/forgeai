@@ -745,8 +745,35 @@ def process_request(req):
         return {
             "jsonrpc": "2.0",
             "id": req_id,
-            "result": {"resourceTemplates": []}
+            "result": {
+                "resourceTemplates": [
+                    {
+                        "uriTemplate": "forgeai://docs/{doc_name}",
+                        "name": "ForgeAI Documentation Reader",
+                        "description": "Dynamic reader for ForgeAI documentation (architecture, benchmarks, cheat_sheet, modules, continual_learning)",
+                        "mimeType": "text/markdown"
+                    },
+                    {
+                        "uriTemplate": "forgeai://modules/{module_name}",
+                        "name": "ForgeAI Module Inspection",
+                        "description": "Dynamic inspector for ForgeAI framework modules (core, layers, models, optimizers, losses, metrics, validation, inference, feedback, persistence, utils)",
+                        "mimeType": "text/markdown"
+                    }
+                ]
+            }
         }
+    elif method == "resources/read":
+        uri = params.get("uri", "")
+        if uri == "forgeai://fss/schema":
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(handle_get_system_info(), indent=2)}]}}
+        elif uri.startswith("forgeai://docs/"):
+            doc_name = uri.replace("forgeai://docs/", "")
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "text/markdown", "text": f"# ForgeAI Document: {doc_name}\n\nOfficial framework documentation for {doc_name}. Refer to https://forgeai-blc.pages.dev/docs for complete details."}]}}
+        elif uri.startswith("forgeai://modules/"):
+            mod_name = uri.replace("forgeai://modules/", "")
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "text/markdown", "text": f"# ForgeAI Module: {mod_name}\n\nModule '{mod_name}' header definitions located in Include/ForgeAI/{mod_name}/."}]}}
+        else:
+            return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": f"Resource '{uri}' not found."}}
     elif method == "prompts/list":
         return {
             "jsonrpc": "2.0",

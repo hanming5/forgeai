@@ -326,6 +326,21 @@ const RESOURCES = [
   }
 ];
 
+const RESOURCE_TEMPLATES = [
+  {
+    uriTemplate: "forgeai://docs/{doc_name}",
+    name: "ForgeAI Documentation Reader",
+    description: "Dynamic reader for ForgeAI documentation (architecture, benchmarks, cheat_sheet, modules, continual_learning)",
+    mimeType: "text/markdown"
+  },
+  {
+    uriTemplate: "forgeai://modules/{module_name}",
+    name: "ForgeAI Module Inspection",
+    description: "Dynamic inspector for ForgeAI framework modules (core, layers, models, optimizers, losses, metrics, validation, inference, feedback, persistence, utils)",
+    mimeType: "text/markdown"
+  }
+];
+
 // Helper: MCP session id (echo the client value or mint a new one)
 function mcpSessionId(request) {
   const incoming = request && request.headers ? request.headers.get("mcp-session-id") : null;
@@ -1339,12 +1354,35 @@ async function processJsonRpcRequest(rpcReq) {
       return { jsonrpc: "2.0", id, result: { resources: RESOURCES } };
 
     case "resources/templates/list":
-      return { jsonrpc: "2.0", id, result: { resourceTemplates: [] } };
+      return { jsonrpc: "2.0", id, result: { resourceTemplates: RESOURCE_TEMPLATES } };
 
     case "resources/read": {
-      const uri = params?.uri;
+      const uri = params?.uri || "";
       if (uri === "forgeai://fss/schema") {
         return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "application/json", text: JSON.stringify(FSS_SCHEMA, null, 2) }] } };
+      }
+      if (uri === "forgeai://docs/architecture" || uri === "forgeai://docs/architecture.md") {
+        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: "# ForgeAI Framework Architecture\n\n- **Engine**: CInferenceEngine hotpath (< 1.5 µs latency)\n- **Layers**: CDenseLayer, CLSTMLayer, CGRULayer, CBidirectionalLSTM, CBidirectionalGRU, CConv1DLayer, CMaxPool1DLayer, CAttentionLayer, CLayerNorm, CDropoutLayer, CSoftmaxLayer\n- **Models**: CSequential (linear stack), CModel (functional DAG)\n- **Optimizers**: CAdam, CAdamW, CRMSProp, CSGD\n- **Losses**: CMSE, CMAE, CBinaryCrossEntropy, CCategoricalCrossEntropy\n- **Metrics**: CAccuracy, CCategoricalAccuracy, CRSquared, CSharpeRatio, CSortinoRatio, CMaxDrawdown, CProfitFactor, CExpectancy, CRecoveryFactor" }] } };
+      }
+      if (uri === "forgeai://docs/benchmarks") {
+        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: "# ForgeAI Latency Benchmarks\n\n- **Dense MLP**: 1.20 - 1.58 µs (632k - 833k predictions/sec)\n- **Conv1D**: 3.19 - 4.08 µs (245k - 313k predictions/sec)\n- **Multi-Head Attention**: 2.26 - 2.76 µs (362k - 443k predictions/sec)\n- **Bidirectional LSTM**: 21.78 - 25.30 µs (39.5k - 45.9k predictions/sec)" }] } };
+      }
+      if (uri === "forgeai://docs/cheat_sheet") {
+        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: "# ForgeAI MQL5 Quick Reference\n\n```mql5\n#include <ForgeAI/ForgeAI.mqh>\nCSequential *model = new CSequential();\nmodel.Add(new CDenseLayer(64, AF_RELU));\nmodel.Add(new CDenseLayer(3, AF_SOFTMAX));\nmodel.Compile(new CAdam(0.001), new CCategoricalCrossEntropy());\nmodel.Build(12);\nCInferenceEngine engine;\nengine.Freeze(model);\n```" }] } };
+      }
+      if (uri === "forgeai://docs/modules") {
+        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: "# ForgeAI Module Catalog\n\n1. `core/` — Kernel, identity, diagnostics, plugins\n2. `layers/` — 11 neural network layers\n3. `models/` — CSequential, CModel\n4. `optimizers/` — CAdam, CAdamW, CRMSProp, CSGD\n5. `losses/` — CMSE, CMAE, CBinaryCrossEntropy, CCategoricalCrossEntropy\n6. `metrics/` — 9 financial & ML metrics\n7. `validation/` — CPurgedKFold, CWalkForwardEngine\n8. `inference/` — CInferenceEngine hotpath\n9. `feedback/` — CAutoFeedback, CReplayBuffer, CChampionChallenger\n10. `persistence/` — CSecureIO v3 authenticated binary storage\n11. `utils/` — Helper tools & formatting" }] } };
+      }
+      if (uri === "forgeai://docs/continual_learning") {
+        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: "# ForgeAI Continual Learning Guide\n\n- **CAutoFeedback**: Online FixMatch confidence filtering + anchor replay\n- **CReplayBuffer**: Experience replay memory for anti-forgetting\n- **CChampionChallenger**: Sharpe ratio rollback protection to prevent strategy collapse" }] } };
+      }
+      if (uri.startsWith("forgeai://docs/")) {
+        const docName = uri.replace("forgeai://docs/", "");
+        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: `# ForgeAI Document: ${docName}\n\nRefer to the official ForgeAI documentation at https://forgeai-blc.pages.dev/docs for full details on ${docName}.` }] } };
+      }
+      if (uri.startsWith("forgeai://modules/")) {
+        const modName = uri.replace("forgeai://modules/", "");
+        return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: `# ForgeAI Module: ${modName}\n\nModule '${modName}' contains class definitions and header headers located in Include/ForgeAI/${modName}/.` }] } };
       }
       return { jsonrpc: "2.0", id, error: { code: -32602, message: `Resource '${uri}' not found.` } };
     }
