@@ -880,6 +880,40 @@ def process_request(req):
                 ]
             }
         }
+    elif method == "prompts/get":
+        prompt_name = params.get("name")
+        prompt_args = params.get("arguments", {})
+        if prompt_name == "forgeai_strategy_assistant":
+            asset = prompt_args.get("asset_type", "Crypto/Forex/Indices")
+            tf = prompt_args.get("timeframe", "H1")
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {
+                    "description": "Guides the user in designing a tick-based or candle-based deep learning trading strategy using ForgeAI architectures.",
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": {
+                                "type": "text",
+                                "text": f"Design a production-grade ForgeAI deep learning trading strategy for asset class '{asset}' on timeframe '{tf}'. Include layer architecture (e.g. CConv2DLayer / CLSTMLayer / CDenseLayer), feature engineering, risk management parameters, and complete MQL5 Expert Advisor code."
+                            }
+                        }
+                    ]
+                }
+            }
+        else:
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": f"Prompt '{prompt_name}' not found."}
+            }
+    elif method == "logging/setLevel":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {}
+        }
     elif method == "tools/call":
         name = params.get("name")
         args = params.get("arguments", {})
@@ -905,6 +939,11 @@ def process_request(req):
                 "error": {"code": -32601, "message": f"Tool '{name}' not found."}
             }
 
+        is_error = False
+        if isinstance(res, dict):
+            if res.get("error") is not None or res.get("valid") is False or res.get("success") is False:
+                is_error = True
+
         return {
             "jsonrpc": "2.0",
             "id": req_id,
@@ -914,7 +953,8 @@ def process_request(req):
                         "type": "text",
                         "text": json.dumps(res, indent=2)
                     }
-                ]
+                ],
+                "isError": is_error
             }
         }
     else:
