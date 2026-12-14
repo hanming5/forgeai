@@ -1,0 +1,27 @@
+# Smithery AI MCP Registry Configuration
+# Specifies how Smithery AI indexes and launches ForgeAI MCP Server.
+# See https://smithery.ai/docs for schema specification.
+
+runtime: python
+
+startCommand:
+  type: stdio
+  config:
+    command: python
+    args:
+      - tools/mcp/forgeai_mcp_server.py
+
+metadata:
+  name: forgeai-mcp-server
+  displayName: "ForgeAI MCP Server (MetaTrader 5 & Quantitative Trading)"
+  description: "Official Cloudflare & Python MCP Server for MetaTrader 5 Deep Learning & Quantitative Trading."
+  author: "ForgeAI Framework Team"
+  repository: "https://github.com/ikhode/forgeai"
+  license: "MIT"
+  tags:
+    - metatrader5
+    - mql5
+    - quantitative-trading
+    - deep-learning
+    - automated-trading
+    - model-context-protocol

@@ -683,11 +683,6 @@ def process_request(req):
     method = req.get("method")
     params = req.get("params", {})
 
-def process_request(req):
-    req_id = req.get("id")
-    method = req.get("method")
-    params = req.get("params", {})
-
     if method == "initialize":
         return {
             "jsonrpc": "2.0",

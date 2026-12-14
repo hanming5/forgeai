@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forgeai-mcp-server"
+version = "0.9.0rc1"
+description = "Official Model Context Protocol (MCP) Server for MetaTrader 5 Quantitative Trading & Deep Learning"
+readme = "tools/mcp/README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [
+    { name = "ForgeAI Framework Team", email = "info@forgeai.dev" }
+]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "metatrader5",
+    "mql5",
+    "quantitative-trading",
+    "deep-learning",
+    "ai-agent",
+    "cursor",
+    "claude"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Code Generators"
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://forgeai-blc.pages.dev"
+Repository = "https://github.com/ikhode/forgeai"
+Documentation = "https://forgeai-blc.pages.dev/docs"
+
+[project.scripts]
+forgeai-mcp = "tools.mcp.forgeai_mcp_server:main"
+forgeai-mcp-server = "tools.mcp.forgeai_mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tools*"]
