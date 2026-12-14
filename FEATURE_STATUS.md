@@ -39,6 +39,10 @@
 | `CGRULayer` | 🟢 | `Audit05_Recurrent` | Reset/update gates with BPTT. **v0.6.1:** the reset gate was computed but never applied in `Forward`, and `Backward` used an approximate recurrence; both fixed, gradient now matches finite differences to `relErr < 1e-8` |
 | `CConv1DLayer` | 🟢 | `Audit06_ConvAndFunctional` | Stride and VALID/SAME padding validated |
 | `CMaxPool1DLayer` | 🟢 | `Audit06_ConvAndFunctional` | Max index gradient routing validated |
+| `CConv2DLayer` | 🟢 | `Audit13_Vision2D` | 2D convolution, SAME/VALID, stride, multichannel; `dW`/`db` vs finite differences `relErr = 0` |
+| `CMaxPool2DLayer` | 🟢 | `Audit13_Vision2D` | 2D max pooling with argMax gradient routing; non-square inputs validated |
+| `CFlattenLayer` | 🟢 | `Audit13_Vision2D` | 2D/3D to 1D transition; gradient pass-through validated |
+| `CChartImageExtractor` | 🟢 | `Audit13_Vision2D` | Chart framebuffer BMP to RGB [0,1]; validated live on GOLD,M1 |
 | `CLayerNorm` | 🟢 | `Audit08_v060` | Feature-wise Layer Normalization ($\gamma, \beta$) |
 | `CAttentionLayer` | 🟢 | `Audit08_v060` | 1D Temporal Self-Attention ($W_Q, W_K, W_V, W_O$) |
 | `CBidirectionalLSTM` | 🟢 | `Audit09_Bidirectional` | Two independent LSTM directions (2H output, or T×2H with `returnSequences`). Wrapper only reverses time and recombines gradients; gate math reuses `CLSTMLayer` |

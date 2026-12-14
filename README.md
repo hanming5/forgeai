@@ -73,7 +73,7 @@ MetaTrader 5 can run ONNX models natively, and for many projects the best workfl
 | `docs/ARCHITECTURE.md` | The contract: scope, dependency direction, conventions, what must not enter the library. |
 | `docs/plugins.md` | Contract and lifecycle for community plugins: interfaces, attach/detach order, ownership rules, schema safety, PR checklist. |
 | `examples/PluginFeatureDemo.mq5` | Reference consumer of the plugin API (script, never trades). |
-| `Scripts/ForgeAI_Audit/` | Canonical source of the test tree (`Audit01`-`Audit12`, `Bench_Inference`, `AuditHarness.mqh`). The installer deploys it to `MQL5/Scripts/ForgeAI_Audit/`, because MetaTrader only runs programs from `MQL5/Scripts`. |
+| `Scripts/ForgeAI_Audit/` | Canonical source of the test tree (`Audit01`-`Audit13`, `Bench_Inference`, `AuditHarness.mqh`). The installer deploys it to `MQL5/Scripts/ForgeAI_Audit/`, because MetaTrader only runs programs from `MQL5/Scripts`. |
 | `examples/` | Official example EAs, including `MultiClassLSTM_EA.mq5` — the full pipeline from the article. |
 | `docs/roadmap/` | Product vision (ForgeAI Studio). Not a library specification. |
 
@@ -88,7 +88,8 @@ The framework is `ForgeAI.mqh` plus the module folders plus `examples/` and
 ## Features
 
 - **Keras-like APIs:** `CSequential` and `CModel` (functional, multi-input / multi-output DAG) with unified `Save()` and `Load()` persistence
-- **Layers:** Dense, LSTM, GRU, Bidirectional LSTM/GRU, Conv1D, MaxPool1D, LayerNorm, 1D Self-Attention, Dropout, Softmax
+- **Layers:** Dense, LSTM, GRU, Bidirectional LSTM/GRU, Conv1D, MaxPool1D, Conv2D, MaxPool2D, Flatten, LayerNorm, 1D Self-Attention, Dropout, Softmax
+- **Vision:** `CChartImageExtractor` (chart framebuffer BMP -> normalized RGB tensor) + native 2D CNN pipeline
 - **Full backpropagation**, including BPTT for recurrent layers, written entirely in MQL5
 - **Optimizers:** SGD (+momentum), Adam, AdamW, RMSProp
 - **Losses & metrics:** MSE, MAE, binary / categorical cross-entropy, accuracy, categorical accuracy, R²
@@ -176,6 +177,7 @@ Trust in a numerical library comes from checks, not claims. ForgeAI ships twelve
 | `Audit04_External`          | closed-form and IRLS/Newton solutions, hand-coded backprop cross-checks |
 | `Audit05_Recurrent`         | LSTM / GRU gradients vs finite differences                            |
 | `Audit06_ConvAndFunctional` | Conv1D, MaxPool1D, functional DAG forward / backward                  |
+| `Audit13_Vision2D` | Conv2D, MaxPool2D, Flatten, CNN training, Save/Load, chart extractor (24 checks) |
 | `Audit07_FinancialML`       | Sharpe, Sortino, MaxDD, Profit Factor, Walk-Forward & Champion/Challenger |
 | `Audit08_v060`              | LayerNorm, self-attention, LR schedulers, gradient clipping, class weights |
 | `Audit09_Bidirectional`     | BiLSTM / BiGRU shapes, both-direction gradients, `returnSequences` BPTT    |
@@ -185,7 +187,7 @@ Trust in a numerical library comes from checks, not claims. ForgeAI ships twelve
 <!-- CI: .github/workflows/forgeai-ci.yml runs the MetaEditor compile gate on a Windows runner when the repository variable METAEDITOR_PATH is set. Local usage: tools/ci/run_audits.ps1 (see docs/ci.md). -->
 Latest recorded matrix (MT5 build 6230 x64, 2026-12-05): **617 checks — 602 in the twelve audit suites plus 15 in `Bench_Inference` — 0 failures, 1 documented warning (overflow-safe softmax).** Every program compiled at 0 errors / 0 warnings immediately before the run, and each suite appends its verdict to the append-only artifact `MQL5/Files/ForgeAI_Audit_Matrix.txt`, so you can regenerate and diff the whole matrix yourself.
 
-Per-suite: `Audit01` 70, `Audit02` 45, `Audit03` 90, `Audit04` 21, `Audit05` 9, `Audit06` 8, `Audit07` 14, `Audit08` 14, `Audit09` 23, `Audit10` 141, `Audit11` 91, `Audit12` 76, `Bench_Inference` 15. `tests/TestKNNQLearning` adds 13 more (verified separately, 13/13) but is not an `AuditHarness` suite, so it is not counted in the 617.
+Per-suite: `Audit01` 70, `Audit02` 45, `Audit03` 90, `Audit04` 21, `Audit05` 9, `Audit06` 8, `Audit07` 14, `Audit08` 14, `Audit09` 23, `Audit10` 141, `Audit11` 91, `Audit12` 76, `Audit13` 24, `Bench_Inference` 15. `tests/TestKNNQLearning` adds 13 more (verified separately, 13/13) but is not an `AuditHarness` suite, so it is not counted in the 641.
 
 > **On the 0.8.0 release:** that matrix was measured on the 0.7.0 numerics, and 0.8.0 does not change them — same layers, optimizers, losses, metrics and artifact schema, so existing weights and replay buffers still load. 0.8.0 adds the kernel layer (identity, diagnostics, plugins), rewrites the champion/challenger promotion rules and hardens the runtime optimizer; `tests/TestKernel.mq5` covers the new contracts. Every program in the tree was recompiled at 0 errors / 0 warnings after the change.
 

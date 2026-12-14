@@ -86,6 +86,7 @@ const FSS_SCHEMA = {
                 "enum": [
                   "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM",
                   "CBidirectionalGRU", "CConv1DLayer", "CMaxPool1DLayer",
+                  "CConv2DLayer", "CMaxPool2DLayer", "CFlattenLayer",
                   "CLayerNorm", "CAttentionLayer", "CDropoutLayer", "CSoftmaxLayer"
                 ]
               },
@@ -348,7 +349,7 @@ const RESOURCE_CONTENTS = {
   },
   "forgeai://docs/architecture": {
     mimeType: "text/markdown",
-    text: `# ForgeAI Framework Architecture\n\n## Core Engine & Hotpath\n- **CInferenceEngine**: Zero-allocation hotpath inference engine with measured latency of **1.20 - 1.58 µs** per prediction.\n- **Execution Model**: Designed for OnTick() execution in MQL5 without garbage collection or memory fragmentation.\n\n## Neural Layer Stack (11 Layers)\n1. **CDenseLayer**: Fully connected dense layer with configurable activation and weight initializers.\n2. **CLSTMLayer**: Long Short-Term Memory recurrent layer with BPTT.\n3. **CGRULayer**: Gated Recurrent Unit layer.\n4. **CBidirectionalLSTM**: Dual-direction LSTM.\n5. **CBidirectionalGRU**: Dual-direction GRU.\n6. **CConv1DLayer**: 1D temporal convolution.\n7. **CMaxPool1DLayer**: 1D temporal max pooling.\n8. **CLayerNorm**: Layer normalization (1e-5 epsilon).\n9. **CAttentionLayer**: 1D multi-head temporal self-attention.\n10. **CDropoutLayer**: Inverted dropout layer.\n11. **CSoftmaxLayer**: Softmax probability output layer.\n\n## Models & Engines\n- **CSequential**: Linear stack of layers.\n- **CModel**: Functional Directed Acyclic Graph (DAG) for multi-input / multi-output models.\n\n## Optimizers & Loss Functions\n- **Optimizers**: CAdam, CAdamW, CRMSProp, CSGD.\n- **Losses**: CMSE, CMAE, CBinaryCrossEntropy, CCategoricalCrossEntropy (with class weights).\n- **Metrics**: CAccuracy, CCategoricalAccuracy, CRSquared, CSharpeRatio, CSortinoRatio, CMaxDrawdown, CProfitFactor, CExpectancy, CRecoveryFactor.`
+    text: `# ForgeAI Framework Architecture\n\n## Core Engine & Hotpath\n- **CInferenceEngine**: Zero-allocation hotpath inference engine with measured latency of **1.20 - 1.58 µs** per prediction.\n- **Execution Model**: Designed for OnTick() execution in MQL5 without garbage collection or memory fragmentation.\n\n## Neural Layer Stack (14 Layers)\n1. **CDenseLayer**: Fully connected dense layer with configurable activation and weight initializers.\n2. **CLSTMLayer**: Long Short-Term Memory recurrent layer with BPTT.\n3. **CGRULayer**: Gated Recurrent Unit layer.\n4. **CBidirectionalLSTM**: Dual-direction LSTM.\n5. **CBidirectionalGRU**: Dual-direction GRU.\n6. **CConv1DLayer**: 1D temporal convolution.\n7. **CMaxPool1DLayer**: 1D temporal max pooling.\n8. **CLayerNorm**: Layer normalization (1e-5 epsilon).\n9. **CAttentionLayer**: 1D multi-head temporal self-attention.\n10. **CDropoutLayer**: Inverted dropout layer.\n11. **CSoftmaxLayer**: Softmax probability output layer.\n12. **CConv2DLayer**: 2D convolution (SAME/VALID, stride, channel-major).\n13. **CMaxPool2DLayer**: 2D spatial max pooling with exact gradient routing.\n14. **CFlattenLayer**: 2D/3D feature maps to a 1D vector.\n- **CChartImageExtractor**: chart framebuffer (BMP) to normalized RGB tensor.\n\n## Models & Engines\n- **CSequential**: Linear stack of layers.\n- **CModel**: Functional Directed Acyclic Graph (DAG) for multi-input / multi-output models.\n\n## Optimizers & Loss Functions\n- **Optimizers**: CAdam, CAdamW, CRMSProp, CSGD.\n- **Losses**: CMSE, CMAE, CBinaryCrossEntropy, CCategoricalCrossEntropy (with class weights).\n- **Metrics**: CAccuracy, CCategoricalAccuracy, CRSquared, CSharpeRatio, CSortinoRatio, CMaxDrawdown, CProfitFactor, CExpectancy, CRecoveryFactor.`
   },
   "forgeai://docs/benchmarks": {
     mimeType: "text/markdown",
@@ -393,6 +394,7 @@ function corsHeaders(reqUrl) {
 const LAYER_TYPES = [
   "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM",
   "CBidirectionalGRU", "CConv1DLayer", "CMaxPool1DLayer",
+  "CConv2DLayer", "CMaxPool2DLayer", "CFlattenLayer",
   "CLayerNorm", "CAttentionLayer", "CDropoutLayer", "CSoftmaxLayer"
 ];
 
@@ -896,6 +898,13 @@ function handleGenerateEA(fssJson) {
       layerInits.push(`   g_model.Add(new CDropoutLayer(${layer.rate}, "${lName}"));`);
     } else if (layer.type === "CSoftmaxLayer") {
       layerInits.push(`   g_model.Add(new CSoftmaxLayer("${lName}"));`);
+    } else if (layer.type === "CConv2DLayer") {
+      const samePad = String(layer.padding || "same").toLowerCase() !== "valid";
+      layerInits.push(`   g_model.Add(new CConv2DLayer(${layer.filters || 8}, ${layer.kernel_size || 3}, ${layer.stride || 1}, ${samePad}, ${layer.activation || "AF_RELU"}, ${layer.channels || 1}, ${layer.height || 0}, ${layer.width || 0}, ${layer.initializer || "INIT_GLOROT_UNIFORM"}, "${lName}"));`);
+    } else if (layer.type === "CMaxPool2DLayer") {
+      layerInits.push(`   g_model.Add(new CMaxPool2DLayer(${layer.pool_size || 2}, ${layer.stride || (layer.pool_size || 2)}, ${layer.channels || 1}, ${layer.height || 0}, ${layer.width || 0}, "${lName}"));`);
+    } else if (layer.type === "CFlattenLayer") {
+      layerInits.push(`   g_model.Add(new CFlattenLayer(${layer.channels || 1}, ${layer.height || 0}, ${layer.width || 0}, "${lName}"));`);
     } else if (layer.type === "CAttentionLayer") {
       layerInits.push(`   g_model.Add(new CAttentionLayer("${lName}"));`);
     }
@@ -1075,6 +1084,13 @@ function handleSystemInfo() {
     framework: "ForgeAI Deep Learning & Reinforcement Learning Framework (Pure MQL5 v0.9.0-rc1)",
     kernel_plugins: ["Zero-Allocation CInferenceEngine (1.20-1.58 us)", "CSecureIO v3 Authenticated Binary Persistence"],
     model_engines: ["CSequential (linear stack)", "CModel (functional DAG)"],
+    vision_2d: {
+      layers: ["CConv2DLayer", "CMaxPool2DLayer", "CFlattenLayer"],
+      extractor: "utils/ChartImageExtractor.mqh (CChartImageExtractor, BMP framebuffer -> RGB [0,1])",
+      input_layout: "channel-major [C][H][W]",
+      padding: ["SAME", "VALID"],
+      validated_by: "Audit13_Vision2D"
+    },
     inference_latency: {
       dense_mlp: "1.20-1.58 us (632k-833k preds/s)",
       conv1d: "3.19-4.08 us (245k-313k preds/s)",
@@ -1084,6 +1100,7 @@ function handleSystemInfo() {
     supported_layers: [
       "CDenseLayer", "CLSTMLayer", "CGRULayer", "CBidirectionalLSTM",
       "CBidirectionalGRU", "CConv1DLayer", "CMaxPool1DLayer",
+      "CConv2DLayer", "CMaxPool2DLayer", "CFlattenLayer",
       "CLayerNorm", "CAttentionLayer", "CDropoutLayer", "CSoftmaxLayer"
     ],
     optimizers: ["CAdam", "CAdamW", "CRMSProp", "CSGD"],
@@ -1118,6 +1135,7 @@ function handleInspectArchitecture(layers, inputDim = 8) {
   let paramsCount = 0;
   let flops = 0;
   let currentDim = dim;
+  let curC = 0, curH = 0, curW = 0;   // estado espacial 2D; 0 = no aplica
 
   for (let idx = 0; idx < layers.length; idx++) {
     const l = layers[idx];
@@ -1149,6 +1167,46 @@ function handleInspectArchitecture(layers, inputDim = 8) {
       layerParams = filters * (currentDim * kSize + 1);
       layerFlops = layerParams;
       nextDim = filters;
+    } else if (type === "CConv2DLayer") {
+      if (curH <= 0 || curW <= 0) {
+        const ch = Math.max(1, Math.round(finiteNumber(l.channels, 1)));
+        const dh = Math.round(finiteNumber(l.height, 0));
+        const dw = Math.round(finiteNumber(l.width, 0));
+        if (dh > 0 && dw > 0) { curC = ch; curH = dh; curW = dw; }
+        else {
+          const spatial = Math.max(1, Math.floor(currentDim / ch));
+          const side = Math.floor(Math.sqrt(spatial));
+          if (side * side === spatial) { curC = ch; curH = side; curW = side; }
+          else { curC = 1; curH = 1; curW = spatial; }
+        }
+      }
+      const filters = Math.max(1, Math.round(finiteNumber(l.filters, 8)));
+      const kSize = Math.max(1, Math.round(finiteNumber(l.kernel_size, 3)));
+      const convStride = Math.max(1, Math.round(finiteNumber(l.stride, 1)));
+      const same = String(l.padding || "same").toLowerCase() !== "valid";
+      // SAME: salida = ceil(in/stride); el relleno real lo aplica la capa
+      const oh = same ? Math.ceil(curH / convStride) : ((curH >= kSize) ? Math.floor((curH - kSize) / convStride) + 1 : 1);
+      const ow = same ? Math.ceil(curW / convStride) : ((curW >= kSize) ? Math.floor((curW - kSize) / convStride) + 1 : 1);
+      layerParams = filters * (curC * kSize * kSize + 1);
+      layerFlops = 2 * oh * ow * filters * curC * kSize * kSize;
+      nextDim = filters * oh * ow;
+      curC = filters; curH = oh; curW = ow;
+    } else if (type === "CMaxPool2DLayer") {
+      if (curH <= 0 || curW <= 0) { curC = 1; curH = 1; curW = currentDim; }
+      const pool = Math.max(1, Math.round(finiteNumber(l.pool_size, 2)));
+      const poolStride = Math.max(1, Math.round(finiteNumber(l.stride, pool)));
+      const oh = curH >= pool ? Math.floor((curH - pool) / poolStride) + 1 : 1;
+      const ow = curW >= pool ? Math.floor((curW - pool) / poolStride) + 1 : 1;
+      layerParams = 0;
+      layerFlops = oh * ow * curC * pool * pool;
+      nextDim = curC * oh * ow;
+      curH = oh; curW = ow;
+    } else if (type === "CFlattenLayer") {
+      if (curH <= 0 || curW <= 0) { curC = 1; curH = 1; curW = currentDim; }
+      layerParams = 0;
+      layerFlops = 0;
+      nextDim = curC * curH * curW;
+      curC = 0; curH = 0; curW = 0;
     } else if (type === "CMaxPool1DLayer") {
       layerParams = 0; layerFlops = currentDim;
     } else if (type === "CLayerNorm") {
@@ -1162,6 +1220,7 @@ function handleInspectArchitecture(layers, inputDim = 8) {
       layerParams = 0; layerFlops = currentDim;
     }
 
+  if (type !== "CConv2DLayer" && type !== "CMaxPool2DLayer") { curC = 0; curH = 0; curW = 0; }
     paramsCount += layerParams;
     flops += layerFlops;
 
@@ -1259,7 +1318,7 @@ function handleGetModuleReference(moduleName) {
       description: "Numerical foundations, double-precision matrix operations, activation functions (AF_RELU, AF_SIGMOID, AF_TANH, AF_LEAKY_RELU, AF_LINEAR), weight initializers (INIT_GLOROT_UNIFORM, INIT_HE_NORMAL), and automatic differentiation."
     },
     layers: {
-      headers: ["layers/DenseLayer.mqh", "layers/LSTMLayer.mqh", "layers/GRULayer.mqh", "layers/Bidirectional.mqh", "layers/Conv1DLayer.mqh", "layers/LayerNorm.mqh", "layers/AttentionLayer.mqh", "layers/SoftmaxLayer.mqh", "layers/DropoutLayer.mqh"],
+      headers: ["layers/DenseLayer.mqh", "layers/LSTMLayer.mqh", "layers/GRULayer.mqh", "layers/Bidirectional.mqh", "layers/Conv1DLayer.mqh", "layers/LayerNorm.mqh", "layers/AttentionLayer.mqh", "layers/SoftmaxLayer.mqh", "layers/DropoutLayer.mqh", "layers/Conv2DLayer.mqh", "layers/MaxPool2DLayer.mqh", "layers/FlattenLayer.mqh"],
       description: "Neural network layer primitives with full BPTT for recurrent layers (LSTM, GRU, BiLSTM, BiGRU), 1D temporal self-attention, layer normalization, 1D convolution, max pooling, dropout, and softmax."
     },
     models: {
@@ -1295,7 +1354,7 @@ function handleGetModuleReference(moduleName) {
       description: "Persistence engine v3 with authenticated binary write guards, SHA-256 counter-mode keystream, and SQLite agent logging."
     },
     utils: {
-      headers: ["utils/DataUtils.mqh", "utils/Normalizer.mqh", "utils/DataPipeline.mqh", "utils/DatabaseManager.mqh"],
+      headers: ["utils/DataUtils.mqh", "utils/Normalizer.mqh", "utils/DataPipeline.mqh", "utils/DatabaseManager.mqh", "utils/ChartImageExtractor.mqh"],
       description: "CMinMaxNormalizer, CStandardScaler, CRobustScaler, CDataPipeline, and SQLite database logging."
     }
   };

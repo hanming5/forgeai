@@ -12,6 +12,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added - Vision 2D nativa (CNN + extractor de grafico)
+
+- **`layers/Conv2DLayer.mqh` - `CConv2DLayer`:** convolucion 2D nativa con `filters`,
+  kernel configurable, stride, padding SAME (convencion TensorFlow, tambien con kernel
+  par)/VALID, activaciones integradas y gradientes
+  completos (`dW`, `db`, `dX`) compatibles con `CAdam`, `CAdamW`, `CSGD` y `CRMSProp`.
+- **`layers/MaxPool2DLayer.mqh` - `CMaxPool2DLayer`:** submuestreo maximo 2D con
+  enrutamiento exacto del gradiente mediante `argMax` por ventana.
+- **`layers/FlattenLayer.mqh` - `CFlattenLayer`:** transicion de mapas 2D/3D a vector 1D.
+- **`utils/ChartImageExtractor.mqh` - `CChartImageExtractor`:** captura el grafico con
+  `ChartScreenShot` y decodifica el BMP (24/32 bpp, filas bottom-up/top-down) a un vector
+  RGB normalizado `[0,1]` en layout canal-mayor. No usa `ResourceReadImage`, que solo lee
+  recursos graficos.
+- **`Scripts/ForgeAI_Audit/Audit13_Vision2D.mq5`:** 24 comprobaciones: formas, gradientes
+  contra diferencias finitas (SAME lineal y VALID multicanal), pooling, flatten,
+  entrenamiento de una CNN, `Save()`/`Load()` y captura real del grafico.
+- **MCP:** `forgeai_get_system_info` publica `vision_2d`; `forgeai_inspect_architecture`
+  calcula geometria/params/FLOPs de Conv2D, MaxPool2D y Flatten; `forgeai_generate_ea`
+  emite las nuevas capas; `schemas/fss_schema.json` acepta `channels`, `height`,
+  `width`, `pool_size` y `padding`.
+
+
 ### Added — GBDT nativo (estilo XGBoost / LightGBM)
 
 - **`models/GradientBoosting.mqh` — `CGBDTModel`:** gradient boosting nativo en MQL5 puro

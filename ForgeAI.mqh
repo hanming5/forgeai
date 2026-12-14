@@ -23,7 +23,7 @@
 #define FORGEAI_VERSION_PATCH  0
 #define FORGEAI_VERSION_STRING "0.9.0-rc1"
 //--- Perfil de capacidades que los consumidores (EA, MCP) pueden publicar
-#define FORGEAI_CAPABILITIES   "kernel+plugins+diagnostics+identity+champion_v2"
+#define FORGEAI_CAPABILITIES   "kernel+plugins+diagnostics+identity+champion_v2+vision_2d"
 
 //--- 1. Core numerics: math guards, activations, tensors, autodiff
 #include "core/MathOps.mqh"
@@ -41,9 +41,15 @@
 #include "layers/LSTMLayer.mqh"
 #include "layers/GRULayer.mqh"
 #include "layers/Conv1DLayer.mqh"
+#include "layers/Conv2DLayer.mqh"
+#include "layers/MaxPool2DLayer.mqh"
+#include "layers/FlattenLayer.mqh"
 #include "layers/LayerNorm.mqh"
 #include "layers/AttentionLayer.mqh"
 #include "layers/Bidirectional.mqh"
+
+//--- 2b. Vision Utilities
+#include "utils/ChartImageExtractor.mqh"
 
 //--- 3. Models: sequential stack + functional DAG
 #include "models/Sequential.mqh"

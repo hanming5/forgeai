@@ -330,6 +330,12 @@ LAYER_TYPE_MAP = {
     "cconv1dlayer": "CConv1DLayer",
     "maxpool1d": "CMaxPool1DLayer",
     "cmaxpool1dlayer": "CMaxPool1DLayer",
+    "conv2d": "CConv2DLayer",
+    "cconv2dlayer": "CConv2DLayer",
+    "maxpool2d": "CMaxPool2DLayer",
+    "cmaxpool2dlayer": "CMaxPool2DLayer",
+    "flatten": "CFlattenLayer",
+    "cflattenlayer": "CFlattenLayer",
     "attention": "CAttentionLayer",
     "cattentionlayer": "CAttentionLayer",
     "layernorm": "CLayerNorm",
@@ -350,6 +356,7 @@ def handle_inspect_architecture(layers, input_dim=8):
         return {"error": "'layers' must be a list of layer configurations."}
 
     current_dim = input_dim
+    cur_c, cur_h, cur_w = 0, 0, 0   # estado espacial 2D; 0 = no aplica
     total_params = 0
     total_flops = 0
     layer_details = []
@@ -382,6 +389,46 @@ def handle_inspect_architecture(layers, input_dim=8):
             params = (current_dim * kernel * filters) + filters
             flops = 2 * current_dim * kernel * filters
             out_dim = filters
+        elif ltype in ("CConv2DLayer", "CMaxPool2DLayer", "CFlattenLayer"):
+            ch = max(1, int(layer.get("channels", 1) or 1))
+            hh = int(layer.get("height", 0) or 0)
+            ww = int(layer.get("width", 0) or 0)
+            if cur_h <= 0 or cur_w <= 0:
+                if hh > 0 and ww > 0:
+                    cur_c, cur_h, cur_w = ch, hh, ww
+                else:
+                    spatial = max(1, current_dim // ch)
+                    side = int(spatial ** 0.5)
+                    if side * side == spatial:
+                        cur_c, cur_h, cur_w = ch, side, side
+                    else:
+                        cur_c, cur_h, cur_w = 1, 1, spatial
+            if ltype == "CConv2DLayer":
+                filters = max(1, int(layer.get("filters", 8)))
+                k = max(1, int(layer.get("kernel_size", 3)))
+                stride2 = max(1, int(layer.get("stride", 1)))
+                same = str(layer.get("padding", "same")).lower() != "valid"
+                pad = 0  # SAME: salida ceil(in/stride), pad_total // 2
+                oh = -(-cur_h // stride2) if same else (((cur_h - k) // stride2 + 1) if cur_h >= k else 1)
+                ow = -(-cur_w // stride2) if same else (((cur_w - k) // stride2 + 1) if cur_w >= k else 1)
+                params = filters * (cur_c * k * k + 1)
+                flops = 2 * oh * ow * filters * cur_c * k * k
+                out_dim = filters * oh * ow
+                cur_c, cur_h, cur_w = filters, oh, ow
+            elif ltype == "CMaxPool2DLayer":
+                p = max(1, int(layer.get("pool_size", 2)))
+                stride2 = max(1, int(layer.get("stride", p)))
+                oh = ((cur_h - p) // stride2 + 1) if cur_h >= p else 1
+                ow = ((cur_w - p) // stride2 + 1) if cur_w >= p else 1
+                params = 0
+                flops = oh * ow * cur_c * p * p
+                out_dim = cur_c * oh * ow
+                cur_h, cur_w = oh, ow
+            else:  # CFlattenLayer
+                params = 0
+                flops = 0
+                out_dim = cur_c * cur_h * cur_w
+                cur_c, cur_h, cur_w = 0, 0, 0
         elif ltype in ["CDropoutLayer", "CSoftmaxLayer", "CMaxPool1DLayer"]:
             params = 0
             flops = 3 * current_dim
@@ -390,6 +437,8 @@ def handle_inspect_architecture(layers, input_dim=8):
             out_dim = units if units > 0 else current_dim
             params = (current_dim * out_dim) + out_dim
 
+        if ltype not in ("CConv2DLayer", "CMaxPool2DLayer"):
+            cur_c, cur_h, cur_w = 0, 0, 0
         total_params += params
         total_flops += flops
 
@@ -511,6 +560,27 @@ def handle_generate_ea(fss_json):
         elif ltype == "CMaxPool1DLayer":
             p_size = l.get("pool_size", 2)
             layer_inits.append(f'   g_model.Add(new CMaxPool1DLayer({p_size}, "{l_name}"));')
+        elif ltype == "CConv2DLayer":
+            filters = l.get("filters", 8)
+            k_size = l.get("kernel_size", 3)
+            stride2 = l.get("stride", 1)
+            same = "true" if str(l.get("padding", "same")).lower() != "valid" else "false"
+            ch2 = l.get("channels", 1)
+            hh2 = l.get("height", 0)
+            ww2 = l.get("width", 0)
+            layer_inits.append(f'   g_model.Add(new CConv2DLayer({filters}, {k_size}, {stride2}, {same}, {act}, {ch2}, {hh2}, {ww2}, {init}, "{l_name}"));')
+        elif ltype == "CMaxPool2DLayer":
+            p_size = l.get("pool_size", 2)
+            p_stride = l.get("stride", p_size)
+            ch2 = l.get("channels", 1)
+            hh2 = l.get("height", 0)
+            ww2 = l.get("width", 0)
+            layer_inits.append(f'   g_model.Add(new CMaxPool2DLayer({p_size}, {p_stride}, {ch2}, {hh2}, {ww2}, "{l_name}"));')
+        elif ltype == "CFlattenLayer":
+            ch2 = l.get("channels", 1)
+            hh2 = l.get("height", 0)
+            ww2 = l.get("width", 0)
+            layer_inits.append(f'   g_model.Add(new CFlattenLayer({ch2}, {hh2}, {ww2}, "{l_name}"));')
         elif ltype == "CAttentionLayer":
             heads = l.get("heads", 4)
             layer_inits.append(f'   g_model.Add(new CAttentionLayer({units}, {heads}, "{l_name}"));')

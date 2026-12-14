@@ -500,12 +500,15 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             <span class="docshub-badge badge-layers">Deep Learning Zoo</span>
             <h3 data-i18n="doc_zoo_title">Deep Learning Layer Zoo</h3>
           </div>
-          <p data-i18n="doc_zoo_desc">Comprehensive set of native layers: <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CBidirectionalLSTM</code>, <code>CBidirectionalGRU</code>, <code>CConv1DLayer</code>, <code>CMaxPool1DLayer</code>, <code>CAttentionLayer</code>, <code>CLayerNorm</code>, <code>CDenseLayer</code>, and exact Jacobian <code>CSoftmaxLayer</code>.</p>
+          <p data-i18n="doc_zoo_desc">Comprehensive set of native layers: <code>CLSTMLayer</code>, <code>CGRULayer</code>, <code>CBidirectionalLSTM</code>, <code>CBidirectionalGRU</code>, <code>CConv1DLayer</code>, <code>CMaxPool1DLayer</code>, <code>CAttentionLayer</code>, <code>CLayerNorm</code>, <code>CDenseLayer</code>, and exact Jacobian <code>CSoftmaxLayer</code>, plus <code>CConv2DLayer</code>, <code>CMaxPool2DLayer</code> and <code>CFlattenLayer</code>.</p>
           <div class="docshub-tags">
             <code>CBidirectionalLSTM</code>
             <code>CAttentionLayer</code>
             <code>CLayerNorm</code>
             <code>CConv1DLayer</code>
+            <code>CConv2DLayer</code>
+            <code>CMaxPool2DLayer</code>
+            <code>CFlattenLayer</code>
           </div>
         </div>
 
@@ -937,6 +940,30 @@ dagModel.<span class="code-fn">Build</span>(inputSizes);</code></pre>
             </div>
           </div>
         </div>
+
+        <!-- Native 2D Vision -->
+        <div class="api-card" data-cat="layers">
+          <div class="api-card-header">
+            <span class="api-tag tag-layer">2D Vision</span>
+            <h3>CConv2DLayer, CMaxPool2DLayer & CFlattenLayer</h3>
+          </div>
+          <p class="api-desc">Native 2D computer vision with no DLLs and no Python at runtime: convolution, spatial pooling, flatten, and a chart framebuffer extractor.</p>
+          <div class="api-methods">
+            <div class="method-item">
+              <code>CConv2DLayer(int filters, int kernelSize=3, int stride=1, bool samePadding=true)</code>
+              <span>2D convolution over channel-major tensors [C][H][W] with SAME/VALID padding and exact gradients.</span>
+            </div>
+            <div class="method-item">
+              <code>CMaxPool2DLayer(int poolSize=2, int stride=2) / CFlattenLayer()</code>
+              <span>Spatial max pooling with argMax gradient routing and 2D-to-1D transition.</span>
+            </div>
+            <div class="method-item">
+              <code>CChartImageExtractor::Extract(chart_id, outH, outW, vector&amp; out)</code>
+              <span>Chart framebuffer (BMP) decoded to a normalized RGB [0,1] tensor.</span>
+            </div>
+          </div>
+        </div>
+
 
         <!-- CDenseLayer, CDropoutLayer & CSoftmaxLayer -->
         <div class="api-card" data-cat="layers">

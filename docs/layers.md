@@ -101,3 +101,49 @@ model.Add(new CDenseLayer(16, AF_RELU, INIT_GLOROT_UNIFORM, "dense1"));
 model.Add(new CDenseLayer(3,  AF_LINEAR, INIT_GLOROT_UNIFORM, "logits"));
 model.Add(new CSoftmaxLayer("softmax_head"));
 ```
+
+---
+
+## 9. Vision 2D nativa: CConv2DLayer, CMaxPool2DLayer, CFlattenLayer y CChartImageExtractor
+
+Capas para clasificar imagenes/patrones visuales dentro de MQL5 puro. El tensor viaja como
+`vector` con layout **canal-mayor** `[C][H][W]`, el mismo orden que produce el extractor.
+
+```mql5
+CConv2DLayer(int filters, int kernelSize=3, int stride=1, bool samePadding=true,
+             ENUM_ACTIVATION act=AF_RELU, int inChannels=1, int inHeight=0, int inWidth=0,
+             ENUM_INITIALIZER init=INIT_GLOROT_UNIFORM, string name="conv2d")
+
+CMaxPool2DLayer(int poolSize=2, int stride=2, int inChannels=1, int inHeight=0, int inWidth=0,
+                string name="maxpool2d")
+
+CFlattenLayer(int inChannels=0, int inHeight=0, int inWidth=0, string name="flatten")
+
+// Extractor: ChartScreenShot -> BMP -> vector RGB normalizado [0,1]
+static bool CChartImageExtractor::Extract(long chart_id, int outH, int outW, vector &out,
+                                          string tmpFile="forgeai_chart_tmp.bmp")
+```
+
+- `CConv2DLayer`: padding SAME/VALID, `OutputSize() = filters * outH * outW`, gradientes
+  exactos de `dW`, `db` y `dX` (Audit13 los compara con diferencias finitas, `relErr = 0`).
+- `CMaxPool2DLayer`: enrutamiento del gradiente por `argMax` (una sola ruta por ventana).
+- `CFlattenLayer`: transicion 2D/3D -> 1D; reenvia el gradiente sin cambios.
+- `CChartImageExtractor`: decodifica BMP 24/32 bpp en memoria (filas bottom-up o top-down).
+  No usa `ResourceReadImage`, que solo lee recursos creados con `ResourceCreate()` o
+  incrustados con `#resource`. Una captura por vela, nunca por tick.
+
+```mql5
+CSequential cnn;
+cnn.Add(new CConv2DLayer(8, 3, 1, true, ACTIVATION_RELU, 3, 32, 32, INIT_HE_UNIFORM, "conv1"));
+cnn.Add(new CMaxPool2DLayer(2, 2, 8, 32, 32, "pool1"));
+cnn.Add(new CFlattenLayer(8, 16, 16, "flat"));
+cnn.Add(new CDenseLayer(3, ACTIVATION_LINEAR, INIT_GLOROT_UNIFORM, "head"));
+cnn.Add(new CSoftmaxLayer("softmax"));
+cnn.Compile(new CAdam(0.001), new CCategoricalCrossEntropy(), new CCategoricalAccuracy());
+cnn.Build(3 * 32 * 32);
+```
+
+`SAME` sigue la convencion de TensorFlow: `out = ceil(in / stride)` y el relleno total
+`(out-1)*stride + k - in` se reparte con `pad_before = pad_total / 2` (el resto se omite al
+final). Funciona con kernels pares e impares; con kernel impar y stride 1 coincide con el
+centrado simetrico clasico.
