@@ -43,14 +43,18 @@ locales a absolutos.
 Notas de compatibilidad
 -----------------------
 * MQL5 enruta a la izquierda con `x <= threshold`. XGBoost usa `x < split_condition`,
-  por eso el puente desplaza el umbral una ULP con `math.nextafter()`.
+  sobre la entrada redondeada a float32, por eso el puente baja el umbral al mayor
+  double `t` con `x <= t`  <=>  `float32(x) < split_condition` (`x == thr` sigue
+  yendo a la derecha, como en XGBoost).
   LightGBM ya usa `<=` y el umbral se copia tal cual.
 * Un NaN en la entrada se enruta a la rama derecha (ultimo bin). Si el modelo original
   usa `default_left`, el enrutado del missing puede diferir: normaliza las features
   antes de predecir.
 * `base_score` en XGBoost >= 1.6 se guarda como probabilidad; el puente aplica
-  `logit()` para `binary:*` y `0` para `multi:*`. Usa `--base-score` para forzar
-  un margen concreto.
+  `logit()` para `binary:*`. Desde XGBoost 3.1 se guarda como vector (`"[5E-1]"`) y en
+  `multi:*` trae un margen por clase: como la cabecera solo tiene un `base_score`, el
+  puente suma el margen de cada clase a las hojas de su primer arbol. Usa `--base-score`
+  para forzar un margen concreto.
 * Solo se admiten splits numericos. Los splits categoricos de LightGBM se rechazan.
 """
 
@@ -60,6 +64,7 @@ import argparse
 import json
 import math
 import os
+import struct
 import sys
 from math import inf, log, nextafter
 
@@ -84,11 +89,54 @@ def num(value) -> str:
     return repr(v)
 
 
+def to_f32(v: float) -> float:
+    return struct.unpack("<f", struct.pack("<f", v))[0]
+
+
+def prev_f32(v: float) -> float:
+    """Mayor float32 estrictamente menor que `v` (float32 finito)."""
+    bits = struct.unpack("<I", struct.pack("<f", v))[0]
+    if v > 0.0:
+        bits -= 1
+    elif v < 0.0:
+        bits += 1
+    else:
+        bits = 0x80000001
+    return struct.unpack("<f", struct.pack("<I", bits))[0]
+
+
 def shift_left(thr: float) -> float:
-    """Desplaza el umbral una ULP: convierte  `x < thr`  (XGBoost) en  `x <= thr'`."""
+    """Convierte  `float32(x) < thr`  (XGBoost) en  `x <= thr'`  (MQL5, double).
+
+    `float32(x) < thr` equivale a que `x` quede por debajo del punto medio entre
+    `thr` y el float32 anterior (un empate redondea al de mantisa par).
+    """
     if not math.isfinite(thr):
         return 0.0
-    return nextafter(thr, inf)
+    thr = to_f32(thr)
+    lo = prev_f32(thr)
+    mid = (lo + thr) / 2.0
+    return mid if to_f32(mid) == lo else nextafter(mid, -inf)
+
+
+def parse_base_score(raw) -> list:
+    """`base_score` de XGBoost: escalar (`"5E-1"`) o vector desde 3.1 (`"[5E-1]"`)."""
+    s = str(raw).strip()
+    if s.startswith("[") and s.endswith("]"):
+        return [float(v) for v in s[1:-1].split(",") if v.strip()]
+    return [float(s)]
+
+
+def fold_class_margins(trees: list, margins: list, n_classes: int) -> None:
+    """Suma el margen inicial de cada clase a las hojas del primer arbol de esa clase."""
+    if len(margins) == 1:
+        margins = margins * n_classes
+    if len(margins) != n_classes:
+        raise SystemExit("base_score tiene %d valores para %d clases." % (len(margins), n_classes))
+    for k in range(min(n_classes, len(trees))):
+        for nd in trees[k]:
+            if nd["feature"] < 0:
+                nd["value"] += margins[k]
 
 
 def leaf(value: float) -> dict:
@@ -142,7 +190,7 @@ def load_xgb_native(path: str):
     objective = learner["objective"]
 
     n_features = int(param["num_feature"])
-    base_score = float(param["base_score"])
+    base_score = parse_base_score(param["base_score"])
     obj_name = str(objective.get("name", "reg:squarederror"))
     n_class = int(param.get("num_class", 0) or 0)
 
@@ -196,7 +244,7 @@ def load_xgb_booster(path: str):
     param = cfg["learner_model_param"]
     obj_name = str(cfg["objective"]["name"])
     n_features = int(param["num_feature"])
-    base_score = float(param["base_score"])
+    base_score = parse_base_score(param["base_score"])
     n_class = int(param.get("num_class", 0) or 0)
 
     dumps = booster.get_dump(dump_format="json")
@@ -248,7 +296,7 @@ def load_lightgbm(path: str):
     n_class = int(dump.get("num_class", 1) or 1)
     n_features = int(booster.num_feature())
     # LightGBM no guarda base_score: la prediccion arranca en 0 (margen).
-    return trees, n_features, 0.0, obj_name, n_class
+    return trees, n_features, [0.0], obj_name, n_class
 
 
 # ----------------------------------------------------------------------
@@ -348,7 +396,13 @@ def main(argv=None) -> int:
         trees, n_features, base, obj_name, n_class = load_lightgbm(args.model)
 
     objective, n_classes = classify_objective(obj_name, n_class)
-    base_margin = args.base_score if args.base_score is not None else to_margin(objective, base)
+    if args.base_score is not None:
+        base_margin = args.base_score
+    elif objective == OBJ_MULTICLASS:
+        fold_class_margins(trees, base, n_classes)
+        base_margin = 0.0
+    else:
+        base_margin = to_margin(objective, base[0])
     depth = max_depth_of(trees)
 
     write_model(args.out, trees, n_features, objective, n_classes, base_margin,
