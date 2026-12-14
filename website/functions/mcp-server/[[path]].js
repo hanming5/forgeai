@@ -348,13 +348,15 @@ function mcpSessionId(request) {
   return (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
 }
 
-// Helper: CORS Headers
-function corsHeaders() {
+// Helper: CORS & Resource Headers
+function corsHeaders(reqUrl) {
+  const resourceUri = reqUrl ? (reqUrl.origin + reqUrl.pathname) : "https://forgeai-blc.pages.dev/mcp-server";
   return {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, mcp-session-id",
-    "Access-Control-Expose-Headers": "Content-Type, mcp-session-id"
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS, HEAD",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, mcp-session-id, Link",
+    "Access-Control-Expose-Headers": "Content-Type, mcp-session-id, Link, Location",
+    "Link": `<${resourceUri}>; rel="mcp-server", <https://forgeai-blc.pages.dev/.well-known/mcp.json>; rel="mcp-resource-identifier"`
   };
 }
 
@@ -1635,7 +1637,7 @@ export async function onRequest(context) {
   const url = new URL(request.url);
 
   if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: corsHeaders() });
+    return new Response(null, { status: 204, headers: corsHeaders(url) });
   }
 
   const isSse = url.pathname.endsWith("/sse") ||
@@ -1657,7 +1659,7 @@ export async function onRequest(context) {
     return new Response(stream, {
       status: 200,
       headers: {
-        ...corsHeaders(),
+        ...corsHeaders(url),
         "Content-Type": "text/event-stream; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
         "Connection": "keep-alive",
@@ -1672,7 +1674,7 @@ export async function onRequest(context) {
       return new Response(renderDashboardHtml(), {
         status: 200,
         headers: {
-          ...corsHeaders(),
+          ...corsHeaders(url),
           "Content-Type": "text/html; charset=utf-8"
         }
       });
@@ -1681,7 +1683,7 @@ export async function onRequest(context) {
     return new Response(JSON.stringify(SERVER_INFO, null, 2), {
       status: 200,
       headers: {
-        ...corsHeaders(),
+        ...corsHeaders(url),
         "Content-Type": "application/json"
       }
     });
