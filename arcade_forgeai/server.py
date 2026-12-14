@@ -6,8 +6,19 @@ Official Arcade AI Toolset / MCP Server for MetaTrader 5 (MT5)
 Deep Learning & Reinforcement Learning Framework (v0.9.0-rc1).
 """
 
+import os
 import sys
+from pathlib import Path
 from typing import Annotated
+
+# Ensure current directory and tools/mcp are in sys.path
+_current_dir = Path(__file__).resolve().parent
+_repo_mcp_dir = _current_dir.parent / "tools" / "mcp"
+if str(_current_dir) not in sys.path:
+    sys.path.insert(0, str(_current_dir))
+if _repo_mcp_dir.exists() and str(_repo_mcp_dir) not in sys.path:
+    sys.path.insert(0, str(_repo_mcp_dir))
+
 from arcade_mcp_server import MCPApp
 
 # Import core handler functions from forgeai_mcp_server
