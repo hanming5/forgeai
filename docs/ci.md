@@ -8,6 +8,7 @@ the runners that turn compilation, unit test execution, and suite results into a
 | `run_audits.ps1` | Compiles every ForgeAI program with `metaeditor64.exe` and, optionally, runs each audit suite through a terminal startup config. Writes `artifacts/ci/summary.json`. |
 | `run_tests.ps1` | Executes unit tests and examples in MT5 terminal, verifying output incrementally from journal logs to avoid reading historical results from previous runs. |
 | `check_version.py` | Compares the version declared in `ForgeAI.mqh` against the README badge, the newest CHANGELOG heading, `SECURITY.md` and the MCP server constant. Exits non-zero on drift. |
+| `check_mcp_server.py` | Checks the MCP server against the headers: an installed `ForgeAI.mqh` resolves every `#include`, and a generated EA only uses constructors and methods that exist. Signature check only, not a compile. |
 | `../../.github/workflows/forgeai-ci.yml` | GitHub Actions workflow: static checks on Ubuntu, MetaEditor compile gate (`compile-gate`), and execution gate (`test-gate`) when MT5 runtime environment is configured. |
 
 ## Stage 0 — version gate

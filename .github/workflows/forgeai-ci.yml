@@ -35,6 +35,9 @@ jobs:
           print(f"fss_schema.json OK ({path.stat().st_size} bytes)")
           PY
 
+      - name: MCP server matches the headers
+        run: python tools/ci/check_mcp_server.py
+
       - name: Required documentation present
         run: |
           for f in README.md CHANGELOG.md FEATURE_STATUS.md PROJECT_BOARD.md ROADMAP.md SECURITY.md; do

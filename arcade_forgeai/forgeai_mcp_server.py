@@ -243,7 +243,8 @@ def handle_install_framework(target_path=None, force_download=False):
     items_to_copy = [
         "ForgeAI.mqh", "core", "layers", "models", "optimizers",
         "losses", "metrics", "utils", "validation", "feedback",
-        "inference", "callbacks", "schemas", "skills", "LICENSE", "README.md"
+        "inference", "callbacks", "optimization", "features", "experimental",
+        "rl", "expert", "schemas", "skills", "LICENSE", "README.md"
     ]
 
     for target_inc in target_inc_paths:
@@ -537,29 +538,38 @@ def handle_generate_ea(fss_json):
         l_name = f"layer_{idx+1}"
         units = l.get("units", 16)
         act = l.get("activation", "AF_RELU")
+        if act == "AF_LEAKY_RELU":  # FSS name; MQL5 calls it AF_LRELU
+            act = "AF_LRELU"
         init = l.get("initializer", "INIT_GLOROT_UNIFORM")
+        feats = l.get("features", 0)  # 0: the layer derives it from its input size
 
         if ltype == "CDenseLayer":
             layer_inits.append(f'   g_model.Add(new CDenseLayer({units}, {act}, {init}, "{l_name}"));')
         elif ltype == "CLSTMLayer":
             t_steps = l.get("timesteps", timesteps)
-            layer_inits.append(f'   g_model.Add(new CLSTMLayer({units}, {t_steps}, "{l_name}"));')
+            layer_inits.append(f'   g_model.Add(new CLSTMLayer({units}, {t_steps}, {feats}, false, {init}, "{l_name}"));')
         elif ltype == "CGRULayer":
             t_steps = l.get("timesteps", timesteps)
-            layer_inits.append(f'   g_model.Add(new CGRULayer({units}, {t_steps}, "{l_name}"));')
+            layer_inits.append(f'   g_model.Add(new CGRULayer({units}, {t_steps}, {feats}, false, {init}, "{l_name}"));')
         elif ltype == "CBidirectionalLSTM":
             t_steps = l.get("timesteps", timesteps)
-            layer_inits.append(f'   g_model.Add(new CBidirectionalLSTM({units}, {t_steps}, "{l_name}"));')
+            layer_inits.append(f'   g_model.Add(new CBidirectionalLSTM({units}, {t_steps}, {feats}, false, {init}, "{l_name}"));')
         elif ltype == "CBidirectionalGRU":
             t_steps = l.get("timesteps", timesteps)
-            layer_inits.append(f'   g_model.Add(new CBidirectionalGRU({units}, {t_steps}, "{l_name}"));')
+            layer_inits.append(f'   g_model.Add(new CBidirectionalGRU({units}, {t_steps}, {feats}, false, {init}, "{l_name}"));')
         elif ltype == "CConv1DLayer":
             filters = l.get("filters", 16)
             k_size = l.get("kernel_size", 3)
-            layer_inits.append(f'   g_model.Add(new CConv1DLayer({filters}, {k_size}, "{l_name}"));')
+            stride = l.get("stride", 1)
+            same = "true" if str(l.get("padding", "valid")).lower() == "same" else "false"
+            seq_len = l.get("timesteps", 0)
+            layer_inits.append(f'   g_model.Add(new CConv1DLayer({filters}, {k_size}, {stride}, {same}, {act}, {seq_len}, {feats}, {init}, "{l_name}"));')
         elif ltype == "CMaxPool1DLayer":
             p_size = l.get("pool_size", 2)
-            layer_inits.append(f'   g_model.Add(new CMaxPool1DLayer({p_size}, "{l_name}"));')
+            p_stride = l.get("stride", p_size)
+            seq_len = l.get("timesteps", 0)
+            ch = l.get("channels", 0)
+            layer_inits.append(f'   g_model.Add(new CMaxPool1DLayer({p_size}, {p_stride}, {seq_len}, {ch}, "{l_name}"));')
         elif ltype == "CConv2DLayer":
             filters = l.get("filters", 8)
             k_size = l.get("kernel_size", 3)
@@ -582,12 +592,11 @@ def handle_generate_ea(fss_json):
             ww2 = l.get("width", 0)
             layer_inits.append(f'   g_model.Add(new CFlattenLayer({ch2}, {hh2}, {ww2}, "{l_name}"));')
         elif ltype == "CAttentionLayer":
-            heads = l.get("heads", 4)
-            layer_inits.append(f'   g_model.Add(new CAttentionLayer({units}, {heads}, "{l_name}"));')
+            layer_inits.append(f'   g_model.Add(new CAttentionLayer("{l_name}"));')
         elif ltype == "CLayerNorm":
             layer_inits.append(f'   g_model.Add(new CLayerNorm(1e-5, "{l_name}"));')
         elif ltype == "CDropoutLayer":
-            rate = l.get("rate", 0.2)
+            rate = l.get("dropout_rate", l.get("rate", 0.2))
             layer_inits.append(f'   g_model.Add(new CDropoutLayer({rate}, "{l_name}"));')
         elif ltype == "CSoftmaxLayer":
             layer_inits.append(f'   g_model.Add(new CSoftmaxLayer("{l_name}"));')
@@ -654,7 +663,7 @@ void OnTick()
    }}
 
    vector prediction;
-   if(!g_engine.Predict(features, prediction)) return;
+   if(!g_engine.PredictFastVector(features, prediction)) return;
 
    if(prediction.Size() > 0 && prediction[0] >= InpConfidence)
    {{
